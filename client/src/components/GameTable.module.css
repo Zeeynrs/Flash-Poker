@@ -1,0 +1,735 @@
+.wrapper {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background: var(--felt-radial);
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* Top HUD */
+.hud {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 16px;
+  background: rgba(8, 26, 17, 0.84);
+  border-bottom: 2px solid var(--wood-rim);
+  backdrop-filter: blur(8px);
+  z-index: 20;
+}
+
+.hudGroup {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.pillRoom {
+  border-color: var(--border-gold);
+  background: var(--gold-accent-soft);
+  color: var(--gold-accent-hover);
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+.pillRound {
+  color: var(--text-primary);
+}
+
+.hudBtn {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.hudBtn:hover {
+  background: var(--surface-subtle-hover);
+}
+
+.hudBtnActive {
+  border-color: var(--gold-accent);
+  background: var(--gold-accent-soft);
+  color: var(--gold-accent-hover);
+}
+
+.leaveBtn {
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  background: rgba(239, 68, 68, 0.14);
+  color: #fecaca;
+  font-size: 0.8rem;
+  font-weight: 600;
+  transition: background-color 0.15s ease;
+}
+
+.leaveBtn:hover {
+  background: rgba(239, 68, 68, 0.28);
+}
+
+/* Scoreboard Popover */
+.scoreboardPopover {
+  position: absolute;
+  top: 56px;
+  right: 16px;
+  width: min(320px, calc(100vw - 24px));
+  background: var(--surface-elevated);
+  border: 2px solid var(--wood-rim);
+  box-shadow: var(--shadow-panel), inset 0 0 0 1px rgba(234, 179, 8, 0.25);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
+  z-index: 30;
+}
+
+.scoreboardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.scoreboardTitle {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--gold-accent);
+}
+
+.closeMiniBtn {
+  background: transparent;
+  border: none;
+  color: var(--text-secondary);
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.closeMiniBtn:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.scoreboardList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.scoreRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.22);
+  font-size: 0.84rem;
+}
+
+.scoreRowSelf {
+  border: 1px solid var(--border-gold);
+  background: rgba(234, 179, 8, 0.1);
+}
+
+.scoreNameWrap {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.scoreName {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.scoreValue {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  color: var(--gold-accent-hover);
+}
+
+/* Banners */
+.bannersStack {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 16px 0;
+  z-index: 15;
+}
+
+.errorBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--status-danger-soft);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  color: #fecaca;
+  font-size: 0.84rem;
+}
+
+.collectBanner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  background: rgba(14, 46, 31, 0.92);
+  border: 1px solid var(--border-gold);
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.32);
+  font-size: 0.82rem;
+  color: var(--text-primary);
+}
+
+.collectBannerText {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.collectTitle {
+  font-weight: 700;
+  color: var(--gold-accent-hover);
+}
+
+.collectItems {
+  color: var(--text-secondary);
+}
+
+/* Main Arena */
+.tableArena {
+  flex: 1;
+  display: grid;
+  grid-template-columns: minmax(156px, 210px) 1fr minmax(156px, 210px);
+  grid-template-rows: auto 1fr;
+  grid-template-areas:
+    'left top right'
+    'left center right';
+  gap: 12px 16px;
+  align-items: center;
+  padding: 10px 18px;
+  max-width: 1180px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.seatSlotLeft {
+  grid-area: left;
+  align-self: center;
+}
+
+.seatSlotTop {
+  grid-area: top;
+  justify-self: center;
+  width: 100%;
+  max-width: 260px;
+}
+
+.seatSlotRight {
+  grid-area: right;
+  align-self: center;
+}
+
+.centerArea {
+  grid-area: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 170px;
+  padding: 16px 18px;
+  border-radius: var(--radius-lg);
+  background: rgba(0, 0, 0, 0.16);
+  border: 2px dashed rgba(234, 179, 8, 0.22);
+  text-align: center;
+}
+
+/* Opponent Seat Card */
+.opponentCard {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-glass);
+  border: 1.5px solid var(--border-subtle);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.opponentActive {
+  border-color: var(--gold-accent);
+  box-shadow:
+    0 0 0 1px var(--gold-accent),
+    0 0 22px rgba(234, 179, 8, 0.34);
+}
+
+.opponentTopRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.opponentName {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.badgeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+.badgeBot {
+  background: rgba(56, 189, 248, 0.16);
+  border: 1px solid rgba(56, 189, 248, 0.42);
+  color: #bae6fd;
+}
+
+.badgeHuman {
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  color: var(--text-secondary);
+}
+
+.badgePass {
+  background: rgba(245, 158, 11, 0.22);
+  border: 1px solid rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+}
+
+.badgeOffline {
+  background: var(--status-danger-soft);
+  border: 1px solid rgba(239, 68, 68, 0.5);
+  color: #fecaca;
+}
+
+.opponentBottomRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cardCountBox {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.cardCountText {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.opponentScore {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.replaceBotBtn {
+  width: 100%;
+  margin-top: 2px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-gold);
+  background: var(--gold-accent-soft);
+  color: var(--gold-accent-hover);
+  font-size: 0.74rem;
+  font-weight: 700;
+  transition: background-color 0.15s ease;
+}
+
+.replaceBotBtn:hover {
+  background: rgba(234, 179, 8, 0.28);
+}
+
+/* Center Table Pile */
+.turnPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  font-size: 0.8rem;
+  font-weight: 700;
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+
+.turnPillSelf {
+  background: var(--gold-accent-soft);
+  border-color: var(--gold-accent);
+  color: var(--gold-accent-hover);
+}
+
+.playedCardsRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 86px;
+}
+
+.emptyTableNote {
+  margin: 0;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+}
+
+.lastActionMeta {
+  margin: 0;
+  font-size: 0.82rem;
+  color: var(--text-secondary);
+}
+
+.lastActionCombo {
+  font-weight: 700;
+  color: var(--gold-accent-hover);
+}
+
+/* Bottom Player Dock */
+.playerDock {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 10px 16px max(14px, env(safe-area-inset-bottom));
+  background: rgba(7, 24, 15, 0.82);
+  border-top: 2px solid var(--wood-rim);
+  backdrop-filter: blur(8px);
+}
+
+.playerStatusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  max-width: 980px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.viewerIdentity {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.viewerName {
+  font-weight: 700;
+  font-size: 0.94rem;
+}
+
+.viewerActiveBadge {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--gold-accent);
+  color: var(--text-dark);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.comboHint {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.comboHintValid {
+  color: #86efac;
+}
+
+.comboHintInvalid {
+  color: #fde68a;
+}
+
+/* Hand Cards */
+.handArea {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  min-height: 112px;
+  padding: 14px 8px 2px;
+  max-width: 100%;
+}
+
+.handArea > :not(:first-child) {
+  margin-left: -16px;
+}
+
+/* Action Buttons */
+.actionBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  max-width: 680px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.sortBtn {
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.sortBtn:hover:not(:disabled) {
+  background: var(--surface-subtle-hover);
+}
+
+.clearBtn {
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.clearBtn:hover:not(:disabled) {
+  background: var(--surface-subtle);
+  color: var(--text-primary);
+}
+
+.passBtn {
+  padding: 10px 20px;
+  border-radius: var(--radius-sm);
+  border: 1px solid rgba(245, 158, 11, 0.5);
+  background: rgba(245, 158, 11, 0.16);
+  color: #fde68a;
+  font-size: 0.92rem;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.15s ease;
+}
+
+.passBtn:hover:not(:disabled) {
+  background: rgba(245, 158, 11, 0.28);
+}
+
+.playBtn {
+  flex: 1;
+  max-width: 280px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: var(--radius-sm);
+  background: var(--gold-accent);
+  color: var(--text-dark);
+  font-size: 0.94rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: background-color 0.15s ease, transform 0.1s ease;
+}
+
+.playBtn:hover:not(:disabled) {
+  background: var(--gold-accent-hover);
+}
+
+.playBtn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Mobile Portrait (<= 767px) */
+@media (max-width: 767px) {
+  .hud {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .pill {
+    padding: 3px 8px;
+    font-size: 0.72rem;
+  }
+
+  .hudBtn,
+  .leaveBtn {
+    padding: 5px 9px;
+    font-size: 0.74rem;
+  }
+
+  .bannersStack {
+    padding: 6px 10px 0;
+  }
+
+  .collectBanner {
+    padding: 7px 10px;
+    font-size: 0.76rem;
+  }
+
+  .tableArena {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      'left top right'
+      'center center center';
+    gap: 8px 6px;
+    align-items: stretch;
+    padding: 6px 8px;
+  }
+
+  .seatSlotTop,
+  .seatSlotLeft,
+  .seatSlotRight {
+    align-self: stretch;
+    max-width: none;
+  }
+
+  .opponentCard {
+    padding: 6px 7px;
+    gap: 4px;
+    height: 100%;
+    justify-content: space-between;
+  }
+
+  .opponentName {
+    font-size: 0.76rem;
+  }
+
+  .badge {
+    font-size: 0.62rem;
+    padding: 1px 5px;
+  }
+
+  .cardCountText {
+    font-size: 0.74rem;
+  }
+
+  .opponentScore {
+    display: none;
+  }
+
+  .centerArea {
+    min-height: 132px;
+    padding: 12px 10px;
+    gap: 8px;
+  }
+
+  .playedCardsRow {
+    min-height: 72px;
+    gap: 4px;
+  }
+
+  .playerDock {
+    padding: 8px 8px max(10px, env(safe-area-inset-bottom));
+    gap: 8px;
+  }
+
+  .playerStatusRow {
+    gap: 6px;
+  }
+
+  .viewerName {
+    font-size: 0.84rem;
+  }
+
+  .comboHint {
+    font-size: 0.74rem;
+  }
+
+  /* Clean 2-row grid for up to 13 cards: 7 on row 1, 6 on row 2 */
+  .handArea {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 6px 4px;
+    justify-items: center;
+    align-items: end;
+    min-height: auto;
+    padding: 10px 2px 2px;
+    width: 100%;
+    max-width: 440px;
+    margin: 0 auto;
+  }
+
+  .handArea > :not(:first-child) {
+    margin-left: 0;
+  }
+
+  .actionBar {
+    gap: 6px;
+  }
+
+  .sortBtn {
+    padding: 10px 10px;
+    font-size: 0.78rem;
+  }
+
+  .clearBtn {
+    padding: 10px 8px;
+    font-size: 0.76rem;
+  }
+
+  .passBtn {
+    padding: 10px 14px;
+    font-size: 0.84rem;
+  }
+
+  .playBtn {
+    padding: 10px 12px;
+    font-size: 0.86rem;
+  }
+}
