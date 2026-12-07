@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import {
   canBeatCombo,
   describeCombo,
@@ -11,6 +11,12 @@ import {
 } from '@capsa/shared';
 import type { ConnectionStatus } from '../transport/types';
 import { PlayingCard } from './PlayingCard';
+import {
+  getCardScatterTransform,
+  getRelativeSeatDirection,
+  updateTrickPile,
+  type TrickPileEntry,
+} from './thrownPile';
 import styles from './GameTable.module.css';
 
 export type SortMode = 'rank' | 'suit';
@@ -107,12 +113,24 @@ export function GameTable({
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
   const [showScoreboard, setShowScoreboard] = useState(false);
   const [dismissedCollectRound, setDismissedCollectRound] = useState<number | null>(null);
+  const [trickPile, setTrickPile] = useState<TrickPileEntry[]>(() => updateTrickPile([], state));
 
   const handKey = useMemo(() => state.hand.map((card) => card.id).join(','), [state.hand]);
 
   useEffect(() => {
     setSelectedIds(new Set());
   }, [state.roundNumber, handKey]);
+
+  useEffect(() => {
+    setTrickPile((prev) => updateTrickPile(prev, state));
+  }, [state]);
+
+  const displayPile = useMemo(() => {
+    if (!state.lastPlayedCombo) {
+      return [];
+    }
+    return trickPile.length > 0 ? trickPile : updateTrickPile([], state);
+  }, [trickPile, state]);
 
   const sortedHand = useMemo(() => {
     return sortMode === 'rank' ? sortCardsByRank(state.hand) : sortCardsBySuit(state.hand);
@@ -371,11 +389,52 @@ export function GameTable({
               : 'Ronde Selesai'}
           </div>
 
-          <div className={styles.playedCardsRow}>
-            {state.lastPlayedCombo ? (
-              state.lastPlayedCombo.cards.map((card) => (
-                <PlayingCard key={card.id} card={card} size="table" />
-              ))
+          <div className={styles.trickStage}>
+            {displayPile.length > 0 ? (
+              displayPile.map((layer, layerIndex) => {
+                const isTopLayer = layerIndex === displayPile.length - 1;
+                const direction = getRelativeSeatDirection(layer.seatIndex, viewerSeatIndex);
+                const isSpread = layer.combo.cards.length >= 3;
+                return (
+                  <div
+                    key={layer.key}
+                    className={`${isTopLayer ? styles.playedCardsRow : styles.pileLayerBack} ${
+                      isSpread ? styles.playedCardsSpread : ''
+                    }`}
+                    aria-hidden={!isTopLayer}
+                  >
+                    {layer.combo.cards.map((card, cardIndex) => {
+                      const scatter = getCardScatterTransform(
+                        card.id,
+                        layer.playIndex,
+                        cardIndex,
+                        layer.combo.cards.length,
+                        direction,
+                        isTopLayer,
+                      );
+                      const cardStyle = {
+                        '--tx': `${scatter.offsetX}px`,
+                        '--ty': `${scatter.offsetY}px`,
+                        '--rot': `${scatter.rotateDeg}deg`,
+                        '--from-x': `${scatter.fromX}px`,
+                        '--from-y': `${scatter.fromY}px`,
+                        '--from-rot': `${scatter.fromRotateDeg}deg`,
+                        zIndex: cardIndex + 1,
+                      } as CSSProperties;
+
+                      return (
+                        <div
+                          key={`${layer.key}:${card.id}`}
+                          className={isTopLayer ? styles.thrownCardTop : styles.thrownCardBack}
+                          style={cardStyle}
+                        >
+                          <PlayingCard card={card} size="table" />
+                        </div>
+                      );
+                    })}
+                  </div>
+                );
+              })
             ) : (
               <p className={styles.emptyTableNote}>
                 Meja kosong — bebas main kombinasi apa saja

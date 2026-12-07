@@ -274,12 +274,13 @@
   align-items: center;
   justify-content: center;
   gap: 10px;
-  min-height: 170px;
+  min-height: 185px;
   padding: 16px 18px;
   border-radius: var(--radius-lg);
   background: rgba(0, 0, 0, 0.16);
   border: 2px dashed rgba(234, 179, 8, 0.22);
   text-align: center;
+  overflow: hidden;
 }
 
 /* Opponent Seat Card */
@@ -430,13 +431,68 @@
   color: var(--gold-accent-hover);
 }
 
-.playedCardsRow {
+.trickStage {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  width: 100%;
+  min-height: 112px;
+  padding: 10px 8px;
+}
+
+.pileLayerBack {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
+  opacity: 0.5;
+  filter: brightness(0.78) saturate(0.85);
+  z-index: 1;
+}
+
+.playedCardsRow {
+  position: relative;
+  z-index: 4;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
   min-height: 86px;
+}
+
+.playedCardsSpread {
+  gap: 0;
+}
+
+.playedCardsSpread > :not(:first-child) {
+  margin-left: -10px;
+}
+
+.thrownCardTop {
+  transform: translate(var(--tx, 0px), var(--ty, 0px)) rotate(var(--rot, 0deg));
+  animation: throwCardIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+}
+
+.thrownCardBack {
+  transform: translate(var(--tx, 0px), var(--ty, 0px)) rotate(var(--rot, 0deg));
+}
+
+@keyframes throwCardIn {
+  from {
+    opacity: 0.72;
+    transform: translate(var(--from-x, 0px), var(--from-y, 44px)) rotate(var(--from-rot, 0deg))
+      scale(1.16);
+  }
+  to {
+    opacity: 1;
+    transform: translate(var(--tx, 0px), var(--ty, 0px)) rotate(var(--rot, 0deg)) scale(1);
+  }
 }
 
 .emptyTableNote {
@@ -694,14 +750,23 @@
   }
 
   .centerArea {
-    min-height: 132px;
+    min-height: 146px;
     padding: 12px 10px;
     gap: 8px;
   }
 
+  .trickStage {
+    min-height: 98px;
+    padding: 8px 4px;
+  }
+
   .playedCardsRow {
-    min-height: 72px;
-    gap: 4px;
+    min-height: 76px;
+    gap: 2px;
+  }
+
+  .playedCardsSpread > :not(:first-child) {
+    margin-left: -14px;
   }
 
   .playerDock {
