@@ -1,0 +1,96 @@
+export type Suit = 'D' | 'C' | 'H' | 'S';
+
+/**
+ * Card rank ordered by Capsa Banting strength:
+ * 3..10, 11=J, 12=Q, 13=K, 14=A, 15=2.
+ */
+export type Rank = 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 | 11 | 12 | 13 | 14 | 15;
+
+export interface Card {
+  /** Canonical identifier in `<rankLabel><suit>` format (e.g. `'3S'`, `'10H'`, `'JD'`, `'2H'`). */
+  id: string;
+  rank: Rank;
+  suit: Suit;
+}
+
+export type SuitMode = 'ranked' | 'unranked';
+
+export type ComboType =
+  | 'single'
+  | 'pair'
+  | 'tris'
+  | 'straight'
+  | 'flush'
+  | 'full_house'
+  | 'four_kind'
+  | 'straight_flush';
+
+export interface Combo {
+  type: ComboType;
+  cards: Card[];
+  primaryRank: Rank;
+  primarySuit: Suit;
+  tieBreakerRanks: Rank[];
+}
+
+export type RoundPhase = 'playing' | 'round_end';
+
+export type RoomPhase = 'waiting' | 'playing' | 'round_end';
+
+export interface SeatSnapshot {
+  seatIndex: number;
+  name: string;
+  isBot: boolean;
+  temporaryBot: boolean;
+  connected: boolean;
+  cardCount: number;
+  passedThisTrick: boolean;
+  cumulativeScore: number;
+}
+
+export interface RoundEndPlayerResult {
+  seatIndex: number;
+  name: string;
+  isBot: boolean;
+  remainingCards: Card[];
+  remainingCount: number;
+  multiplier: 0 | 1 | 2 | 3;
+  roundDelta: number;
+  cumulativeScore: number;
+}
+
+export interface RoundEndSummary {
+  roundNumber: number;
+  winnerSeat: number;
+  winnerName: string;
+  roundHadBomb: boolean;
+  results: RoundEndPlayerResult[];
+}
+
+export interface ClientGameState {
+  mode: 'solo' | 'multiplayer';
+  roomCode: string | null;
+  roomPhase: RoomPhase;
+  hostSeat: number;
+  viewerSeatIndex: number;
+  suitMode: SuitMode;
+  roundNumber: number;
+  phase: RoundPhase;
+  seats: SeatSnapshot[];
+  hand: Card[];
+  currentTurnSeat: number;
+  lastPlayedSeat: number | null;
+  lastPlayedCombo: Combo | null;
+  collectThreesApplied: boolean;
+  collectedThrees: { seatIndex: number; cards: Card[] }[];
+  starterReason: '3S' | 'prev_winner';
+  starterSeat: number;
+  roundHadBomb: boolean;
+  winnerSeat: number | null;
+  lastActionLabel: string | null;
+  roundSummary: RoundEndSummary | null;
+}
+
+export interface RoomConfig {
+  suitMode: SuitMode;
+}
