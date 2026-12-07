@@ -1,0 +1,92 @@
+# Capsa Banting (Big Two)
+
+Permainan kartu **Capsa Banting** untuk 4 pemain (bisa dimainkan **Solo Offline melawan Bot AI** maupun **Multiplayer Online / LAN** lewat browser PC, tablet, dan HP).
+
+## Prasyarat
+
+- Node.js 20+ dan npm
+
+```bash
+npm install
+```
+
+## 1. Mode Development
+
+Menjalankan backend server (`@capsa/server` pada port `3000`) dan Vite dev server (`@capsa/client` dengan proxy `/api` dan `/ws`) secara bersamaan:
+
+```bash
+npm run dev
+```
+
+Buka URL Vite yang tampil di terminal (umumnya `http://localhost:5173`). Menghentikan proses (`Ctrl+C`) akan menutup kedua server secara bersih.
+
+## 2. Main Lokal (1 Wi-Fi / Hotspot)
+
+Build seluruh workspace lalu jalankan server produksi terpadu (HTTP + WebSocket):
+
+```bash
+npm run build
+npm start
+```
+
+- **Host (PC/Laptop):** buka `http://localhost:3000` di browser, buat room, lalu bagikan kode room.
+- **Pemain Lain (HP/Tablet/Laptop di Wi-Fi atau hotspot yang sama):** buka salah satu alamat LAN yang tampil di panel **Info Koneksi LAN** pada ruang tunggu (misalnya `http://192.168.x.x:3000`) atau **scan QR Code** langsung dari kamera HP.
+
+## 3. Main Beda Jaringan (Online)
+
+### Opsi A: Deploy ke Hosting Node.js + WebSocket
+Deploy repositori ke platform yang mendukung proses Node.js dan WebSocket (seperti **Railway**, **Render**, atau **Fly.io**) dengan konfigurasi:
+
+- **Build command:** `npm run build`
+- **Start command:** `npm start`
+- **Port:** server otomatis membaca environment variable `PORT` (default `3000`).
+
+Setelah live, semua pemain cukup membuka URL publik aplikasi tersebut dari mana saja.
+
+### Opsi B: Ekspos Sementara dengan Cloudflare Tunnel
+Jika ingin langsung bermain online dari laptop tanpa deploy:
+
+```bash
+npm run build
+npm start
+```
+
+Di terminal lain, jalankan:
+
+```bash
+cloudflared tunnel --url http://localhost:3000
+```
+
+Bagikan URL `https://*.trycloudflare.com` yang dihasilkan kepada teman untuk bergabung ke room.
+
+## 4. Ringkasan Aturan Capsa Banting
+
+- **Dek & Pembagian:** 52 kartu standar tanpa joker. Setiap dari 4 pemain mendapat 13 kartu per ronde.
+- **Urutan Angka:** `3 < 4 < 5 < 6 < 7 < 8 < 9 < 10 < J < Q < K < A < 2`.
+- **Kombinasi Valid:**
+  - **Single** (1 kartu), **Pair** (2 kartu sama), **Tris** (3 kartu sama).
+  - **Kombinasi 5 Kartu:** `Straight` < `Flush` < `Full House` < `Straight Flush`.
+  - **Straight:** valid mulai dari `3-4-5-6-7` hingga `J-Q-K-A-2` (tidak mendukung `A-2-3-4-5`).
+  - **Four of a Kind:** kombinasi murni 4 kartu dengan angka sama (tanpa kartu tambahan). Mengalahkan sesama Four of a Kind yang lebih kecil dan dapat **mengebom `2` satuan** (`single 2`).
+  - **Straight Flush:** kombinasi tertinggi sekaligus **Bom** (mengalahkan Straight, Flush, Full House, Four of a Kind, sesama Straight Flush yang lebih rendah, serta dapat mengebom `2` satuan).
+- **Kumpul `3` & Pembuka `3♠`:**
+  - Berlaku pada **ronde pertama** dan **ronde setelah terjadinya Bom** (pemotongan `2` satuan menggunakan Four of a Kind atau Straight Flush).
+  - Seluruh kartu berangka `3` di tangan pemain dikumpulkan sebelum ronde dimulai, lalu pemegang `3♠` menjadi pembuka pertama.
+  - Pada ronde lanjutan tanpa Bom di ronde sebelumnya, kartu `3` tidak dikumpulkan dan pemenang ronde sebelumnya langsung menjadi pembuka.
+- **Mode Kembang (dapat dipilih di Lobi / Ruang Tunggu):**
+  - **Pakai Urutan Kembang (`♠ > ♥ > ♣ > ♦`):** kembang menentukan pemenang saat angka kartu sama kuat (serta menjadi penentu utama pada Flush sebelum perbandingan angka).
+  - **Tanpa Urutan Kembang:** hanya kekuatan angka yang dibandingkan; kartu dengan angka sama kuat tidak dapat saling mengalahkan.
+- **Sistem Skor Penalti (`×1 / ×2 / ×3`):**
+  - Saat ada pemain yang menghabiskan kartunya, pemain lain terkena penalti `sisa kartu × pengali`:
+    - `×1` jika sisa kartu `< 10` (dan sudah pernah bermain).
+    - `×2` jika sisa kartu `>= 10` (dan sudah pernah bermain).
+    - `×3` jika belum pernah memainkan kartu sama sekali dalam ronde tersebut.
+  - Pemenang ronde menerima jumlah seluruh poin penalti dari ketiga pemain lainnya.
+
+## Skrip Workspace
+
+- `npm run dev` — Jalankan server & client dalam mode development
+- `npm run build` — Build `shared`, `client`, dan `server`
+- `npm start` — Jalankan server produksi (`node server/dist/index.js`)
+- `npm test` — Jalankan seluruh unit & integration test (`vitest run`)
+- `npm run typecheck` — Verifikasi TypeScript seluruh workspace

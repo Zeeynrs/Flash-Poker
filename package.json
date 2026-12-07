@@ -9,7 +9,7 @@
     "client"
   ],
   "scripts": {
-    "dev": "echo 'dev server added in later tasks'",
+    "dev": "node -e \"const{spawn}=require('node:child_process');const cs=['server','client'].map(w=>spawn('npm',['run','dev','-w','@capsa/'+w],{stdio:'inherit',detached:true}));let s=false,ec=0,rem=cs.length;const stop=(sig,c=0)=>{if(s)return;s=true;ec=c;for(const p of cs){if(p.pid&&p.exitCode===null&&p.signalCode===null){try{process.kill(-p.pid,sig)}catch{try{p.kill(sig)}catch{}}}}setTimeout(()=>process.exit(ec),1000).unref()};process.on('SIGINT',()=>stop('SIGINT',0));process.on('SIGTERM',()=>stop('SIGTERM',0));for(const p of cs)p.on('exit',c=>{rem--;if(!s)stop('SIGTERM',c??0);else if(rem===0)process.exit(ec)})\"",
     "build": "npm run build --workspaces --if-present",
     "start": "node server/dist/index.js",
     "test": "vitest run",
