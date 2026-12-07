@@ -1,0 +1,49 @@
+:root {
+  /* Classic Green Felt Palette */
+  --felt-radial: radial-gradient(circle at center, #1f6b47 0%, #12422b 75%, #0c2c1d 100%);
+  --felt-base: #12422b;
+  --felt-deep: #0c2c1d;
+  --wood-rim: #5c3a21;
+  --wood-rim-dark: #3e2514;
+  --gold-accent: #eab308;
+  --gold-accent-hover: #facc15;
+  --gold-accent-soft: rgba(234, 179, 8, 0.16);
+
+  /* Playing Card Tokens */
+  --card-bg: #ffffff;
+  --card-border: #d1d5db;
+  --card-red: #dc2626;
+  --card-black: #111827;
+  --card-back: #1e3a5f;
+
+  /* UI Surface & Text Tokens */
+  --surface-glass: rgba(9, 31, 20, 0.78);
+  --surface-elevated: rgba(14, 46, 31, 0.92);
+  --surface-subtle: rgba(255, 255, 255, 0.08);
+  --surface-subtle-hover: rgba(255, 255, 255, 0.14);
+  --border-subtle: rgba(255, 255, 255, 0.14);
+  --border-gold: rgba(234, 179, 8, 0.48);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-dark: #111827;
+
+  /* Semantic Status Colors */
+  --status-success: #22c55e;
+  --status-warning: #f59e0b;
+  --status-danger: #ef4444;
+  --status-danger-soft: rgba(239, 68, 68, 0.18);
+
+  /* Typography & Radii */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 18px;
+  --radius-pill: 9999px;
+
+  --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.32);
+  --shadow-panel: 0 20px 44px rgba(0, 0, 0, 0.45);
+}
