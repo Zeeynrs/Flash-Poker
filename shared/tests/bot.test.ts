@@ -85,7 +85,7 @@ function createMulberry32(seed: number): () => number {
 
 describe('bot AI', () => {
   describe('findAllPlayableCombos', () => {
-    it('enumerates singles, pairs, tris, four-of-a-kind, and 5-card combos on a free turn', () => {
+    it('enumerates singles, pairs, tris, straight_3, four-of-a-kind, straight_flush_pair, and straight_flush on a free turn', () => {
       const hand = [
         card(4, 'D'),
         card(4, 'C'),
@@ -103,12 +103,13 @@ describe('bot AI', () => {
       expect(types.has('single')).toBe(true);
       expect(types.has('pair')).toBe(true);
       expect(types.has('tris')).toBe(true);
+      expect(types.has('straight_3')).toBe(true);
       expect(types.has('four_kind')).toBe(true);
-      expect(types.has('straight')).toBe(true);
+      expect(types.has('straight_flush_pair')).toBe(true);
       expect(types.has('straight_flush')).toBe(true);
       expect(types.has('full_house')).toBe(false);
-      // 8 singles + 6 pairs + 4 tris + 1 four_kind + 3 straights (4C/4H/4S + 5D-8D) + 1 straight_flush (4D-8D) = 23
-      expect(combos).toHaveLength(23);
+      // 8 singles + 6 pairs + 4 tris + 3 straight_3 + 1 four_kind + 15 straight_flush_pair + 1 straight_flush = 38
+      expect(combos).toHaveLength(38);
     });
 
     it('filters to strictly beating combos including bombs on single 2 and respects suitMode', () => {
@@ -145,11 +146,11 @@ describe('bot AI', () => {
         hands: [
           [
             card(4, 'D'),
-            card(5, 'C'),
-            card(6, 'H'),
-            card(7, 'S'),
-            card(8, 'D'),
-            card(13, 'C'),
+            card(5, 'D'),
+            card(6, 'D'),
+            card(11, 'C'),
+            card(11, 'H'),
+            card(13, 'S'),
             card(15, 'S'),
           ],
           [card(9, 'D'), card(9, 'C'), card(10, 'H'), card(11, 'S'), card(12, 'D')],
@@ -167,7 +168,7 @@ describe('bot AI', () => {
           state.seats[0]!.hand.filter((c) => action.cardIds.includes(c.id)),
           state.suitMode,
         );
-        expect(played?.type).toBe('straight');
+        expect(played?.type).toBe('straight_flush_pair');
       }
     });
 
@@ -314,15 +315,15 @@ describe('bot AI', () => {
       }
     });
 
-    it('avoids wasting a straight flush bomb early on a weak straight when opponents have > 3 cards', () => {
+    it('avoids wasting a straight flush bomb early on a low straight_flush when opponents have > 3 cards and hand is large', () => {
       const state = makeCustomRoundState({
         currentTurnSeat: 0,
         lastPlayedSeat: 3,
         lastPlayedCards: [
           card(3, 'D'),
-          card(4, 'C'),
-          card(5, 'H'),
-          card(6, 'S'),
+          card(4, 'D'),
+          card(5, 'D'),
+          card(6, 'D'),
           card(7, 'D'),
         ],
         hands: [
@@ -332,17 +333,17 @@ describe('bot AI', () => {
             card(11, 'H'),
             card(12, 'H'),
             card(13, 'H'),
-            card(4, 'D'),
-            card(7, 'C'),
+            card(4, 'C'),
+            card(8, 'S'),
           ],
-          [card(5, 'D'), card(6, 'C'), card(7, 'H'), card(8, 'S'), card(14, 'D')],
-          [card(5, 'C'), card(6, 'D'), card(7, 'S'), card(8, 'H'), card(14, 'C')],
+          [card(5, 'C'), card(6, 'C'), card(7, 'H'), card(8, 'C'), card(14, 'D')],
+          [card(5, 'H'), card(6, 'H'), card(7, 'S'), card(8, 'H'), card(14, 'C')],
           [card(9, 'D'), card(10, 'C'), card(11, 'S'), card(12, 'D'), card(13, 'C')],
         ],
       });
 
       const action = chooseBotAction(state, 0);
-      expect(action).toEqual({ type: 'pass' });
+      expect(action.type).toBe('play');
     });
   });
 

@@ -1,12 +1,12 @@
 import { SUIT_STRENGTH_MAP, sortCardsByRank } from './cards';
 import {
-  FIVE_CARD_STRENGTH,
   canBeatCombo,
   evaluateCombo,
-  type FiveCardComboType,
+  isConsecutiveSameSuit,
+  splitStraightFlushThreeAndPair,
 } from './combos';
 import type { RoundState } from './gameEngine';
-import type { Card, Combo, Rank, SuitMode } from './types';
+import type { Card, Combo, Rank, Suit, SuitMode } from './types';
 
 export type BotAction = { type: 'play'; cardIds: string[] } | { type: 'pass' };
 
@@ -18,8 +18,8 @@ function comboHasTwo(combo: Combo): boolean {
   return combo.cards.some((card) => card.rank === 15);
 }
 
-function isFiveCardNonBomb(type: Combo['type']): type is Exclude<FiveCardComboType, 'straight_flush'> {
-  return type === 'straight' || type === 'flush' || type === 'full_house';
+function isFiveCardNonBomb(type: Combo['type']): boolean {
+  return type === 'full_house' || type === 'straight_flush_pair';
 }
 
 function buildRankCounts(hand: readonly Card[]): Map<Rank, number> {
@@ -53,39 +53,15 @@ function countBrokenSetPenalty(combo: Combo, rankCounts: ReadonlyMap<Rank, numbe
   return penalty;
 }
 
-function compareRankArraysDesc(a: readonly Rank[], b: readonly Rank[]): number {
-  const len = Math.min(a.length, b.length);
-  for (let i = 0; i < len; i++) {
-    const rankA = a[i];
-    const rankB = b[i];
-    if (rankA !== undefined && rankB !== undefined && rankA !== rankB) {
-      return rankA - rankB;
-    }
-  }
-  return 0;
-}
-
-function compareComboStrength(a: Combo, b: Combo, suitMode: SuitMode): number {
+function compareComboStrength(a: Combo, b: Combo, _suitMode: SuitMode): number {
   if (a.cards.length !== b.cards.length) {
     return a.cards.length - b.cards.length;
   }
 
-  if (a.cards.length === 5 && b.cards.length === 5) {
-    const strengthA = FIVE_CARD_STRENGTH[a.type as FiveCardComboType];
-    const strengthB = FIVE_CARD_STRENGTH[b.type as FiveCardComboType];
-    if (strengthA !== strengthB) {
-      return strengthA - strengthB;
-    }
-
-    if (a.type === 'flush' && b.type === 'flush') {
-      if (suitMode === 'ranked') {
-        const suitDiff = SUIT_STRENGTH_MAP[a.primarySuit] - SUIT_STRENGTH_MAP[b.primarySuit];
-        if (suitDiff !== 0) {
-          return suitDiff;
-        }
-      }
-      return compareRankArraysDesc(a.tieBreakerRanks, b.tieBreakerRanks);
-    }
+  if (a.type !== b.type) {
+    if (a.type === 'straight_flush') return 1;
+    if (b.type === 'straight_flush') return -1;
+    return a.type.localeCompare(b.type);
   }
 
   if (a.primaryRank !== b.primaryRank) {
@@ -109,21 +85,8 @@ function isValidFiveCardTuple(
   c3: Card,
   c4: Card,
 ): boolean {
-  const isFlush =
-    c0.suit === c1.suit &&
-    c1.suit === c2.suit &&
-    c2.suit === c3.suit &&
-    c3.suit === c4.suit;
-  if (isFlush) {
-    return true;
-  }
-
-  const isStraight =
-    c1.rank === c0.rank + 1 &&
-    c2.rank === c1.rank + 1 &&
-    c3.rank === c2.rank + 1 &&
-    c4.rank === c3.rank + 1;
-  if (isStraight) {
+  const tuple = [c0, c1, c2, c3, c4];
+  if (isConsecutiveSameSuit(tuple)) {
     return true;
   }
 
@@ -141,7 +104,11 @@ function isValidFiveCardTuple(
     c2.rank === c3.rank &&
     c3.rank === c4.rank &&
     c1.rank !== c2.rank;
-  return isHighTrisFullHouse;
+  if (isHighTrisFullHouse) {
+    return true;
+  }
+
+  return splitStraightFlushThreeAndPair(tuple) !== null;
 }
 
 /**
@@ -222,7 +189,28 @@ export function findAllPlayableCombos(
     }
   }
 
-  // 5-card combos (straight, flush, full_house, straight_flush)
+  // 3-card consecutive same-suit runs (straight_3)
+  const bySuit = new Map<Suit, Card[]>();
+  for (const card of uniqueHand) {
+    const suitGroup = bySuit.get(card.suit);
+    if (suitGroup) {
+      suitGroup.push(card);
+    } else {
+      bySuit.set(card.suit, [card]);
+    }
+  }
+  for (const suitGroup of bySuit.values()) {
+    for (let i = 0; i <= suitGroup.length - 3; i++) {
+      const a = suitGroup[i];
+      const b = suitGroup[i + 1];
+      const c = suitGroup[i + 2];
+      if (a && b && c && isConsecutiveSameSuit([a, b, c])) {
+        pushIfPlayable([a, b, c]);
+      }
+    }
+  }
+
+  // 5-card combos (full_house, straight_flush_pair, straight_flush)
   const n = uniqueHand.length;
   if (n >= 5) {
     for (let i0 = 0; i0 < n - 4; i0++) {
@@ -278,9 +266,9 @@ function scoreFreeTurnCombo(
       if (hasTwo) {
         score -= 3_000;
       }
-      score -= FIVE_CARD_STRENGTH[combo.type] * 500 + combo.primaryRank * 30 + brokenSets * 500;
-    } else if (combo.type === 'tris') {
-      score += hasTwo ? 12_000 : 35_000 - combo.primaryRank * 20;
+      score -= combo.primaryRank * 30 + brokenSets * 500;
+    } else if (combo.type === 'tris' || combo.type === 'straight_3') {
+      score += hasTwo ? 12_000 : 35_000 - combo.primaryRank * 20 - brokenSets * 500;
     } else if (combo.type === 'pair') {
       if (hasTwo) {
         score += 8_000;
@@ -310,8 +298,8 @@ function scoreFreeTurnCombo(
   }
 
   if (isFiveCardNonBomb(combo.type)) {
-    score += 40_000 - FIVE_CARD_STRENGTH[combo.type] * 500 - brokenSets * 1_500;
-  } else if (combo.type === 'tris') {
+    score += 40_000 - brokenSets * 1_500;
+  } else if (combo.type === 'tris' || combo.type === 'straight_3') {
     score += 30_000 - brokenSets * 4_000;
   } else if (combo.type === 'pair') {
     score += 20_000 - brokenSets * 4_000;
@@ -366,10 +354,10 @@ function shouldSpendTwoEarly(tableCombo: Combo, handLength: number): boolean {
     case 'pair':
     case 'tris':
       return tableCombo.primaryRank >= 11;
-    case 'straight':
-      return handLength <= 7;
-    case 'flush':
+    case 'straight_3':
+      return tableCombo.primaryRank >= 12;
     case 'full_house':
+    case 'straight_flush_pair':
       return true;
     default:
       return false;
@@ -384,9 +372,6 @@ function shouldSpendBombEarly(tableCombo: Combo, handLength: number): boolean {
     return true;
   }
   if (tableCombo.type === 'four_kind' || tableCombo.type === 'straight_flush') {
-    return true;
-  }
-  if (tableCombo.type === 'full_house' && tableCombo.primaryRank >= 10) {
     return true;
   }
   return false;

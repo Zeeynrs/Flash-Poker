@@ -64,17 +64,22 @@ Bagikan URL `https://*.trycloudflare.com` yang dihasilkan kepada teman untuk ber
 - **Dek & Pembagian:** 52 kartu standar tanpa joker. Setiap dari 4 pemain mendapat 13 kartu per ronde.
 - **Urutan Angka:** `3 < 4 < 5 < 6 < 7 < 8 < 9 < 10 < J < Q < K < A < 2`.
 - **Kombinasi Valid:**
-  - **Single** (1 kartu), **Pair** (2 kartu sama), **Tris** (3 kartu sama).
-  - **Kombinasi 5 Kartu:** `Straight` < `Flush` < `Full House` < `Straight Flush`.
-  - **Straight:** valid mulai dari `3-4-5-6-7` hingga `J-Q-K-A-2` (tidak mendukung `A-2-3-4-5`).
-  - **Four of a Kind:** kombinasi murni 4 kartu dengan angka sama (tanpa kartu tambahan). Mengalahkan sesama Four of a Kind yang lebih kecil dan dapat **mengebom `2` satuan** (`single 2`).
-  - **Straight Flush:** kombinasi tertinggi sekaligus **Bom** (mengalahkan Straight, Flush, Full House, Four of a Kind, sesama Straight Flush yang lebih rendah, serta dapat mengebom `2` satuan).
+  - **Single** (1 kartu), **Pair** (2 kartu sama).
+  - **Kombinasi 3 Kartu** *(sejajar, hanya melawan jenis masing-masing)*:
+    - **Tris** (3 kartu angka sama) — hanya dilawan dengan Tris lebih tinggi.
+    - **Beruntun 3 Kartu Kembang Sama** (misal `4♠-5♠-6♠`, valid dari `3-4-5` hingga `K-A-2`) — hanya dilawan dengan sesama Beruntun 3 kartu yang lebih tinggi.
+  - **Kombinasi 5 Kartu** *(terpisah, tidak ada Flush biasa maupun Straight beda kembang)*:
+    - **Full House** (`Tris + Pair`) — hanya dilawan dengan sesama Full House.
+    - **Beruntun + Pair / Bantalan** (`3 Beruntun kembang sama + Pair`) — hanya dilawan dengan sesama Beruntun + Pair.
+  - **Kombinasi Bom:**
+    - **Four of a Kind:** kombinasi murni 4 kartu dengan angka sama (tanpa kartu tambahan). Hanya untuk **mengebom `2` satuan** atau mengalahkan sesama Four of a Kind yang lebih kecil.
+    - **Straight Flush (5 Kartu):** 5 kartu berurutan dengan kembang sama (`3-4-5-6-7` hingga `J-Q-K-A-2`). Hanya untuk **mengebom `2` satuan** atau mengalahkan sesama Straight Flush 5 kartu yang lebih kecil.
 - **Kumpul `3` & Pembuka `3♠`:**
   - Berlaku pada **ronde pertama** dan **ronde setelah terjadinya Bom** (pemotongan `2` satuan menggunakan Four of a Kind atau Straight Flush).
   - Seluruh kartu berangka `3` di tangan pemain dikumpulkan sebelum ronde dimulai, lalu pemegang `3♠` menjadi pembuka pertama.
   - Pada ronde lanjutan tanpa Bom di ronde sebelumnya, kartu `3` tidak dikumpulkan dan pemenang ronde sebelumnya langsung menjadi pembuka.
 - **Mode Kembang (dapat dipilih di Lobi / Ruang Tunggu):**
-  - **Pakai Urutan Kembang (`♠ > ♥ > ♣ > ♦`):** kembang menentukan pemenang saat angka kartu sama kuat (serta menjadi penentu utama pada Flush sebelum perbandingan angka).
+  - **Pakai Urutan Kembang (`♠ > ♥ > ♣ > ♦`):** kembang menentukan pemenang saat angka kombinasi sama kuat (Single, Pair, Beruntun 3, Beruntun+Pair, Straight Flush 5 kartu).
   - **Tanpa Urutan Kembang:** hanya kekuatan angka yang dibandingkan; kartu dengan angka sama kuat tidak dapat saling mengalahkan.
 - **Sistem Skor Penalti (`×1 / ×2 / ×3`):**
   - Saat ada pemain yang menghabiskan kartunya, pemain lain terkena penalti `sisa kartu × pengali`:

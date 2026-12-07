@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { Card, Rank, Suit } from '../src/types';
 import { formatRankLabel } from '../src/cards';
 import {
-  FIVE_CARD_STRENGTH,
   canBeatCombo,
   describeCombo,
   evaluateCombo,
@@ -116,108 +115,63 @@ describe('combos evaluator & comparator', () => {
     });
   });
 
-  describe('straight', () => {
-    it('accepts 3-4-5-6-7, 10-J-Q-K-A, and J-Q-K-A-2 (highest straight)', () => {
-      const low = evaluateCombo(
-        [card(3, 'D'), card(4, 'C'), card(5, 'H'), card(6, 'S'), card(7, 'D')],
-        'ranked',
-      );
-      const broadway = evaluateCombo(
-        [card(10, 'D'), card(11, 'C'), card(12, 'H'), card(13, 'S'), card(14, 'D')],
-        'ranked',
-      );
-      const highest = evaluateCombo(
-        [card(11, 'D'), card(12, 'C'), card(13, 'H'), card(14, 'S'), card(15, 'C')],
-        'ranked',
-      );
+  describe('3-card straight flush (beruntun 3 kartu kembang sama)', () => {
+    it('accepts 3 consecutive same-suit cards from 3-4-5 up to K-A-2 and rejects mixed suits or wrap-arounds', () => {
+      const low = evaluateCombo([card(3, 'D'), card(4, 'D'), card(5, 'D')], 'ranked');
+      const high = evaluateCombo([card(13, 'S'), card(14, 'S'), card(15, 'S')], 'ranked');
 
-      expect(low?.type).toBe('straight');
-      expect(low?.primaryRank).toBe(7);
-      expect(broadway?.type).toBe('straight');
-      expect(broadway?.primaryRank).toBe(14);
-      expect(highest?.type).toBe('straight');
-      expect(highest?.primaryRank).toBe(15);
+      expect(low?.type).toBe('straight_3');
+      expect(low?.primaryRank).toBe(5);
+      expect(low?.primarySuit).toBe('D');
+      expect(high?.type).toBe('straight_3');
+      expect(high?.primaryRank).toBe(15);
 
-      expect(canBeatCombo(highest!, broadway!, 'unranked')).toBe(true);
-      expect(canBeatCombo(broadway!, low!, 'unranked')).toBe(true);
+      // Mixed suits rejected
+      expect(evaluateCombo([card(4, 'D'), card(5, 'S'), card(6, 'D')], 'ranked')).toBeNull();
+      // Wrap-arounds rejected
+      expect(evaluateCombo([card(14, 'S'), card(15, 'S'), card(3, 'S')], 'ranked')).toBeNull();
+      expect(evaluateCombo([card(15, 'S'), card(3, 'S'), card(4, 'S')], 'ranked')).toBeNull();
     });
 
-    it('rejects A-2-3-4-5, 2-3-4-5-6, and Q-K-A-2-3 wrap-arounds', () => {
-      expect(
-        evaluateCombo(
-          [card(14, 'D'), card(15, 'C'), card(3, 'H'), card(4, 'S'), card(5, 'D')],
-          'ranked',
-        ),
-      ).toBeNull();
-      expect(
-        evaluateCombo(
-          [card(15, 'D'), card(3, 'C'), card(4, 'H'), card(5, 'S'), card(6, 'D')],
-          'ranked',
-        ),
-      ).toBeNull();
-      expect(
-        evaluateCombo(
-          [card(12, 'D'), card(13, 'C'), card(14, 'H'), card(15, 'S'), card(3, 'D')],
-          'ranked',
-        ),
-      ).toBeNull();
-    });
+    it('only compares against another straight_3 (cannot cross-beat tris) and respects suitMode', () => {
+      const seq5D = evaluateCombo([card(3, 'D'), card(4, 'D'), card(5, 'D')], 'ranked')!;
+      const seq5S = evaluateCombo([card(3, 'S'), card(4, 'S'), card(5, 'S')], 'ranked')!;
+      const seq6D = evaluateCombo([card(4, 'D'), card(5, 'D'), card(6, 'D')], 'ranked')!;
+      const tris3 = evaluateCombo([card(3, 'D'), card(3, 'C'), card(3, 'H')], 'ranked')!;
+      const trisA = evaluateCombo([card(14, 'D'), card(14, 'C'), card(14, 'H')], 'ranked')!;
+      const single2S = evaluateCombo([card(15, 'S')], 'ranked')!;
 
-    it('breaks straight ties by highest card suit only in ranked mode', () => {
-      const straight7S = evaluateCombo(
-        [card(3, 'D'), card(4, 'C'), card(5, 'H'), card(6, 'D'), card(7, 'S')],
-        'ranked',
-      )!;
-      const straight7D = evaluateCombo(
-        [card(3, 'S'), card(4, 'H'), card(5, 'C'), card(6, 'S'), card(7, 'D')],
-        'ranked',
-      )!;
+      expect(canBeatCombo(seq6D, seq5S, 'ranked')).toBe(true);
+      expect(canBeatCombo(seq6D, seq5S, 'unranked')).toBe(true);
+      expect(canBeatCombo(seq5S, seq5D, 'ranked')).toBe(true);
+      expect(canBeatCombo(seq5S, seq5D, 'unranked')).toBe(false);
 
-      expect(canBeatCombo(straight7S, straight7D, 'ranked')).toBe(true);
-      expect(canBeatCombo(straight7D, straight7S, 'ranked')).toBe(false);
-      expect(canBeatCombo(straight7S, straight7D, 'unranked')).toBe(false);
+      // Same tier as tris, separate tracks: cannot beat each other
+      expect(canBeatCombo(seq6D, tris3, 'ranked')).toBe(false);
+      expect(canBeatCombo(trisA, seq5D, 'ranked')).toBe(false);
+
+      // straight_3 is NOT a bomb
+      expect(canBeatCombo(seq6D, single2S, 'ranked')).toBe(false);
+      expect(isBombCut(seq6D, single2S)).toBe(false);
     });
   });
 
-  describe('flush', () => {
-    it('compares suit first in ranked mode and ranks descending in unranked mode', () => {
-      const flushSpadeLow = evaluateCombo(
-        [card(14, 'S'), card(9, 'S'), card(7, 'S'), card(5, 'S'), card(3, 'S')],
-        'ranked',
-      )!;
-      const flushDiamondHigh = evaluateCombo(
-        [card(15, 'D'), card(13, 'D'), card(12, 'D'), card(11, 'D'), card(9, 'D')],
-        'ranked',
-      )!;
-      const flushSpadeHigh = evaluateCombo(
-        [card(15, 'S'), card(13, 'S'), card(12, 'S'), card(11, 'S'), card(9, 'S')],
-        'ranked',
-      )!;
-
-      expect(flushSpadeLow.type).toBe('flush');
-      // Ranked: suit first (♠ > ♦)
-      expect(canBeatCombo(flushSpadeLow, flushDiamondHigh, 'ranked')).toBe(true);
-      expect(canBeatCombo(flushDiamondHigh, flushSpadeLow, 'ranked')).toBe(false);
-      // Ranked same suit: tieBreakerRanks descending
-      expect(canBeatCombo(flushSpadeHigh, flushSpadeLow, 'ranked')).toBe(true);
-
-      // Unranked: ranks descending directly
-      expect(canBeatCombo(flushDiamondHigh, flushSpadeLow, 'unranked')).toBe(true);
-      expect(canBeatCombo(flushSpadeLow, flushDiamondHigh, 'unranked')).toBe(false);
-    });
-
-    it('returns false in unranked mode when two flushes have identical ranks', () => {
-      const flushD = evaluateCombo(
-        [card(13, 'D'), card(12, 'D'), card(11, 'D'), card(9, 'D'), card(4, 'D')],
-        'unranked',
-      )!;
-      const flushS = evaluateCombo(
-        [card(13, 'S'), card(12, 'S'), card(11, 'S'), card(9, 'S'), card(4, 'S')],
-        'unranked',
-      )!;
-
-      expect(canBeatCombo(flushS, flushD, 'unranked')).toBe(false);
-      expect(canBeatCombo(flushS, flushD, 'ranked')).toBe(true);
+  describe('removed 5-card straight & flush', () => {
+    it('rejects 5-card mixed-suit straight and 5-card non-consecutive flush', () => {
+      // Mixed-suit straight
+      expect(
+        evaluateCombo(
+          [card(3, 'D'), card(4, 'C'), card(5, 'H'), card(6, 'S'), card(7, 'D')],
+          'ranked',
+        ),
+      ).toBeNull();
+      // Non-consecutive flush
+      expect(
+        evaluateCombo(
+          [card(3, 'S'), card(5, 'S'), card(7, 'S'), card(9, 'S'), card(11, 'S')],
+          'ranked',
+        ),
+      ).toBeNull();
     });
   });
 
@@ -252,60 +206,104 @@ describe('combos evaluator & comparator', () => {
     });
   });
 
-  describe('5-card hierarchy & straight flush', () => {
-    it('orders FIVE_CARD_STRENGTH as straight < flush < full_house < straight_flush', () => {
-      expect(FIVE_CARD_STRENGTH.straight).toBeLessThan(FIVE_CARD_STRENGTH.flush);
-      expect(FIVE_CARD_STRENGTH.flush).toBeLessThan(FIVE_CARD_STRENGTH.full_house);
-      expect(FIVE_CARD_STRENGTH.full_house).toBeLessThan(FIVE_CARD_STRENGTH.straight_flush);
-    });
-
-    it('compares across 5-card categories properly', () => {
-      const straight = evaluateCombo(
-        [card(11, 'D'), card(12, 'C'), card(13, 'H'), card(14, 'S'), card(15, 'C')],
+  describe('straight_flush_pair (beruntun 3 + pair bantalan)', () => {
+    it('evaluates 3 consecutive same-suit cards plus a pair, even when sharing a rank', () => {
+      const sfPair6 = evaluateCombo(
+        [card(4, 'S'), card(5, 'S'), card(6, 'S'), card(13, 'D'), card(13, 'C')],
         'ranked',
       )!;
-      const flush = evaluateCombo(
-        [card(3, 'D'), card(5, 'D'), card(7, 'D'), card(9, 'D'), card(11, 'D')],
+      const sfPairSharedRank = evaluateCombo(
+        [card(4, 'S'), card(5, 'S'), card(6, 'S'), card(6, 'D'), card(6, 'C')],
+        'ranked',
+      )!;
+      const sfPair7D = evaluateCombo(
+        [card(5, 'D'), card(6, 'D'), card(7, 'D'), card(3, 'C'), card(3, 'H')],
+        'ranked',
+      )!;
+      const sfPair6D = evaluateCombo(
+        [card(4, 'D'), card(5, 'D'), card(6, 'D'), card(14, 'C'), card(14, 'H')],
+        'ranked',
+      )!;
+      const fullHouseA = evaluateCombo(
+        [card(14, 'D'), card(14, 'C'), card(14, 'H'), card(3, 'D'), card(3, 'C')],
+        'ranked',
+      )!;
+
+      expect(sfPair6.type).toBe('straight_flush_pair');
+      expect(sfPair6.primaryRank).toBe(6);
+      expect(sfPair6.primarySuit).toBe('S');
+
+      expect(sfPairSharedRank.type).toBe('straight_flush_pair');
+      expect(sfPairSharedRank.primaryRank).toBe(6);
+
+      // Higher beruntun beats lower regardless of pair rank
+      expect(canBeatCombo(sfPair7D, sfPair6, 'ranked')).toBe(true);
+      expect(canBeatCombo(sfPair7D, sfPair6, 'unranked')).toBe(true);
+
+      // Equal rank tie-breaks on suit only in ranked mode
+      expect(canBeatCombo(sfPair6, sfPair6D, 'ranked')).toBe(true);
+      expect(canBeatCombo(sfPair6, sfPair6D, 'unranked')).toBe(false);
+
+      // Separate track from full_house: cannot cross-beat
+      expect(canBeatCombo(sfPair7D, fullHouseA, 'ranked')).toBe(false);
+      expect(canBeatCombo(fullHouseA, sfPair6D, 'ranked')).toBe(false);
+    });
+  });
+
+  describe('5-card straight flush & bomb rules', () => {
+    it('evaluates 5-card straight_flush strictly within 3..A..2 and treats it as bomb-only', () => {
+      const sfLowD = evaluateCombo(
+        [card(3, 'D'), card(4, 'D'), card(5, 'D'), card(6, 'D'), card(7, 'D')],
+        'ranked',
+      )!;
+      const sfLowS = evaluateCombo(
+        [card(3, 'S'), card(4, 'S'), card(5, 'S'), card(6, 'S'), card(7, 'S')],
+        'ranked',
+      )!;
+      const sfHighest = evaluateCombo(
+        [card(11, 'C'), card(12, 'C'), card(13, 'C'), card(14, 'C'), card(15, 'C')],
         'ranked',
       )!;
       const fullHouse = evaluateCombo(
         [card(3, 'D'), card(3, 'C'), card(3, 'H'), card(4, 'D'), card(4, 'C')],
         'ranked',
       )!;
-      const straightFlushLow = evaluateCombo(
-        [card(3, 'D'), card(4, 'D'), card(5, 'D'), card(6, 'D'), card(7, 'D')],
+      const sfPair = evaluateCombo(
+        [card(4, 'S'), card(5, 'S'), card(6, 'S'), card(13, 'D'), card(13, 'C')],
         'ranked',
       )!;
-      const straightFlushLowSpade = evaluateCombo(
-        [card(3, 'S'), card(4, 'S'), card(5, 'S'), card(6, 'S'), card(7, 'S')],
+      const fourK = evaluateCombo(
+        [card(13, 'D'), card(13, 'C'), card(13, 'H'), card(13, 'S')],
         'ranked',
       )!;
-      const straightFlushHigh = evaluateCombo(
-        [card(10, 'C'), card(11, 'C'), card(12, 'C'), card(13, 'C'), card(14, 'C')],
-        'ranked',
-      )!;
-      const fourKind = evaluateCombo(
-        [card(15, 'D'), card(15, 'C'), card(15, 'H'), card(15, 'S')],
-        'ranked',
-      )!;
+      const single2S = evaluateCombo([card(15, 'S')], 'ranked')!;
+      const singleAS = evaluateCombo([card(14, 'S')], 'ranked')!;
+      const pair2 = evaluateCombo([card(15, 'D'), card(15, 'S')], 'ranked')!;
 
-      expect(straightFlushLow.type).toBe('straight_flush');
-      expect(canBeatCombo(flush, straight, 'ranked')).toBe(true);
-      expect(canBeatCombo(straight, flush, 'ranked')).toBe(false);
-      expect(canBeatCombo(fullHouse, flush, 'ranked')).toBe(true);
-      expect(canBeatCombo(flush, fullHouse, 'ranked')).toBe(false);
+      expect(sfLowD.type).toBe('straight_flush');
+      expect(sfHighest.type).toBe('straight_flush');
+      expect(sfHighest.primaryRank).toBe(15);
 
-      // Straight flush beats straight, flush, full house, and four_kind
-      expect(canBeatCombo(straightFlushLow, straight, 'unranked')).toBe(true);
-      expect(canBeatCombo(straightFlushLow, flush, 'unranked')).toBe(true);
-      expect(canBeatCombo(straightFlushLow, fullHouse, 'unranked')).toBe(true);
-      expect(canBeatCombo(straightFlushLow, fourKind, 'unranked')).toBe(true);
+      // Wrap-around 5-card straight flush rejected
+      expect(
+        evaluateCombo(
+          [card(14, 'S'), card(15, 'S'), card(3, 'S'), card(4, 'S'), card(5, 'S')],
+          'ranked',
+        ),
+      ).toBeNull();
 
-      // Two straight flushes compare rank first, then suit only if ranked
-      expect(canBeatCombo(straightFlushHigh, straightFlushLowSpade, 'ranked')).toBe(true);
-      expect(canBeatCombo(straightFlushHigh, straightFlushLowSpade, 'unranked')).toBe(true);
-      expect(canBeatCombo(straightFlushLowSpade, straightFlushLow, 'ranked')).toBe(true);
-      expect(canBeatCombo(straightFlushLowSpade, straightFlushLow, 'unranked')).toBe(false);
+      // Beats smaller 5-card straight flush (suitMode respected) and bombs single 2
+      expect(canBeatCombo(sfHighest, sfLowS, 'unranked')).toBe(true);
+      expect(canBeatCombo(sfLowS, sfLowD, 'ranked')).toBe(true);
+      expect(canBeatCombo(sfLowS, sfLowD, 'unranked')).toBe(false);
+      expect(canBeatCombo(sfLowD, single2S, 'ranked')).toBe(true);
+
+      // Bomb-only: CANNOT beat full_house, straight_flush_pair, four_kind, pair 2, or single A
+      expect(canBeatCombo(sfHighest, fullHouse, 'ranked')).toBe(false);
+      expect(canBeatCombo(sfHighest, sfPair, 'ranked')).toBe(false);
+      expect(canBeatCombo(sfHighest, fourK, 'ranked')).toBe(false);
+      expect(canBeatCombo(sfHighest, pair2, 'ranked')).toBe(false);
+      expect(canBeatCombo(sfHighest, singleAS, 'ranked')).toBe(false);
     });
   });
 
@@ -323,14 +321,6 @@ describe('combos evaluator & comparator', () => {
       const single2S = evaluateCombo([card(15, 'S')], 'ranked')!;
       const singleAS = evaluateCombo([card(14, 'S')], 'ranked')!;
       const pair2 = evaluateCombo([card(15, 'D'), card(15, 'S')], 'ranked')!;
-      const straight = evaluateCombo(
-        [card(3, 'D'), card(4, 'C'), card(5, 'H'), card(6, 'S'), card(7, 'D')],
-        'ranked',
-      )!;
-      const flush = evaluateCombo(
-        [card(3, 'D'), card(5, 'D'), card(7, 'D'), card(9, 'D'), card(11, 'D')],
-        'ranked',
-      )!;
       const fullHouse = evaluateCombo(
         [card(3, 'D'), card(3, 'C'), card(3, 'H'), card(4, 'D'), card(4, 'C')],
         'ranked',
@@ -348,18 +338,11 @@ describe('combos evaluator & comparator', () => {
       expect(canBeatCombo(four7, single2D, 'ranked')).toBe(true);
       expect(canBeatCombo(four7, single2S, 'unranked')).toBe(true);
 
-      // Four of a kind CANNOT beat single A, pair 2, straight, flush, full house, straight flush
+      // Four of a kind CANNOT beat single A, pair 2, full house, straight flush
       expect(canBeatCombo(fourK, singleAS, 'ranked')).toBe(false);
       expect(canBeatCombo(fourK, pair2, 'ranked')).toBe(false);
-      expect(canBeatCombo(fourK, straight, 'ranked')).toBe(false);
-      expect(canBeatCombo(fourK, flush, 'ranked')).toBe(false);
       expect(canBeatCombo(fourK, fullHouse, 'ranked')).toBe(false);
       expect(canBeatCombo(fourK, straightFlush, 'ranked')).toBe(false);
-
-      // Straight flush bombs single 2, CANNOT beat pair 2 or single A
-      expect(canBeatCombo(straightFlush, single2S, 'ranked')).toBe(true);
-      expect(canBeatCombo(straightFlush, pair2, 'ranked')).toBe(false);
-      expect(canBeatCombo(straightFlush, singleAS, 'ranked')).toBe(false);
 
       // Normal combos cannot beat four_kind
       expect(canBeatCombo(fullHouse, four7, 'ranked')).toBe(false);
@@ -383,21 +366,8 @@ describe('combos evaluator & comparator', () => {
         describeCombo(evaluateCombo([card(13, 'D'), card(13, 'C'), card(13, 'H')], 'ranked')!),
       ).toBe('Tris K');
       expect(
-        describeCombo(
-          evaluateCombo(
-            [card(11, 'D'), card(12, 'C'), card(13, 'H'), card(14, 'S'), card(15, 'C')],
-            'ranked',
-          )!,
-        ),
-      ).toBe('Straight 2');
-      expect(
-        describeCombo(
-          evaluateCombo(
-            [card(3, 'S'), card(5, 'S'), card(7, 'S'), card(9, 'S'), card(11, 'S')],
-            'ranked',
-          )!,
-        ),
-      ).toBe('Flush ♠');
+        describeCombo(evaluateCombo([card(4, 'S'), card(5, 'S'), card(6, 'S')], 'ranked')!),
+      ).toBe('Beruntun 6♠');
       expect(
         describeCombo(
           evaluateCombo(
@@ -406,6 +376,14 @@ describe('combos evaluator & comparator', () => {
           )!,
         ),
       ).toBe('Full House 8');
+      expect(
+        describeCombo(
+          evaluateCombo(
+            [card(4, 'S'), card(5, 'S'), card(6, 'S'), card(13, 'D'), card(13, 'C')],
+            'ranked',
+          )!,
+        ),
+      ).toBe('Beruntun 6♠ + Pair');
       expect(
         describeCombo(
           evaluateCombo([card(13, 'D'), card(13, 'C'), card(13, 'H'), card(13, 'S')], 'ranked')!,
@@ -418,7 +396,7 @@ describe('combos evaluator & comparator', () => {
             'ranked',
           )!,
         ),
-      ).toBe('Straight Flush A');
+      ).toBe('Bom Straight Flush A');
     });
   });
 });

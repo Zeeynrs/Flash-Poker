@@ -1,22 +1,10 @@
-import type { Card, Combo, ComboType, Rank, SuitMode } from './types';
+import type { Card, Combo, Rank, SuitMode } from './types';
 import {
   SUIT_STRENGTH_MAP,
   formatRankLabel,
   formatSuitSymbol,
   sortCardsByRank,
 } from './cards';
-
-export type FiveCardComboType = 'straight' | 'flush' | 'full_house' | 'straight_flush';
-
-/**
- * Relative strength ordering for 5-card Capsa Banting combinations.
- */
-export const FIVE_CARD_STRENGTH: Record<FiveCardComboType, number> = {
-  straight: 1,
-  flush: 2,
-  full_house: 3,
-  straight_flush: 4,
-};
 
 function hasUniqueCardIds(cards: readonly Card[]): boolean {
   const seen = new Set<string>();
@@ -29,25 +17,55 @@ function hasUniqueCardIds(cards: readonly Card[]): boolean {
   return true;
 }
 
-function isFiveCardComboType(type: ComboType): type is FiveCardComboType {
-  return (
-    type === 'straight' ||
-    type === 'flush' ||
-    type === 'full_house' ||
-    type === 'straight_flush'
-  );
-}
-
-function compareRankArraysDesc(a: readonly Rank[], b: readonly Rank[]): number {
-  const len = Math.min(a.length, b.length);
-  for (let i = 0; i < len; i++) {
-    const rankA = a[i];
-    const rankB = b[i];
-    if (rankA !== undefined && rankB !== undefined && rankA !== rankB) {
-      return rankA - rankB;
+/**
+ * Return `true` when `sorted` cards (length >= 3) share the same suit and strictly consecutive ascending ranks.
+ */
+export function isConsecutiveSameSuit(sorted: readonly Card[]): boolean {
+  const first = sorted[0];
+  if (!first || sorted.length < 3) {
+    return false;
+  }
+  for (let i = 1; i < sorted.length; i++) {
+    const prev = sorted[i - 1];
+    const curr = sorted[i];
+    if (!prev || !curr || curr.suit !== first.suit || curr.rank !== prev.rank + 1) {
+      return false;
     }
   }
-  return 0;
+  return true;
+}
+
+/**
+ * Split a rank-sorted 5-card array into a 3-card consecutive same-suit run and a pair, if valid.
+ */
+export function splitStraightFlushThreeAndPair(
+  sorted: readonly Card[],
+): { seqTop: Card; pairRank: Rank } | null {
+  if (sorted.length !== 5) {
+    return null;
+  }
+  for (let i = 0; i < 4; i++) {
+    const a = sorted[i];
+    if (!a) continue;
+    for (let j = i + 1; j < 5; j++) {
+      const b = sorted[j];
+      if (!b || a.rank !== b.rank) continue;
+      const remaining: Card[] = [];
+      for (let k = 0; k < 5; k++) {
+        if (k !== i && k !== j) {
+          const card = sorted[k];
+          if (card) remaining.push(card);
+        }
+      }
+      if (remaining.length === 3 && isConsecutiveSameSuit(remaining)) {
+        const seqTop = remaining[2];
+        if (seqTop) {
+          return { seqTop, pairRank: a.rank };
+        }
+      }
+    }
+  }
+  return null;
 }
 
 function compareRankThenOptionalSuit(
@@ -72,25 +90,13 @@ function evaluateFiveCardCombo(sorted: Card[]): Combo | null {
     return null;
   }
 
-  const ranksDesc: Rank[] = [c4.rank, c3.rank, c2.rank, c1.rank, c0.rank];
-  const isFlush =
-    c0.suit === c1.suit &&
-    c1.suit === c2.suit &&
-    c2.suit === c3.suit &&
-    c3.suit === c4.suit;
-  const isStraight =
-    c1.rank === c0.rank + 1 &&
-    c2.rank === c1.rank + 1 &&
-    c3.rank === c2.rank + 1 &&
-    c4.rank === c3.rank + 1;
-
-  if (isStraight && isFlush) {
+  if (isConsecutiveSameSuit(sorted)) {
     return {
       type: 'straight_flush',
       cards: sorted,
       primaryRank: c4.rank,
       primarySuit: c4.suit,
-      tieBreakerRanks: ranksDesc,
+      tieBreakerRanks: [c4.rank, c3.rank, c2.rank, c1.rank, c0.rank],
     };
   }
 
@@ -124,23 +130,14 @@ function evaluateFiveCardCombo(sorted: Card[]): Combo | null {
     };
   }
 
-  if (isFlush) {
+  const sfPair = splitStraightFlushThreeAndPair(sorted);
+  if (sfPair) {
     return {
-      type: 'flush',
+      type: 'straight_flush_pair',
       cards: sorted,
-      primaryRank: c4.rank,
-      primarySuit: c4.suit,
-      tieBreakerRanks: ranksDesc,
-    };
-  }
-
-  if (isStraight) {
-    return {
-      type: 'straight',
-      cards: sorted,
-      primaryRank: c4.rank,
-      primarySuit: c4.suit,
-      tieBreakerRanks: ranksDesc,
+      primaryRank: sfPair.seqTop.rank,
+      primarySuit: sfPair.seqTop.suit,
+      tieBreakerRanks: [sfPair.seqTop.rank, sfPair.pairRank],
     };
   }
 
@@ -185,16 +182,28 @@ export function evaluateCombo(cards: readonly Card[], _suitMode: SuitMode): Comb
 
   if (sorted.length === 3) {
     const [c0, c1, c2] = sorted;
-    if (!c0 || !c1 || !c2 || c0.rank !== c1.rank || c1.rank !== c2.rank) {
+    if (!c0 || !c1 || !c2) {
       return null;
     }
-    return {
-      type: 'tris',
-      cards: sorted,
-      primaryRank: c2.rank,
-      primarySuit: c2.suit,
-      tieBreakerRanks: [c2.rank],
-    };
+    if (c0.rank === c1.rank && c1.rank === c2.rank) {
+      return {
+        type: 'tris',
+        cards: sorted,
+        primaryRank: c2.rank,
+        primarySuit: c2.suit,
+        tieBreakerRanks: [c2.rank],
+      };
+    }
+    if (isConsecutiveSameSuit(sorted)) {
+      return {
+        type: 'straight_3',
+        cards: sorted,
+        primaryRank: c2.rank,
+        primarySuit: c2.suit,
+        tieBreakerRanks: [c2.rank, c1.rank, c0.rank],
+      };
+    }
+    return null;
   }
 
   if (sorted.length === 4) {
@@ -244,51 +253,30 @@ export function canBeatCombo(
     if (tableCombo.type === 'single' && tableCombo.primaryRank === 15) {
       return true;
     }
-    if (tableCombo.type === 'four_kind') {
-      return true;
-    }
     if (tableCombo.type === 'straight_flush') {
       return compareRankThenOptionalSuit(candidate, tableCombo, suitMode);
     }
-    return (
-      tableCombo.type === 'straight' ||
-      tableCombo.type === 'flush' ||
-      tableCombo.type === 'full_house'
-    );
+    return false;
   }
 
   if (tableCombo.type === 'four_kind' || tableCombo.type === 'straight_flush') {
     return false;
   }
 
-  if (candidate.type === tableCombo.type) {
-    switch (candidate.type) {
-      case 'single':
-      case 'pair':
-      case 'straight':
-        return compareRankThenOptionalSuit(candidate, tableCombo, suitMode);
-      case 'tris':
-      case 'full_house':
-        return candidate.primaryRank > tableCombo.primaryRank;
-      case 'flush': {
-        if (suitMode === 'ranked') {
-          const suitDiff =
-            SUIT_STRENGTH_MAP[candidate.primarySuit] -
-            SUIT_STRENGTH_MAP[tableCombo.primarySuit];
-          if (suitDiff !== 0) {
-            return suitDiff > 0;
-          }
-        }
-        return compareRankArraysDesc(candidate.tieBreakerRanks, tableCombo.tieBreakerRanks) > 0;
-      }
-    }
+  if (candidate.type !== tableCombo.type) {
+    return false;
   }
 
-  if (isFiveCardComboType(candidate.type) && isFiveCardComboType(tableCombo.type)) {
-    return FIVE_CARD_STRENGTH[candidate.type] > FIVE_CARD_STRENGTH[tableCombo.type];
+  switch (candidate.type) {
+    case 'single':
+    case 'pair':
+    case 'straight_3':
+    case 'straight_flush_pair':
+      return compareRankThenOptionalSuit(candidate, tableCombo, suitMode);
+    case 'tris':
+    case 'full_house':
+      return candidate.primaryRank > tableCombo.primaryRank;
   }
-
-  return false;
 }
 
 /**
@@ -314,15 +302,15 @@ export function describeCombo(combo: Combo): string {
       return `Pair ${rankLabel}`;
     case 'tris':
       return `Tris ${rankLabel}`;
-    case 'straight':
-      return `Straight ${rankLabel}`;
-    case 'flush':
-      return `Flush ${formatSuitSymbol(combo.primarySuit)}`;
+    case 'straight_3':
+      return `Beruntun ${rankLabel}${formatSuitSymbol(combo.primarySuit)}`;
     case 'full_house':
       return `Full House ${rankLabel}`;
+    case 'straight_flush_pair':
+      return `Beruntun ${rankLabel}${formatSuitSymbol(combo.primarySuit)} + Pair`;
     case 'four_kind':
       return `Bom 4×${rankLabel}`;
     case 'straight_flush':
-      return `Straight Flush ${rankLabel}`;
+      return `Bom Straight Flush ${rankLabel}`;
   }
 }

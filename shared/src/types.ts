@@ -19,9 +19,9 @@ export type ComboType =
   | 'single'
   | 'pair'
   | 'tris'
-  | 'straight'
-  | 'flush'
+  | 'straight_3'
   | 'full_house'
+  | 'straight_flush_pair'
   | 'four_kind'
   | 'straight_flush';
 
