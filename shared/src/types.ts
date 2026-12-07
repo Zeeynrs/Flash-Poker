@@ -46,6 +46,7 @@ export interface SeatSnapshot {
   cardCount: number;
   passedThisTrick: boolean;
   cumulativeScore: number;
+  isEmpty?: boolean;
 }
 
 export interface RoundEndPlayerResult {
