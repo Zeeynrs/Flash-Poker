@@ -62,9 +62,13 @@ export function App() {
   const handleStartSolo = (playerName: string, suitMode: SuitMode) => {
     const local = localRef.current;
     if (!local) return;
-    wsRef.current?.clearError();
+    wsRef.current?.leaveRoom();
     activeModeRef.current = 'local';
     local.startSolo(playerName, suitMode);
+  };
+
+  const handleCancelReconnect = () => {
+    wsRef.current?.leaveRoom();
   };
 
   const handleCreateRoom = (playerName: string, suitMode: SuitMode) => {
@@ -94,7 +98,7 @@ export function App() {
 
   const { state, connectionStatus, error } = snapshot;
   const showTopReconnectBar =
-    connectionStatus === 'reconnecting' && state?.roomPhase !== 'waiting';
+    connectionStatus === 'reconnecting' && state !== null && state.roomPhase !== 'waiting';
 
   return (
     <>
@@ -111,6 +115,7 @@ export function App() {
           onStartSolo={handleStartSolo}
           onCreateRoom={handleCreateRoom}
           onJoinRoom={handleJoinRoom}
+          onCancelReconnect={handleCancelReconnect}
           onClearError={() => getActiveTransport()?.clearError()}
         />
       ) : state.roomPhase === 'waiting' ? (

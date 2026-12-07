@@ -1,9 +1,11 @@
 import type { NetworkInterfaceInfo } from 'node:os';
 import { describe, expect, it } from 'vitest';
 import {
+  MAX_PLAYER_NAME_LENGTH,
   ROOM_CODE_ALPHABET,
   generatePlayerToken,
   generateRoomCode,
+  normalizePlayerName,
   parseClientMessage,
   type ClientToServerMessage,
 } from '../src/protocol';
@@ -84,8 +86,10 @@ describe('server protocol helpers', () => {
         '{}',
         JSON.stringify({ type: 'unknown_action' }),
         JSON.stringify({ type: 'create_room', playerName: 123 }),
+        JSON.stringify({ type: 'create_room', playerName: '   ' }),
         JSON.stringify({ type: 'create_room', playerName: 'Andi', suitMode: 'weird' }),
         JSON.stringify({ type: 'join_room', roomCode: 'ABCD2' }),
+        JSON.stringify({ type: 'join_room', roomCode: 'ABCD2', playerName: '\t\n  ' }),
         JSON.stringify({ type: 'reconnect_room', roomCode: 123, playerToken: 'abc' }),
         JSON.stringify({ type: 'add_bot', seatIndex: '1' }),
         JSON.stringify({ type: 'add_bot', seatIndex: 1.5 }),
@@ -99,6 +103,33 @@ describe('server protocol helpers', () => {
       for (const raw of invalidInputs) {
         expect(parseClientMessage(raw)).toBeNull();
       }
+    });
+
+    it('trims and clamps playerName to MAX_PLAYER_NAME_LENGTH (24)', () => {
+      const longName = `   ${'Abcdefghij'.repeat(4)}   `;
+      const parsedCreate = parseClientMessage(
+        JSON.stringify({ type: 'create_room', playerName: longName }),
+      );
+      expect(parsedCreate).toEqual({
+        type: 'create_room',
+        playerName: 'Abcdefghij'.repeat(2) + 'Abcd',
+      });
+      expect(
+        parsedCreate?.type === 'create_room' ? parsedCreate.playerName.length : 0,
+      ).toBe(MAX_PLAYER_NAME_LENGTH);
+
+      const parsedJoin = parseClientMessage(
+        JSON.stringify({ type: 'join_room', roomCode: 'ABCD2', playerName: '  Budi  ' }),
+      );
+      expect(parsedJoin).toEqual({
+        type: 'join_room',
+        roomCode: 'ABCD2',
+        playerName: 'Budi',
+      });
+
+      expect(normalizePlayerName('   ')).toBeNull();
+      expect(normalizePlayerName('  Sari  ')).toBe('Sari');
+      expect(normalizePlayerName('X'.repeat(40))).toBe('X'.repeat(24));
     });
   });
 

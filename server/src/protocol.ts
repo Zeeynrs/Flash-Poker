@@ -2,6 +2,15 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type { ClientGameState, SuitMode } from '@capsa/shared';
 
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const MAX_PLAYER_NAME_LENGTH = 24;
+
+/**
+ * Trim, reject empty names, and clamp player nicknames to `MAX_PLAYER_NAME_LENGTH` characters.
+ */
+export function normalizePlayerName(rawName: string): string | null {
+  const normalized = rawName.trim().slice(0, MAX_PLAYER_NAME_LENGTH).trim();
+  return normalized.length > 0 ? normalized : null;
+}
 
 export type ClientToServerMessage =
   | { type: 'create_room'; playerName: string; suitMode?: SuitMode }
@@ -67,22 +76,30 @@ export function parseClientMessage(raw: string): ClientToServerMessage | null {
       if (typeof parsed.playerName !== 'string') {
         return null;
       }
+      const playerName = normalizePlayerName(parsed.playerName);
+      if (!playerName) {
+        return null;
+      }
       if (parsed.suitMode !== undefined && !isSuitMode(parsed.suitMode)) {
         return null;
       }
       return parsed.suitMode !== undefined
-        ? { type: 'create_room', playerName: parsed.playerName, suitMode: parsed.suitMode }
-        : { type: 'create_room', playerName: parsed.playerName };
+        ? { type: 'create_room', playerName, suitMode: parsed.suitMode }
+        : { type: 'create_room', playerName };
     }
 
     case 'join_room': {
       if (typeof parsed.roomCode !== 'string' || typeof parsed.playerName !== 'string') {
         return null;
       }
+      const playerName = normalizePlayerName(parsed.playerName);
+      if (!playerName) {
+        return null;
+      }
       return {
         type: 'join_room',
         roomCode: parsed.roomCode,
-        playerName: parsed.playerName,
+        playerName,
       };
     }
 

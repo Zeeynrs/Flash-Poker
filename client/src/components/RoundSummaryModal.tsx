@@ -32,13 +32,32 @@ export function RoundSummaryModal({
   onLeaveRoom,
 }: RoundSummaryModalProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const [confirmingReset, setConfirmingReset] = useState(false);
 
   useEffect(() => {
     setCollapsed(false);
+    setConfirmingReset(false);
   }, [summary.roundNumber, summary.winnerSeat]);
+
+  useEffect(() => {
+    if (!confirmingReset) {
+      return;
+    }
+    const timer = setTimeout(() => setConfirmingReset(false), 4000);
+    return () => clearTimeout(timer);
+  }, [confirmingReset]);
 
   const isMultiplayer = state.mode === 'multiplayer';
   const isHostOrSolo = !isMultiplayer || state.viewerSeatIndex === state.hostSeat;
+
+  const handleResetScoresClick = () => {
+    if (!confirmingReset) {
+      setConfirmingReset(true);
+      return;
+    }
+    setConfirmingReset(false);
+    onResetScores();
+  };
 
   if (collapsed) {
     return (
@@ -73,7 +92,10 @@ export function RoundSummaryModal({
           <button
             type="button"
             className={styles.peekBtn}
-            onClick={() => setCollapsed(true)}
+            onClick={() => {
+              setConfirmingReset(false);
+              setCollapsed(true);
+            }}
           >
             Lihat Meja
           </button>
@@ -108,7 +130,7 @@ export function RoundSummaryModal({
                         className={`${styles.badge} ${getMultiplierBadgeClass(result.multiplier)}`}
                       >
                         ×{result.multiplier}
-                        {result.multiplier === 3 ? ' (Untouched)' : ''}
+                        {result.multiplier === 3 ? ' (Belum Main)' : ''}
                       </span>
                     )}
                   </div>
@@ -150,8 +172,12 @@ export function RoundSummaryModal({
           </button>
 
           {isHostOrSolo && (
-            <button type="button" className={styles.ghostBtn} onClick={onResetScores}>
-              Reset Skor
+            <button
+              type="button"
+              className={confirmingReset ? styles.confirmDangerBtn : styles.ghostBtn}
+              onClick={handleResetScoresClick}
+            >
+              {confirmingReset ? 'Yakin Reset Skor?' : 'Reset Skor'}
             </button>
           )}
 

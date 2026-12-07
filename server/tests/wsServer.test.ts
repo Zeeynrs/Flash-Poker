@@ -1,5 +1,7 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
@@ -101,6 +103,22 @@ class WsTestClient {
       });
     });
   }
+}
+
+function encodeMaskedTextFrame(text: string): Buffer {
+  const payload = Buffer.from(text, 'utf8');
+  if (payload.length >= 126) {
+    throw new Error('Test helper only supports frames shorter than 126 bytes.');
+  }
+  const maskKey = crypto.randomBytes(4);
+  const frame = Buffer.alloc(2 + 4 + payload.length);
+  frame[0] = 0x81;
+  frame[1] = 0x80 | payload.length;
+  maskKey.copy(frame, 2);
+  for (let i = 0; i < payload.length; i++) {
+    frame[6 + i] = payload[i]! ^ maskKey[i % 4]!;
+  }
+  return frame;
 }
 
 function rawHttpGet(port: number, rawPath: string): Promise<{ status: number; body: string }> {
@@ -262,5 +280,99 @@ describe('HTTP + WebSocket server integration', () => {
     const traversalRes = await rawHttpGet(port, '/../package.json');
     expect([403, 404]).toContain(traversalRes.status);
     expect(traversalRes.body).not.toContain('capsa-banting');
+  });
+
+  it('terminates unresponsive sockets on ping/pong timeout, marks seat disconnected, and enforces maxPayload', async () => {
+    const app = createAppServer({
+      port: 0,
+      host: '127.0.0.1',
+      heartbeatIntervalMs: 40,
+      gracePeriodMs: 60_000,
+    });
+    cleanups.push(() => app.close());
+
+    const { port } = await app.start();
+
+    // Normal WebSocket client replies to ping frames automatically and stays connected
+    const normalClient = new WsTestClient(`ws://127.0.0.1:${port}/ws`);
+    await normalClient.open();
+    normalClient.send({ type: 'create_room', playerName: 'Andi' });
+    const joined = await normalClient.waitForMessage('joined');
+
+    // Silent raw TCP WebSocket client performs Upgrade and joins, but never answers ping frames
+    const silentSocket = net.connect({ host: '127.0.0.1', port });
+    const silentClosed = new Promise<void>((resolve) => {
+      silentSocket.once('close', () => resolve());
+    });
+    cleanups.push(() => {
+      if (!silentSocket.destroyed) {
+        silentSocket.destroy();
+      }
+    });
+
+    await new Promise<void>((resolve, reject) => {
+      let handshake = '';
+      const onData = (chunk: Buffer) => {
+        handshake += chunk.toString('latin1');
+        if (handshake.includes('\r\n\r\n')) {
+          silentSocket.off('data', onData);
+          silentSocket.resume();
+          if (!handshake.startsWith('HTTP/1.1 101')) {
+            reject(new Error(`Unexpected handshake: ${handshake}`));
+            return;
+          }
+          resolve();
+        }
+      };
+      silentSocket.on('data', onData);
+      silentSocket.once('error', reject);
+      const wsKey = crypto.randomBytes(16).toString('base64');
+      silentSocket.write(
+        `GET /ws HTTP/1.1\r\nHost: 127.0.0.1:${port}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: ${wsKey}\r\nSec-WebSocket-Version: 13\r\n\r\n`,
+      );
+    });
+
+    silentSocket.write(
+      encodeMaskedTextFrame(
+        JSON.stringify({
+          type: 'join_room',
+          roomCode: joined.roomCode,
+          playerName: 'SilentPlayer',
+        }),
+      ),
+    );
+
+    const joinedState = await normalClient.waitForMessage(
+      'state',
+      (msg) => msg.state.seats[1]?.isEmpty === false && msg.state.seats[1]?.connected === true,
+    );
+    expect(joinedState.state.seats[1]?.name).toBe('SilentPlayer');
+
+    // Heartbeat should terminate silentSocket and trigger handleDisconnect (marking seat 1 disconnected)
+    const [disconnectedState] = await Promise.all([
+      normalClient.waitForMessage(
+        'state',
+        (msg) => msg.state.seats[1]?.isEmpty === false && msg.state.seats[1]?.connected === false,
+      ),
+      silentClosed,
+    ]);
+    expect(disconnectedState.state.seats[1]?.isBot).toBe(false);
+    expect(disconnectedState.state.seats[1]?.connected).toBe(false);
+
+    // Normal client survives well past multiple heartbeat intervals
+    await new Promise((resolve) => setTimeout(resolve, 140));
+    expect(normalClient.ws.readyState).toBe(WebSocket.OPEN);
+
+    // Oversized payload (> 16 KB) is rejected cleanly via WebSocket maxPayload without affecting normalClient
+    const oversizedClient = new WsTestClient(`ws://127.0.0.1:${port}/ws`);
+    oversizedClient.ws.on('error', () => {
+      // Expected when ws closes connection due to maxPayload limit.
+    });
+    await oversizedClient.open();
+    oversizedClient.sendRaw(
+      JSON.stringify({ type: 'create_room', playerName: 'X'.repeat(20 * 1024) }),
+    );
+    await oversizedClient.closed;
+    expect(normalClient.ws.readyState).toBe(WebSocket.OPEN);
   });
 });

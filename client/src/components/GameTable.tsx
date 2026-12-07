@@ -207,75 +207,77 @@ export function GameTable({
 
   return (
     <div className={styles.wrapper}>
-      <header className={styles.hud}>
-        <div className={styles.hudGroup}>
-          {isMultiplayer && state.roomCode ? (
-            <span className={`${styles.pill} ${styles.pillRoom}`}>
-              Meja: {state.roomCode}
+      <div className={styles.hudWrap}>
+        <header className={styles.hud}>
+          <div className={styles.hudGroup}>
+            {isMultiplayer && state.roomCode ? (
+              <span className={`${styles.pill} ${styles.pillRoom}`}>
+                Meja: {state.roomCode}
+              </span>
+            ) : (
+              <span className={styles.pill}>Solo vs Bot</span>
+            )}
+            <span className={styles.pill}>
+              {state.suitMode === 'ranked' ? 'Urut Kembang' : 'Angka Saja'}
             </span>
-          ) : (
-            <span className={styles.pill}>Solo vs Bot</span>
-          )}
-          <span className={styles.pill}>
-            {state.suitMode === 'ranked' ? 'Urut Kembang' : 'Angka Saja'}
-          </span>
-          <span className={`${styles.pill} ${styles.pillRound}`}>
-            Ronde {state.roundNumber}
-          </span>
-        </div>
+            <span className={`${styles.pill} ${styles.pillRound}`}>
+              Ronde {state.roundNumber}
+            </span>
+          </div>
 
-        <div className={styles.hudGroup}>
-          <button
-            type="button"
-            className={`${styles.hudBtn} ${showScoreboard ? styles.hudBtnActive : ''}`}
-            onClick={() => setShowScoreboard((prev) => !prev)}
-            aria-expanded={showScoreboard}
-          >
-            Skor ({viewerSeat?.cumulativeScore ?? 0})
-          </button>
-          <button type="button" className={styles.leaveBtn} onClick={onLeaveRoom}>
-            Keluar
-          </button>
-        </div>
-      </header>
-
-      {showScoreboard && (
-        <section className={styles.scoreboardPopover} aria-label="Papan Skor">
-          <div className={styles.scoreboardHeader}>
-            <h2 className={styles.scoreboardTitle}>Skor Kumulatif</h2>
+          <div className={styles.hudGroup}>
             <button
               type="button"
-              className={styles.closeMiniBtn}
-              onClick={() => setShowScoreboard(false)}
-              aria-label="Tutup papan skor"
+              className={`${styles.hudBtn} ${showScoreboard ? styles.hudBtnActive : ''}`}
+              onClick={() => setShowScoreboard((prev) => !prev)}
+              aria-expanded={showScoreboard}
             >
-              ✕
+              Skor ({viewerSeat?.cumulativeScore ?? 0})
+            </button>
+            <button type="button" className={styles.leaveBtn} onClick={onLeaveRoom}>
+              Keluar
             </button>
           </div>
-          <div className={styles.scoreboardList}>
-            {state.seats.map((seat) => {
-              const isSelf = seat.seatIndex === viewerSeatIndex;
-              return (
-                <div
-                  key={seat.seatIndex}
-                  className={`${styles.scoreRow} ${isSelf ? styles.scoreRowSelf : ''}`}
-                >
-                  <div className={styles.scoreNameWrap}>
-                    <span className={styles.scoreName}>
-                      {seat.name}
-                      {isSelf ? ' (Anda)' : ''}
-                    </span>
-                    {seat.isBot && (
-                      <span className={`${styles.badge} ${styles.badgeBot}`}>Bot</span>
-                    )}
+        </header>
+
+        {showScoreboard && (
+          <section className={styles.scoreboardPopover} aria-label="Papan Skor">
+            <div className={styles.scoreboardHeader}>
+              <h2 className={styles.scoreboardTitle}>Skor Kumulatif</h2>
+              <button
+                type="button"
+                className={styles.closeMiniBtn}
+                onClick={() => setShowScoreboard(false)}
+                aria-label="Tutup papan skor"
+              >
+                ✕
+              </button>
+            </div>
+            <div className={styles.scoreboardList}>
+              {state.seats.map((seat) => {
+                const isSelf = seat.seatIndex === viewerSeatIndex;
+                return (
+                  <div
+                    key={seat.seatIndex}
+                    className={`${styles.scoreRow} ${isSelf ? styles.scoreRowSelf : ''}`}
+                  >
+                    <div className={styles.scoreNameWrap}>
+                      <span className={styles.scoreName}>
+                        {seat.name}
+                        {isSelf ? ' (Anda)' : ''}
+                      </span>
+                      {seat.isBot && (
+                        <span className={`${styles.badge} ${styles.badgeBot}`}>Bot</span>
+                      )}
+                    </div>
+                    <span className={styles.scoreValue}>{seat.cumulativeScore}</span>
                   </div>
-                  <span className={styles.scoreValue}>{seat.cumulativeScore}</span>
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+                );
+              })}
+            </div>
+          </section>
+        )}
+      </div>
 
       {(error || showCollectBanner) && (
         <div className={styles.bannersStack}>

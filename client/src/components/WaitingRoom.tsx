@@ -21,6 +21,101 @@ interface NetworkInfoResponse {
   lanUrls?: string[];
 }
 
+export interface ShareOriginLocation {
+  protocol: string;
+  hostname: string;
+  origin: string;
+}
+
+export interface ResolvedShareOrigin {
+  primaryOrigin: string;
+  availableLanUrls: string[];
+}
+
+const LOOPBACK_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '::1']);
+
+function getLanOriginPriority(rawUrl: string): number {
+  let hostname: string;
+  try {
+    hostname = new URL(rawUrl).hostname;
+  } catch {
+    return 5;
+  }
+
+  const ipv4Match = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(hostname);
+  if (!ipv4Match) {
+    return 4;
+  }
+
+  const octets = ipv4Match.slice(1).map(Number);
+  if (octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)) {
+    return 4;
+  }
+
+  const [a, b] = octets as [number, number, number, number];
+  if (a === 192 && b === 168) {
+    return 0;
+  }
+  if (a === 10) {
+    return 1;
+  }
+  if (a === 172 && b >= 16 && b <= 31) {
+    // Rank container/Docker default bridges (172.17.x.x) after other RFC1918 subnets.
+    return b === 17 ? 3 : 2;
+  }
+  return 4;
+}
+
+/**
+ * Resolve the shareable origin for invite links and QR codes.
+ * Only substitutes a server LAN URL when accessed over HTTP from a loopback host.
+ */
+export function resolveShareOrigin(
+  location: ShareOriginLocation,
+  lanUrls: string[],
+): ResolvedShareOrigin {
+  const protocol = location.protocol.trim().toLowerCase();
+  const hostname = location.hostname.trim().toLowerCase();
+  const isHttpLoopback = protocol === 'http:' && LOOPBACK_HOSTNAMES.has(hostname);
+
+  if (!isHttpLoopback) {
+    return {
+      primaryOrigin: location.origin,
+      availableLanUrls: [],
+    };
+  }
+
+  const deduplicated: string[] = [];
+  const seen = new Set<string>();
+  for (const rawUrl of lanUrls) {
+    if (typeof rawUrl !== 'string') {
+      continue;
+    }
+    const cleaned = rawUrl.trim().replace(/\/+$/, '');
+    if (!cleaned || seen.has(cleaned)) {
+      continue;
+    }
+    seen.add(cleaned);
+    deduplicated.push(cleaned);
+  }
+
+  if (deduplicated.length === 0) {
+    return {
+      primaryOrigin: location.origin,
+      availableLanUrls: [],
+    };
+  }
+
+  const prioritized = [...deduplicated].sort(
+    (a, b) => getLanOriginPriority(a) - getLanOriginPriority(b),
+  );
+
+  return {
+    primaryOrigin: prioritized[0]!,
+    availableLanUrls: prioritized,
+  };
+}
+
 async function copyText(text: string): Promise<boolean> {
   if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
     try {
@@ -63,6 +158,7 @@ export function WaitingRoom({
   const [shareOrigin, setShareOrigin] = useState<string>(() =>
     typeof window !== 'undefined' ? window.location.origin : '',
   );
+  const [availableLanUrls, setAvailableLanUrls] = useState<string[]>([]);
   const [qrDataUrl, setQrDataUrl] = useState<string | null>(null);
   const [copiedTarget, setCopiedTarget] = useState<'code' | 'url' | null>(null);
 
@@ -74,18 +170,28 @@ export function WaitingRoom({
 
   useEffect(() => {
     let cancelled = false;
-    const fallbackOrigin = typeof window !== 'undefined' ? window.location.origin : '';
+    const currentLocation: ShareOriginLocation =
+      typeof window !== 'undefined'
+        ? {
+            protocol: window.location.protocol,
+            hostname: window.location.hostname,
+            origin: window.location.origin,
+          }
+        : { protocol: 'http:', hostname: 'localhost', origin: '' };
 
     fetch('/api/network-info')
       .then((res) => (res.ok ? (res.json() as Promise<NetworkInfoResponse>) : null))
       .then((data) => {
         if (cancelled) return;
-        const firstLanUrl = data?.lanUrls?.find((url) => typeof url === 'string' && url.length > 0);
-        setShareOrigin(firstLanUrl ?? fallbackOrigin);
+        const resolved = resolveShareOrigin(currentLocation, data?.lanUrls ?? []);
+        setAvailableLanUrls(resolved.availableLanUrls);
+        setShareOrigin(resolved.primaryOrigin);
       })
       .catch(() => {
         if (!cancelled) {
-          setShareOrigin(fallbackOrigin);
+          const resolved = resolveShareOrigin(currentLocation, []);
+          setAvailableLanUrls(resolved.availableLanUrls);
+          setShareOrigin(resolved.primaryOrigin);
         }
       });
 
@@ -341,6 +447,25 @@ export function WaitingRoom({
               )}
 
               <div className={styles.urlBox}>
+                {availableLanUrls.length > 1 && (
+                  <div className={styles.lanSwitchRow}>
+                    <label htmlFor="lan-origin-select" className={styles.roomCodeLabel}>
+                      Pilih Alamat Jaringan
+                    </label>
+                    <select
+                      id="lan-origin-select"
+                      className={styles.lanSelect}
+                      value={shareOrigin}
+                      onChange={(e) => setShareOrigin(e.target.value)}
+                    >
+                      {availableLanUrls.map((url) => (
+                        <option key={url} value={url}>
+                          {url}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                )}
                 <span className={styles.roomCodeLabel}>Tautan Gabung</span>
                 <div className={styles.urlRow}>
                   <span className={styles.urlText} title={shareUrl}>

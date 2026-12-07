@@ -12,6 +12,7 @@ import {
 import {
   generatePlayerToken,
   generateRoomCode,
+  normalizePlayerName,
   type ClientToServerMessage,
   type ServerToClientMessage,
 } from './protocol';
@@ -211,7 +212,7 @@ export class RoomManager {
       return;
     }
 
-    const trimmedName = playerName.trim();
+    const trimmedName = normalizePlayerName(playerName);
     if (!trimmedName) {
       this.sendError(clientId, 'Nama pemain tidak boleh kosong.');
       return;
@@ -262,7 +263,7 @@ export class RoomManager {
       return;
     }
 
-    const trimmedName = playerName.trim();
+    const trimmedName = normalizePlayerName(playerName);
     if (!trimmedName) {
       this.sendError(clientId, 'Nama pemain tidak boleh kosong.');
       return;

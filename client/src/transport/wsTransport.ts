@@ -40,12 +40,23 @@ const BASE_RECONNECT_DELAY_MS = 1000;
 const MAX_RECONNECT_DELAY_MS = 15000;
 const MAX_RECONNECT_ATTEMPTS = 10;
 
+function getSessionStorage(): Storage | null {
+  if (typeof window !== 'undefined' && window.sessionStorage) {
+    return window.sessionStorage;
+  }
+  if (typeof globalThis !== 'undefined' && 'sessionStorage' in globalThis) {
+    return (globalThis as { sessionStorage?: Storage }).sessionStorage ?? null;
+  }
+  return null;
+}
+
 function readSession(): StoredSession | null {
-  if (typeof window === 'undefined') {
+  const storage = getSessionStorage();
+  if (!storage) {
     return null;
   }
   try {
-    const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    const raw = storage.getItem(SESSION_STORAGE_KEY);
     if (!raw) {
       return null;
     }
@@ -70,29 +81,31 @@ function readSession(): StoredSession | null {
 }
 
 function writeSession(session: StoredSession): void {
-  if (typeof window === 'undefined') {
+  const storage = getSessionStorage();
+  if (!storage) {
     return;
   }
   try {
-    window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
+    storage.setItem(SESSION_STORAGE_KEY, JSON.stringify(session));
   } catch {
     // Ignore storage quota/security errors.
   }
 }
 
 function clearStoredSession(): void {
-  if (typeof window === 'undefined') {
+  const storage = getSessionStorage();
+  if (!storage) {
     return;
   }
   try {
-    window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+    storage.removeItem(SESSION_STORAGE_KEY);
   } catch {
     // Ignore storage errors.
   }
 }
 
 function getDefaultWsUrl(): string {
-  if (typeof window === 'undefined') {
+  if (typeof window === 'undefined' || !window.location) {
     return 'ws://localhost:3000/ws';
   }
   const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -250,6 +263,7 @@ export class WsTransport implements GameTransport {
     this.clearReconnectTimer();
     this.savedSession = null;
     this.pendingInitialMessage = null;
+    this.reconnectAttempts = 0;
     clearStoredSession();
 
     if (this.socket && this.socket.readyState === WebSocket.OPEN) {

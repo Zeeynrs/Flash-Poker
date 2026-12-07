@@ -11,6 +11,7 @@ export interface LobbyScreenProps {
   onStartSolo: (playerName: string, suitMode: SuitMode) => void;
   onCreateRoom: (playerName: string, suitMode: SuitMode) => void;
   onJoinRoom: (roomCode: string, playerName: string) => void;
+  onCancelReconnect?: () => void;
   onClearError?: () => void;
 }
 
@@ -50,6 +51,7 @@ export function LobbyScreen({
   onStartSolo,
   onCreateRoom,
   onJoinRoom,
+  onCancelReconnect,
   onClearError,
 }: LobbyScreenProps) {
   const [nickname, setNickname] = useState<string>(loadSavedNickname);
@@ -61,7 +63,9 @@ export function LobbyScreen({
     saveNickname(nickname);
   }, [nickname]);
 
-  const isBusy = connectionStatus === 'connecting' || connectionStatus === 'reconnecting';
+  const isConnecting = connectionStatus === 'connecting';
+  const isReconnecting = connectionStatus === 'reconnecting';
+  const isBusy = isConnecting || isReconnecting;
   const displayedError = localError ?? error;
 
   const validateNickname = (): string | null => {
@@ -123,6 +127,24 @@ export function LobbyScreen({
           <p className={styles.subtitle}>Main santai lawan bot atau bersama teman di satu jaringan</p>
         </header>
 
+        {isReconnecting && (
+          <div className={styles.reconnectBanner} role="status">
+            <span className={styles.reconnectText}>
+              Menyambung ulang ke meja sebelumnya...
+            </span>
+            <button
+              type="button"
+              className={styles.cancelReconnectBtn}
+              onClick={() => {
+                setLocalError(null);
+                onCancelReconnect?.();
+              }}
+            >
+              Batalkan
+            </button>
+          </div>
+        )}
+
         {displayedError && (
           <div className={styles.errorBanner} role="alert">
             <span>{displayedError}</span>
@@ -152,7 +174,7 @@ export function LobbyScreen({
               setNickname(e.target.value);
               if (localError) setLocalError(null);
             }}
-            disabled={isBusy}
+            disabled={isConnecting}
           />
         </div>
 
@@ -165,7 +187,7 @@ export function LobbyScreen({
               aria-checked={suitMode === 'ranked'}
               className={`${styles.toggleBtn} ${suitMode === 'ranked' ? styles.toggleBtnActive : ''}`}
               onClick={() => setSuitMode('ranked')}
-              disabled={isBusy}
+              disabled={isConnecting}
             >
               Pakai Urutan Kembang
             </button>
@@ -175,7 +197,7 @@ export function LobbyScreen({
               aria-checked={suitMode === 'unranked'}
               className={`${styles.toggleBtn} ${suitMode === 'unranked' ? styles.toggleBtnActive : ''}`}
               onClick={() => setSuitMode('unranked')}
-              disabled={isBusy}
+              disabled={isConnecting}
             >
               Tanpa Urutan Kembang
             </button>
@@ -192,7 +214,6 @@ export function LobbyScreen({
             type="button"
             className={styles.primaryBtn}
             onClick={handleSoloClick}
-            disabled={isBusy}
           >
             Main Solo (vs Bot)
           </button>
@@ -227,11 +248,9 @@ export function LobbyScreen({
           </button>
         </form>
 
-        {isBusy && (
+        {isConnecting && (
           <p className={styles.statusNote} role="status">
-            {connectionStatus === 'reconnecting'
-              ? 'Menyambung ulang ke meja...'
-              : 'Menghubungkan ke server...'}
+            Menghubungkan ke server...
           </p>
         )}
       </section>

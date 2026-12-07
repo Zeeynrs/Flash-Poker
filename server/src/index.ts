@@ -10,6 +10,8 @@ import { RoomManager } from './roomManager';
 
 const DEFAULT_PORT = 3000;
 const DEFAULT_HOST = '0.0.0.0';
+const DEFAULT_HEARTBEAT_INTERVAL_MS = 25_000;
+const MAX_WS_PAYLOAD_BYTES = 16 * 1024;
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -27,6 +29,7 @@ export interface AppServerOptions {
   staticDir?: string;
   gracePeriodMs?: number;
   botDelayMs?: number;
+  heartbeatIntervalMs?: number;
 }
 
 export interface AppServer {
@@ -204,7 +207,31 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
   };
 
   const server = http.createServer(handleHttpRequest);
-  const wss = new WebSocketServer({ noServer: true });
+  const wss = new WebSocketServer({
+    noServer: true,
+    maxPayload: MAX_WS_PAYLOAD_BYTES,
+  });
+
+  const aliveSockets = new WeakMap<WebSocket, boolean>();
+  const heartbeatIntervalMs = options.heartbeatIntervalMs ?? DEFAULT_HEARTBEAT_INTERVAL_MS;
+  let heartbeatTimer: ReturnType<typeof setInterval> | null = null;
+
+  if (Number.isFinite(heartbeatIntervalMs) && heartbeatIntervalMs > 0) {
+    heartbeatTimer = setInterval(() => {
+      for (const ws of wss.clients) {
+        if (ws.readyState !== WebSocket.OPEN) {
+          continue;
+        }
+        if (aliveSockets.get(ws) === false) {
+          ws.terminate();
+          continue;
+        }
+        aliveSockets.set(ws, false);
+        ws.ping();
+      }
+    }, heartbeatIntervalMs);
+    heartbeatTimer.unref?.();
+  }
 
   server.on('upgrade', (request, socket, head) => {
     let pathname = '/';
@@ -229,6 +256,11 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
   wss.on('connection', (ws: WebSocket) => {
     const clientId = randomUUID();
     clients.set(clientId, ws);
+    aliveSockets.set(ws, true);
+
+    ws.on('pong', () => {
+      aliveSockets.set(ws, true);
+    });
 
     ws.on('message', (data: RawData) => {
       const raw = rawDataToString(data);
@@ -288,6 +320,11 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
     }
 
     closePromise = (async () => {
+      if (heartbeatTimer !== null) {
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = null;
+      }
+
       roomManager.dispose();
 
       for (const ws of wss.clients) {

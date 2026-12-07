@@ -402,6 +402,29 @@
   gap: 6px;
 }
 
+.lanSwitchRow {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.lanSelect {
+  width: 100%;
+  padding: 7px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(0, 0, 0, 0.36);
+  border: 1px solid var(--border-subtle);
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-primary);
+}
+
+.lanSelect:focus {
+  outline: none;
+  border-color: var(--gold-accent);
+}
+
 .urlRow {
   display: flex;
   gap: 8px;

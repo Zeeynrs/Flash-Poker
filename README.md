@@ -4,7 +4,7 @@ Permainan kartu **Capsa Banting** untuk 4 pemain (bisa dimainkan **Solo Offline 
 
 ## Prasyarat
 
-- Node.js 20+ dan npm
+- Node.js 20+ (disarankan 22+) dan npm
 
 ```bash
 npm install
@@ -29,8 +29,8 @@ npm run build
 npm start
 ```
 
-- **Host (PC/Laptop):** buka `http://localhost:3000` di browser, buat room, lalu bagikan kode room.
-- **Pemain Lain (HP/Tablet/Laptop di Wi-Fi atau hotspot yang sama):** buka salah satu alamat LAN yang tampil di panel **Info Koneksi LAN** pada ruang tunggu (misalnya `http://192.168.x.x:3000`) atau **scan QR Code** langsung dari kamera HP.
+- **Host (PC/Laptop):** buka `http://localhost:3000` di browser, buat meja, lalu bagikan **Kode Meja** atau **Tautan Gabung** di panel **Undang Teman** pada ruang tunggu (jika terdapat beberapa antarmuka jaringan, pilih alamat jaringan yang sesuai).
+- **Pemain Lain (HP/Tablet/Laptop di Wi-Fi atau hotspot yang sama):** buka URL pada **Tautan Gabung** di panel **Undang Teman** (misalnya `http://192.168.x.x:3000/?room=...`) atau **scan QR Code** langsung dari kamera HP.
 
 ## 3. Main Beda Jaringan (Online)
 

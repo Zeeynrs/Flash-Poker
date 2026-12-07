@@ -675,5 +675,28 @@ describe('RoomManager', () => {
       manager.handleMessage('c0', { type: 'next_round' });
       expect(harness.lastState('c0').seats.every((s) => s.cumulativeScore === 0)).toBe(true);
     });
+
+    it('trims, clamps playerName to 24 characters, and rejects whitespace-only names', () => {
+      harness = new MessageHarness();
+      const { manager } = harness;
+
+      manager.handleMessage('c-empty', { type: 'create_room', playerName: '   ' });
+      expect(harness.lastError('c-empty')).toBe('Nama pemain tidak boleh kosong.');
+      expect(manager.getRoomCount()).toBe(0);
+
+      manager.handleMessage('c0', {
+        type: 'create_room',
+        playerName: `  ${'A'.repeat(35)}  `,
+      });
+      const roomCode = harness.lastJoined('c0').roomCode;
+      expect(harness.lastState('c0').seats[0]?.name).toBe('A'.repeat(24));
+
+      manager.handleMessage('c1', {
+        type: 'join_room',
+        roomCode,
+        playerName: `  ${'B'.repeat(30)}  `,
+      });
+      expect(harness.lastState('c1').seats[1]?.name).toBe('B'.repeat(24));
+    });
   });
 });
