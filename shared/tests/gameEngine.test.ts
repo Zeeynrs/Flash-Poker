@@ -1,0 +1,558 @@
+import { describe, expect, it } from 'vitest';
+import { createDeck, formatRankLabel } from '../src/cards';
+import type { Card, Rank, Suit } from '../src/types';
+import {
+  applyPass,
+  applyPlay,
+  calculateRoundPenalties,
+  createRoundState,
+  toClientGameState,
+  type RoundSeatInternal,
+} from '../src/gameEngine';
+
+function card(rank: Rank, suit: Suit): Card {
+  return {
+    id: `${formatRankLabel(rank)}${suit}`,
+    rank,
+    suit,
+  };
+}
+
+function makeSeats(scores: [number, number, number, number] = [0, 0, 0, 0]) {
+  return [
+    { name: 'Andi', isBot: false, connected: true, cumulativeScore: scores[0] },
+    { name: 'Bot 1', isBot: true, connected: true, cumulativeScore: scores[1] },
+    { name: 'Bot 2', isBot: true, connected: true, cumulativeScore: scores[2] },
+    { name: 'Bot 3', isBot: true, connected: true, cumulativeScore: scores[3] },
+  ];
+}
+
+/**
+ * Build a deterministic 52-card deck from four explicit hands (partial or full),
+ * filling any remaining slots from the remaining cards of a standard 52-card deck.
+ */
+function buildFixedDeckFromHands(
+  seatHands: [Card[], Card[], Card[], Card[]],
+): Card[] {
+  const usedIds = new Set<string>();
+  for (const hand of seatHands) {
+    for (const c of hand) {
+      if (usedIds.has(c.id)) {
+        throw new Error(`Duplicate test card ${c.id}`);
+      }
+      usedIds.add(c.id);
+    }
+  }
+
+  const remaining = createDeck().filter((c) => !usedIds.has(c.id));
+  const paddedSeats = seatHands.map((hand) => {
+    const copy = [...hand];
+    while (copy.length < 13) {
+      const next = remaining.shift();
+      if (!next) {
+        throw new Error('Ran out of cards while padding fixed deck');
+      }
+      copy.push(next);
+    }
+    if (copy.length !== 13) {
+      throw new Error(`Seat hand exceeded 13 cards: ${copy.length}`);
+    }
+    return copy;
+  });
+
+  return paddedSeats.flat();
+}
+
+describe('gameEngine deterministic round state machine', () => {
+  describe('createRoundState validation', () => {
+    it('throws when seatConfigs length is not 4 or fixedDeck length is not 52', () => {
+      expect(() =>
+        createRoundState({
+          roundNumber: 1,
+          suitMode: 'ranked',
+          seatConfigs: makeSeats().slice(0, 3),
+          shouldCollectThrees: true,
+        }),
+      ).toThrow();
+
+      expect(() =>
+        createRoundState({
+          roundNumber: 1,
+          suitMode: 'ranked',
+          seatConfigs: makeSeats(),
+          shouldCollectThrees: true,
+          fixedDeck: createDeck().slice(0, 51),
+        }),
+      ).toThrow();
+    });
+  });
+
+  describe('Round 1 with collect threes (shouldCollectThrees: true)', () => {
+    it('finds 3♠ holder before stripping 3s, collects all 3s, and lets former 3♠ holder open with any combo', () => {
+      // Seat 1 holds 3♠ and 3♦; Seat 0 holds 3♣; Seat 3 holds 3♥.
+      const fixedDeck = buildFixedDeckFromHands([
+        [card(3, 'C'), card(4, 'D'), card(6, 'D')],
+        [card(3, 'S'), card(3, 'D'), card(5, 'D'), card(5, 'C'), card(8, 'H')],
+        [card(7, 'D'), card(9, 'C')],
+        [card(3, 'H'), card(10, 'D')],
+      ]);
+
+      const state = createRoundState({
+        roundNumber: 1,
+        suitMode: 'ranked',
+        seatConfigs: makeSeats([10, 20, 30, 40]),
+        shouldCollectThrees: true,
+        fixedDeck,
+      });
+
+      expect(state.phase).toBe('playing');
+      expect(state.collectThreesApplied).toBe(true);
+      expect(state.starterReason).toBe('3S');
+      expect(state.starterSeat).toBe(1);
+      expect(state.currentTurnSeat).toBe(1);
+      expect(state.lastPlayedCombo).toBeNull();
+      expect(state.lastPlayedSeat).toBeNull();
+
+      // All rank-3 cards were stripped from hands
+      for (const seat of state.seats) {
+        expect(seat.hand.some((c) => c.rank === 3)).toBe(false);
+        expect(seat.hasPlayedAnyCard).toBe(false);
+        expect(seat.passedThisTrick).toBe(false);
+      }
+
+      // Check initialHandCount after stripping 3s
+      expect(state.seats[0]?.initialHandCount).toBe(12);
+      expect(state.seats[1]?.initialHandCount).toBe(11);
+      expect(state.seats[2]?.initialHandCount).toBe(13);
+      expect(state.seats[3]?.initialHandCount).toBe(12);
+
+      // Check collectedThrees contains all four 3s mapped to their original seats
+      const allCollectedIds = state.collectedThrees.flatMap((entry) =>
+        entry.cards.map((c) => c.id),
+      );
+      expect(allCollectedIds.sort()).toEqual(['3C', '3D', '3H', '3S']);
+      expect(
+        state.collectedThrees.find((e) => e.seatIndex === 1)?.cards.map((c) => c.id),
+      ).toEqual(['3D', '3S']);
+
+      // Former 3♠ holder (seat 1) can open with any valid combo (e.g. Pair 5, no 3♠ needed)
+      const openPlay = applyPlay(state, 1, ['5D', '5C']);
+      expect(openPlay.ok).toBe(true);
+      if (openPlay.ok) {
+        expect(openPlay.bombed).toBe(false);
+        expect(openPlay.state.lastPlayedCombo?.type).toBe('pair');
+        expect(openPlay.state.lastPlayedSeat).toBe(1);
+        expect(openPlay.state.currentTurnSeat).toBe(2);
+        expect(openPlay.state.seats[1]?.hasPlayedAnyCard).toBe(true);
+      }
+    });
+  });
+
+  describe('Subsequent round without collect threes (shouldCollectThrees: false)', () => {
+    it('keeps all 3s in hands, makes 3s playable, and lets forcedStarterSeat open freely', () => {
+      const fixedDeck = buildFixedDeckFromHands([
+        [card(3, 'C')],
+        [card(3, 'D')],
+        [card(3, 'S'), card(4, 'H')],
+        [card(3, 'H')],
+      ]);
+
+      const state = createRoundState({
+        roundNumber: 2,
+        suitMode: 'unranked',
+        seatConfigs: makeSeats(),
+        shouldCollectThrees: false,
+        forcedStarterSeat: 2,
+        fixedDeck,
+      });
+
+      expect(state.collectThreesApplied).toBe(false);
+      expect(state.collectedThrees).toEqual([]);
+      expect(state.starterReason).toBe('prev_winner');
+      expect(state.starterSeat).toBe(2);
+      expect(state.currentTurnSeat).toBe(2);
+
+      for (const seat of state.seats) {
+        expect(seat.initialHandCount).toBe(13);
+        expect(seat.hand).toHaveLength(13);
+      }
+      expect(state.seats[2]?.hand.some((c) => c.id === '3S')).toBe(true);
+
+      const playThree = applyPlay(state, 2, ['3S']);
+      expect(playThree.ok).toBe(true);
+      if (playThree.ok) {
+        expect(playThree.state.lastPlayedCombo?.primaryRank).toBe(3);
+        expect(playThree.state.currentTurnSeat).toBe(3);
+      }
+    });
+  });
+
+  describe('Pass lock, validation, and trick reset', () => {
+    it('enforces pass lock for already-passed seats and resets trick when all others pass', () => {
+      const fixedDeck = buildFixedDeckFromHands([
+        [card(3, 'S'), card(4, 'D'), card(8, 'D')],
+        [card(5, 'D'), card(6, 'D')],
+        [card(7, 'D'), card(9, 'D')],
+        [card(10, 'D'), card(11, 'D')],
+      ]);
+
+      let state = createRoundState({
+        roundNumber: 2,
+        suitMode: 'ranked',
+        seatConfigs: makeSeats(),
+        shouldCollectThrees: false,
+        forcedStarterSeat: 0,
+        fixedDeck,
+      });
+
+      // Cannot pass on a free turn
+      const illegalPass = applyPass(state, 0);
+      expect(illegalPass.ok).toBe(false);
+
+      // Wrong seat cannot play or pass
+      expect(applyPlay(state, 1, ['5D']).ok).toBe(false);
+      expect(applyPass(state, 1).ok).toBe(false);
+
+      // Seat 0 plays 4♦
+      const p0 = applyPlay(state, 0, ['4D']);
+      expect(p0.ok).toBe(true);
+      if (!p0.ok) return;
+      state = p0.state;
+      expect(state.currentTurnSeat).toBe(1);
+
+      // Seat 1 passes (locked for this trick)
+      const pass1 = applyPass(state, 1);
+      expect(pass1.ok).toBe(true);
+      if (!pass1.ok) return;
+      state = pass1.state;
+      expect(state.seats[1]?.passedThisTrick).toBe(true);
+      expect(state.currentTurnSeat).toBe(2);
+
+      // Seat 2 passes (locked for this trick)
+      const pass2 = applyPass(state, 2);
+      expect(pass2.ok).toBe(true);
+      if (!pass2.ok) return;
+      state = pass2.state;
+      expect(state.seats[2]?.passedThisTrick).toBe(true);
+      expect(state.currentTurnSeat).toBe(3);
+
+      // Seat 3 beats 4♦ with 10♦ -> turn skips locked seats? No, seat 0 hasn't passed, so turn goes to 0!
+      const p3 = applyPlay(state, 3, ['10D']);
+      expect(p3.ok).toBe(true);
+      if (!p3.ok) return;
+      state = p3.state;
+      expect(state.lastPlayedSeat).toBe(3);
+      expect(state.currentTurnSeat).toBe(0);
+
+      // Seat 0 cannot beat or chooses to pass -> seats 1 and 2 are already locked, so trick resets immediately to seat 3!
+      const pass0 = applyPass(state, 0);
+      expect(pass0.ok).toBe(true);
+      if (!pass0.ok) return;
+      state = pass0.state;
+
+      expect(state.lastPlayedCombo).toBeNull();
+      expect(state.lastPlayedSeat).toBeNull();
+      expect(state.currentTurnSeat).toBe(3);
+      for (const seat of state.seats) {
+        expect(seat.passedThisTrick).toBe(false);
+      }
+
+      // Seat 3 now has a free turn and cannot pass
+      expect(applyPass(state, 3).ok).toBe(false);
+    });
+
+    it('rejects empty selection, duplicate cardIds, missing cards, invalid combo, and weaker combo', () => {
+      const fixedDeck = buildFixedDeckFromHands([
+        [card(6, 'S'), card(7, 'D')],
+        [card(5, 'D'), card(8, 'D')],
+        [card(9, 'D')],
+        [card(10, 'D')],
+      ]);
+
+      const state = createRoundState({
+        roundNumber: 2,
+        suitMode: 'ranked',
+        seatConfigs: makeSeats(),
+        shouldCollectThrees: false,
+        forcedStarterSeat: 0,
+        fixedDeck,
+      });
+
+      expect(applyPlay(state, 0, []).ok).toBe(false);
+      expect(applyPlay(state, 0, ['6S', '6S']).ok).toBe(false);
+      expect(applyPlay(state, 0, ['2S']).ok).toBe(false);
+      expect(applyPlay(state, 0, ['6S', '7D']).ok).toBe(false);
+
+      const p0 = applyPlay(state, 0, ['6S']);
+      expect(p0.ok).toBe(true);
+      if (!p0.ok) return;
+
+      // Seat 1 tries to play weaker 5♦ against 6♠
+      expect(applyPlay(p0.state, 1, ['5D']).ok).toBe(false);
+      // Original state remains untouched (immutability check)
+      expect(state.currentTurnSeat).toBe(0);
+      expect(state.lastPlayedCombo).toBeNull();
+    });
+  });
+
+  describe('Bomb flag precision', () => {
+    it('sets roundHadBomb: false for four_kind on a free turn, and true only when bombing a single 2', () => {
+      const fixedDeck = buildFixedDeckFromHands([
+        [
+          card(7, 'D'),
+          card(7, 'C'),
+          card(7, 'H'),
+          card(7, 'S'),
+          card(15, 'D'),
+          card(4, 'D'),
+        ],
+        [
+          card(8, 'D'),
+          card(8, 'C'),
+          card(8, 'H'),
+          card(8, 'S'),
+          card(15, 'S'),
+        ],
+        [
+          card(9, 'D'),
+          card(10, 'D'),
+          card(11, 'D'),
+          card(12, 'D'),
+          card(13, 'D'),
+        ],
+        [card(5, 'C'), card(6, 'C')],
+      ]);
+
+      const state0 = createRoundState({
+        roundNumber: 2,
+        suitMode: 'ranked',
+        seatConfigs: makeSeats(),
+        shouldCollectThrees: false,
+        forcedStarterSeat: 0,
+        fixedDeck,
+      });
+
+      // Opening with four_kind on a free turn is NOT a bomb cut
+      const freeFourKind = applyPlay(state0, 0, ['7D', '7C', '7H', '7S']);
+      expect(freeFourKind.ok).toBe(true);
+      if (freeFourKind.ok) {
+        expect(freeFourKind.bombed).toBe(false);
+        expect(freeFourKind.state.roundHadBomb).toBe(false);
+      }
+
+      // Seat 0 opens with single 2♦, Seat 1 cuts with four_kind 8s -> bombed: true, roundHadBomb: true
+      const playTwo = applyPlay(state0, 0, ['2D']);
+      expect(playTwo.ok).toBe(true);
+      if (!playTwo.ok) return;
+
+      const bombCut = applyPlay(playTwo.state, 1, ['8D', '8C', '8H', '8S']);
+      expect(bombCut.ok).toBe(true);
+      if (bombCut.ok) {
+        expect(bombCut.bombed).toBe(true);
+        expect(bombCut.state.roundHadBomb).toBe(true);
+      }
+
+      // Also verify straight_flush cutting single 2 sets bombed: true & roundHadBomb: true
+      const playTwoBySeat1 = applyPlay(
+        { ...state0, currentTurnSeat: 1 },
+        1,
+        ['2S'],
+      );
+      expect(playTwoBySeat1.ok).toBe(true);
+      if (!playTwoBySeat1.ok) return;
+
+      const sfBomb = applyPlay(playTwoBySeat1.state, 2, [
+        '9D',
+        '10D',
+        'JD',
+        'QD',
+        'KD',
+      ]);
+      expect(sfBomb.ok).toBe(true);
+      if (sfBomb.ok) {
+        expect(sfBomb.bombed).toBe(true);
+        expect(sfBomb.state.roundHadBomb).toBe(true);
+      }
+    });
+  });
+
+  describe('Penalty calculation and round completion', () => {
+    it('calculates 1x / 2x / 3x penalties accurately with collected 3s and updates cumulativeScore', () => {
+      const deck = createDeck();
+      const seat0: RoundSeatInternal = {
+        seatIndex: 0,
+        name: 'Andi',
+        isBot: false,
+        connected: true,
+        hand: [],
+        initialHandCount: 12,
+        hasPlayedAnyCard: true,
+        passedThisTrick: false,
+        cumulativeScore: 100,
+      };
+      const seat1: RoundSeatInternal = {
+        seatIndex: 1,
+        name: 'Bot 1',
+        isBot: true,
+        connected: true,
+        // Started with 11 cards (2 threes collected), never played -> 11 * 3 = 33
+        hand: deck.slice(0, 11),
+        initialHandCount: 11,
+        hasPlayedAnyCard: false,
+        passedThisTrick: false,
+        cumulativeScore: 50,
+      };
+      const seat2: RoundSeatInternal = {
+        seatIndex: 2,
+        name: 'Bot 2',
+        isBot: true,
+        connected: true,
+        // Played once, has 10 cards left -> 10 * 2 = 20
+        hand: deck.slice(11, 21),
+        initialHandCount: 13,
+        hasPlayedAnyCard: true,
+        passedThisTrick: false,
+        cumulativeScore: 0,
+      };
+      const seat3: RoundSeatInternal = {
+        seatIndex: 3,
+        name: 'Bot 3',
+        isBot: true,
+        connected: true,
+        // Played, has 5 cards left -> 5 * 1 = 5
+        hand: deck.slice(21, 26),
+        initialHandCount: 12,
+        hasPlayedAnyCard: true,
+        passedThisTrick: false,
+        cumulativeScore: -10,
+      };
+
+      const summary = calculateRoundPenalties([seat0, seat1, seat2, seat3], 0);
+      expect(summary.winnerSeat).toBe(0);
+      expect(summary.winnerName).toBe('Andi');
+
+      const [r0, r1, r2, r3] = summary.results;
+      expect(r0).toMatchObject({
+        seatIndex: 0,
+        remainingCount: 0,
+        multiplier: 0,
+        roundDelta: 58,
+        cumulativeScore: 158,
+      });
+      expect(r1).toMatchObject({
+        seatIndex: 1,
+        remainingCount: 11,
+        multiplier: 3,
+        roundDelta: -33,
+        cumulativeScore: 17,
+      });
+      expect(r2).toMatchObject({
+        seatIndex: 2,
+        remainingCount: 10,
+        multiplier: 2,
+        roundDelta: -20,
+        cumulativeScore: -20,
+      });
+      expect(r3).toMatchObject({
+        seatIndex: 3,
+        remainingCount: 5,
+        multiplier: 1,
+        roundDelta: -5,
+        cumulativeScore: -15,
+      });
+    });
+
+    it('transitions to round_end when a player empties their hand via applyPlay', () => {
+      const fixedDeck = buildFixedDeckFromHands([
+        [card(15, 'S')],
+        [card(4, 'D')],
+        [card(5, 'D')],
+        [card(6, 'D')],
+      ]);
+
+      const state = createRoundState({
+        roundNumber: 3,
+        suitMode: 'ranked',
+        seatConfigs: makeSeats([10, 20, 30, 40]),
+        shouldCollectThrees: false,
+        forcedStarterSeat: 0,
+        fixedDeck,
+      });
+
+      // Reduce seat 0 hand to a single card via direct play simulation:
+      // Actually play 12 cards? Let's test winning directly from a 1-card remaining state
+      // by slicing state.seats[0].hand to 1 card for a clean end-of-round transition test.
+      const almostWonState = {
+        ...state,
+        seats: state.seats.map((s) =>
+          s.seatIndex === 0 ? { ...s, hand: [card(15, 'S')] } : s,
+        ),
+      };
+
+      const winResult = applyPlay(almostWonState, 0, ['2S']);
+      expect(winResult.ok).toBe(true);
+      if (!winResult.ok) return;
+
+      expect(winResult.state.phase).toBe('round_end');
+      expect(winResult.state.winnerSeat).toBe(0);
+      expect(winResult.state.roundSummary).not.toBeNull();
+      expect(winResult.state.roundSummary?.roundNumber).toBe(3);
+      expect(winResult.state.roundSummary?.winnerSeat).toBe(0);
+      // Seats 1, 2, 3 each never played and have 13 cards -> 13 * 3 = 39 each -> +117 for winner
+      expect(winResult.state.seats[0]?.cumulativeScore).toBe(10 + 117);
+      expect(winResult.state.seats[1]?.cumulativeScore).toBe(20 - 39);
+
+      // Cannot play or pass after round_end
+      expect(applyPlay(winResult.state, 1, ['4D']).ok).toBe(false);
+      expect(applyPass(winResult.state, 1).ok).toBe(false);
+    });
+  });
+
+  describe('toClientGameState privacy', () => {
+    it('exposes only the viewer hand and never leaks opponent cards', () => {
+      const fixedDeck = buildFixedDeckFromHands([
+        [card(4, 'D')],
+        [card(5, 'D')],
+        [card(6, 'D')],
+        [card(7, 'D')],
+      ]);
+
+      const state = createRoundState({
+        roundNumber: 2,
+        suitMode: 'ranked',
+        seatConfigs: makeSeats(),
+        shouldCollectThrees: false,
+        forcedStarterSeat: 0,
+        fixedDeck,
+      });
+
+      const clientView = toClientGameState(state, 2, {
+        roomCode: 'ABCD',
+        roomPhase: 'playing',
+        hostSeat: 0,
+        mode: 'multiplayer',
+      });
+
+      expect(clientView.viewerSeatIndex).toBe(2);
+      expect(clientView.roomCode).toBe('ABCD');
+      expect(clientView.roomPhase).toBe('playing');
+      expect(clientView.hostSeat).toBe(0);
+      expect(clientView.mode).toBe('multiplayer');
+      expect(clientView.hand).toEqual(state.seats[2]?.hand);
+      expect(clientView.seats).toHaveLength(4);
+
+      for (const seatSnapshot of clientView.seats) {
+        expect('hand' in seatSnapshot).toBe(false);
+        expect(seatSnapshot.cardCount).toBe(13);
+      }
+
+      // Ensure no opponent card IDs appear anywhere in the serialized client view
+      const serialized = JSON.stringify(clientView);
+      for (const oppSeatIndex of [0, 1, 3]) {
+        for (const oppCard of state.seats[oppSeatIndex]?.hand ?? []) {
+          expect(serialized).not.toContain(`"${oppCard.id}"`);
+        }
+      }
+    });
+  });
+});

@@ -1,0 +1,541 @@
+import {
+  CARD_3_SPADE_ID,
+  createDeck,
+  shuffleDeck,
+  sortCardsByRank,
+} from './cards';
+import {
+  canBeatCombo,
+  describeCombo,
+  evaluateCombo,
+  isBombCut,
+} from './combos';
+import type {
+  Card,
+  ClientGameState,
+  Combo,
+  RoomPhase,
+  RoundEndPlayerResult,
+  RoundEndSummary,
+  RoundPhase,
+  SeatSnapshot,
+  SuitMode,
+} from './types';
+
+export interface RoundSeatInternal {
+  seatIndex: number;
+  name: string;
+  isBot: boolean;
+  connected: boolean;
+  temporaryBot?: boolean;
+  hand: Card[];
+  initialHandCount: number;
+  hasPlayedAnyCard: boolean;
+  passedThisTrick: boolean;
+  cumulativeScore: number;
+}
+
+export interface RoundState {
+  roundNumber: number;
+  suitMode: SuitMode;
+  phase: RoundPhase;
+  seats: RoundSeatInternal[];
+  currentTurnSeat: number;
+  lastPlayedSeat: number | null;
+  lastPlayedCombo: Combo | null;
+  collectThreesApplied: boolean;
+  collectedThrees: { seatIndex: number; cards: Card[] }[];
+  starterReason: '3S' | 'prev_winner';
+  starterSeat: number;
+  roundHadBomb: boolean;
+  winnerSeat: number | null;
+  lastActionLabel: string | null;
+  roundSummary: RoundEndSummary | null;
+}
+
+export interface CreateRoundSeatConfig {
+  name: string;
+  isBot: boolean;
+  connected: boolean;
+  cumulativeScore: number;
+  temporaryBot?: boolean;
+}
+
+export interface CreateRoundParams {
+  roundNumber: number;
+  suitMode: SuitMode;
+  seatConfigs: CreateRoundSeatConfig[];
+  shouldCollectThrees: boolean;
+  forcedStarterSeat?: number;
+  fixedDeck?: Card[];
+  rng?: () => number;
+}
+
+export type PlayActionResult =
+  | { ok: true; state: RoundState; bombed: boolean }
+  | { ok: false; error: string };
+
+export type PassActionResult =
+  | { ok: true; state: RoundState }
+  | { ok: false; error: string };
+
+const SEAT_COUNT = 4;
+const CARDS_PER_SEAT = 13;
+const FULL_DECK_SIZE = SEAT_COUNT * CARDS_PER_SEAT;
+
+function cloneCard(card: Card): Card {
+  return { ...card };
+}
+
+function cloneCombo(combo: Combo): Combo {
+  return {
+    ...combo,
+    cards: combo.cards.map(cloneCard),
+    tieBreakerRanks: [...combo.tieBreakerRanks],
+  };
+}
+
+function findNextActiveSeat(seats: readonly RoundSeatInternal[], fromSeat: number): number {
+  for (let offset = 1; offset <= seats.length; offset++) {
+    const candidateIndex = (fromSeat + offset) % seats.length;
+    const candidateSeat = seats[candidateIndex];
+    if (candidateSeat && !candidateSeat.passedThisTrick) {
+      return candidateIndex;
+    }
+  }
+  return fromSeat;
+}
+
+function resolveCardsFromHand(hand: readonly Card[], cardIds: readonly string[]): Card[] | null {
+  const byId = new Map<string, Card>();
+  for (const card of hand) {
+    byId.set(card.id, card);
+  }
+
+  const seen = new Set<string>();
+  const selected: Card[] = [];
+  for (const id of cardIds) {
+    if (seen.has(id)) {
+      return null;
+    }
+    const card = byId.get(id);
+    if (!card) {
+      return null;
+    }
+    seen.add(id);
+    selected.push(card);
+  }
+
+  return selected;
+}
+
+/**
+ * Create an initial deterministic `RoundState` for a 4-player Capsa Banting round.
+ */
+export function createRoundState(params: CreateRoundParams): RoundState {
+  if (params.seatConfigs.length !== SEAT_COUNT) {
+    throw new Error(`Expected ${SEAT_COUNT} seatConfigs, received ${params.seatConfigs.length}.`);
+  }
+
+  const deck = params.fixedDeck
+    ? params.fixedDeck.map(cloneCard)
+    : shuffleDeck(createDeck(), params.rng);
+
+  if (deck.length !== FULL_DECK_SIZE) {
+    throw new Error(`Expected a ${FULL_DECK_SIZE}-card deck, received ${deck.length}.`);
+  }
+  if (new Set(deck.map((card) => card.id)).size !== FULL_DECK_SIZE) {
+    throw new Error('Deck contains duplicate card IDs.');
+  }
+
+  const dealtHands: Card[][] = [];
+  for (let seatIndex = 0; seatIndex < SEAT_COUNT; seatIndex++) {
+    const start = seatIndex * CARDS_PER_SEAT;
+    dealtHands.push(deck.slice(start, start + CARDS_PER_SEAT));
+  }
+
+  const collectedThrees: { seatIndex: number; cards: Card[] }[] = [];
+  let starterSeat: number;
+  let starterReason: '3S' | 'prev_winner';
+
+  if (params.shouldCollectThrees) {
+    const threeSpadeSeat = dealtHands.findIndex((hand) =>
+      hand.some((card) => card.id === CARD_3_SPADE_ID),
+    );
+    if (threeSpadeSeat === -1) {
+      throw new Error(`Card ${CARD_3_SPADE_ID} was not found in dealt hands.`);
+    }
+    starterSeat = threeSpadeSeat;
+    starterReason = '3S';
+  } else {
+    const forced = params.forcedStarterSeat ?? 0;
+    if (!Number.isInteger(forced) || forced < 0 || forced >= SEAT_COUNT) {
+      throw new Error(`Invalid forcedStarterSeat: ${forced}.`);
+    }
+    starterSeat = forced;
+    starterReason = 'prev_winner';
+  }
+
+  const seats: RoundSeatInternal[] = params.seatConfigs.map((cfg, seatIndex) => {
+    const rawHand = dealtHands[seatIndex] ?? [];
+    let finalHand: Card[];
+
+    if (params.shouldCollectThrees) {
+      const threes = sortCardsByRank(rawHand.filter((card) => card.rank === 3));
+      if (threes.length > 0) {
+        collectedThrees.push({ seatIndex, cards: threes });
+      }
+      finalHand = sortCardsByRank(rawHand.filter((card) => card.rank !== 3));
+    } else {
+      finalHand = sortCardsByRank(rawHand);
+    }
+
+    const seat: RoundSeatInternal = {
+      seatIndex,
+      name: cfg.name,
+      isBot: cfg.isBot,
+      connected: cfg.connected,
+      hand: finalHand,
+      initialHandCount: finalHand.length,
+      hasPlayedAnyCard: false,
+      passedThisTrick: false,
+      cumulativeScore: cfg.cumulativeScore,
+    };
+
+    if (cfg.temporaryBot !== undefined) {
+      seat.temporaryBot = cfg.temporaryBot;
+    }
+
+    return seat;
+  });
+
+  return {
+    roundNumber: params.roundNumber,
+    suitMode: params.suitMode,
+    phase: 'playing',
+    seats,
+    currentTurnSeat: starterSeat,
+    lastPlayedSeat: null,
+    lastPlayedCombo: null,
+    collectThreesApplied: params.shouldCollectThrees,
+    collectedThrees,
+    starterReason,
+    starterSeat,
+    roundHadBomb: false,
+    winnerSeat: null,
+    lastActionLabel: null,
+    roundSummary: null,
+  };
+}
+
+/**
+ * Compute end-of-round penalties (1x / 2x / 3x) and cumulative score updates.
+ */
+export function calculateRoundPenalties(
+  seats: readonly RoundSeatInternal[],
+  winnerSeat: number,
+  meta?: { roundNumber?: number; roundHadBomb?: boolean },
+): RoundEndSummary {
+  const winner = seats[winnerSeat];
+  if (!winner) {
+    throw new Error(`Invalid winnerSeat: ${winnerSeat}.`);
+  }
+
+  let winnerGain = 0;
+  const losingResults = new Map<number, RoundEndPlayerResult>();
+
+  for (const seat of seats) {
+    if (seat.seatIndex === winnerSeat) {
+      continue;
+    }
+
+    const remainingCards = sortCardsByRank(seat.hand).map(cloneCard);
+    const remainingCount = remainingCards.length;
+    const multiplier: 1 | 2 | 3 = !seat.hasPlayedAnyCard
+      ? 3
+      : remainingCount >= 10
+        ? 2
+        : 1;
+    const penalty = remainingCount * multiplier;
+    const roundDelta = -penalty;
+    winnerGain += penalty;
+
+    losingResults.set(seat.seatIndex, {
+      seatIndex: seat.seatIndex,
+      name: seat.name,
+      isBot: seat.isBot,
+      remainingCards,
+      remainingCount,
+      multiplier,
+      roundDelta,
+      cumulativeScore: seat.cumulativeScore + roundDelta,
+    });
+  }
+
+  const results: RoundEndPlayerResult[] = seats.map((seat) => {
+    if (seat.seatIndex === winnerSeat) {
+      return {
+        seatIndex: seat.seatIndex,
+        name: seat.name,
+        isBot: seat.isBot,
+        remainingCards: [],
+        remainingCount: 0,
+        multiplier: 0,
+        roundDelta: winnerGain,
+        cumulativeScore: seat.cumulativeScore + winnerGain,
+      };
+    }
+
+    const result = losingResults.get(seat.seatIndex);
+    if (!result) {
+      throw new Error(`Missing penalty result for seat ${seat.seatIndex}.`);
+    }
+    return result;
+  });
+
+  return {
+    roundNumber: meta?.roundNumber ?? 1,
+    winnerSeat,
+    winnerName: winner.name,
+    roundHadBomb: meta?.roundHadBomb ?? false,
+    results,
+  };
+}
+
+function validateActiveTurnSeat(
+  state: RoundState,
+  seatIndex: number,
+): { ok: true; seat: RoundSeatInternal } | { ok: false; error: string } {
+  if (state.phase !== 'playing') {
+    return { ok: false, error: 'Ronde sudah selesai.' };
+  }
+
+  const seat = state.seats[seatIndex];
+  if (!seat) {
+    return { ok: false, error: 'Kursi tidak valid.' };
+  }
+
+  if (seatIndex !== state.currentTurnSeat) {
+    return { ok: false, error: 'Bukan giliran Anda.' };
+  }
+
+  if (seat.passedThisTrick) {
+    return { ok: false, error: 'Anda sudah pass pada trik ini.' };
+  }
+
+  return { ok: true, seat };
+}
+
+/**
+ * Validate and apply a play action for `seatIndex` with `cardIds`, returning a new `RoundState`.
+ */
+export function applyPlay(
+  state: RoundState,
+  seatIndex: number,
+  cardIds: readonly string[],
+): PlayActionResult {
+  const turnCheck = validateActiveTurnSeat(state, seatIndex);
+  if (!turnCheck.ok) {
+    return turnCheck;
+  }
+  const { seat } = turnCheck;
+
+  if (cardIds.length === 0) {
+    return { ok: false, error: 'Pilih minimal satu kartu untuk dimainkan.' };
+  }
+
+  const selectedCards = resolveCardsFromHand(seat.hand, cardIds);
+  if (!selectedCards) {
+    return { ok: false, error: 'Kartu tidak valid atau tidak ada di tangan Anda.' };
+  }
+
+  const combo = evaluateCombo(selectedCards, state.suitMode);
+  if (!combo) {
+    return { ok: false, error: 'Kombinasi kartu tidak valid.' };
+  }
+
+  let bombed = false;
+  if (state.lastPlayedCombo !== null) {
+    if (!canBeatCombo(combo, state.lastPlayedCombo, state.suitMode)) {
+      return {
+        ok: false,
+        error: 'Kombinasi tidak cukup kuat untuk mengalahkan kartu di meja.',
+      };
+    }
+    bombed = isBombCut(combo, state.lastPlayedCombo);
+  }
+
+  const playedIdSet = new Set(cardIds);
+  const nextHand = seat.hand.filter((card) => !playedIdSet.has(card.id));
+  const nextRoundHadBomb = state.roundHadBomb || bombed;
+  const actionLabel = `${seat.name}: ${describeCombo(combo)}`;
+
+  const updatedSeats: RoundSeatInternal[] = state.seats.map((s) =>
+    s.seatIndex === seatIndex
+      ? {
+          ...s,
+          hand: nextHand,
+          hasPlayedAnyCard: true,
+        }
+      : { ...s },
+  );
+
+  if (nextHand.length === 0) {
+    const roundSummary = calculateRoundPenalties(updatedSeats, seatIndex, {
+      roundNumber: state.roundNumber,
+      roundHadBomb: nextRoundHadBomb,
+    });
+    const scoreBySeat = new Map<number, number>(
+      roundSummary.results.map((r) => [r.seatIndex, r.cumulativeScore]),
+    );
+    const finalizedSeats = updatedSeats.map((s) => ({
+      ...s,
+      cumulativeScore: scoreBySeat.get(s.seatIndex) ?? s.cumulativeScore,
+    }));
+
+    return {
+      ok: true,
+      bombed,
+      state: {
+        ...state,
+        phase: 'round_end',
+        seats: finalizedSeats,
+        lastPlayedSeat: seatIndex,
+        lastPlayedCombo: combo,
+        roundHadBomb: nextRoundHadBomb,
+        winnerSeat: seatIndex,
+        lastActionLabel: actionLabel,
+        roundSummary,
+      },
+    };
+  }
+
+  const nextTurnSeat = findNextActiveSeat(updatedSeats, seatIndex);
+
+  return {
+    ok: true,
+    bombed,
+    state: {
+      ...state,
+      seats: updatedSeats,
+      currentTurnSeat: nextTurnSeat,
+      lastPlayedSeat: seatIndex,
+      lastPlayedCombo: combo,
+      roundHadBomb: nextRoundHadBomb,
+      lastActionLabel: actionLabel,
+    },
+  };
+}
+
+/**
+ * Validate and apply a pass action for `seatIndex`, resetting the trick if all other players passed.
+ */
+export function applyPass(state: RoundState, seatIndex: number): PassActionResult {
+  const turnCheck = validateActiveTurnSeat(state, seatIndex);
+  if (!turnCheck.ok) {
+    return turnCheck;
+  }
+  const { seat } = turnCheck;
+
+  if (state.lastPlayedCombo === null || state.lastPlayedSeat === null) {
+    return { ok: false, error: 'Tidak bisa pass saat memegang giliran bebas.' };
+  }
+
+  const updatedSeats: RoundSeatInternal[] = state.seats.map((s) =>
+    s.seatIndex === seatIndex ? { ...s, passedThisTrick: true } : { ...s },
+  );
+
+  const nextTurnSeat = findNextActiveSeat(updatedSeats, seatIndex);
+
+  if (nextTurnSeat === state.lastPlayedSeat) {
+    const resetSeats = updatedSeats.map((s) => ({
+      ...s,
+      passedThisTrick: false,
+    }));
+    const controllerName = updatedSeats[state.lastPlayedSeat]?.name ?? 'Pemain';
+
+    return {
+      ok: true,
+      state: {
+        ...state,
+        seats: resetSeats,
+        currentTurnSeat: state.lastPlayedSeat,
+        lastPlayedSeat: null,
+        lastPlayedCombo: null,
+        lastActionLabel: `${controllerName} kontrol meja`,
+      },
+    };
+  }
+
+  return {
+    ok: true,
+    state: {
+      ...state,
+      seats: updatedSeats,
+      currentTurnSeat: nextTurnSeat,
+      lastActionLabel: `${seat.name}: Pass`,
+    },
+  };
+}
+
+/**
+ * Project a full `RoundState` into a privacy-safe `ClientGameState` for `viewerSeatIndex`.
+ */
+export function toClientGameState(
+  state: RoundState,
+  viewerSeatIndex: number,
+  extra: {
+    roomCode: string | null;
+    roomPhase: RoomPhase;
+    hostSeat: number;
+    mode: 'solo' | 'multiplayer';
+  },
+): ClientGameState {
+  const viewerSeat = state.seats[viewerSeatIndex];
+
+  const seats: SeatSnapshot[] = state.seats.map((seat) => ({
+    seatIndex: seat.seatIndex,
+    name: seat.name,
+    isBot: seat.isBot,
+    temporaryBot: seat.temporaryBot ?? false,
+    connected: seat.connected,
+    cardCount: seat.hand.length,
+    passedThisTrick: seat.passedThisTrick,
+    cumulativeScore: seat.cumulativeScore,
+  }));
+
+  return {
+    mode: extra.mode,
+    roomCode: extra.roomCode,
+    roomPhase: extra.roomPhase,
+    hostSeat: extra.hostSeat,
+    viewerSeatIndex,
+    suitMode: state.suitMode,
+    roundNumber: state.roundNumber,
+    phase: state.phase,
+    seats,
+    hand: viewerSeat ? viewerSeat.hand.map(cloneCard) : [],
+    currentTurnSeat: state.currentTurnSeat,
+    lastPlayedSeat: state.lastPlayedSeat,
+    lastPlayedCombo: state.lastPlayedCombo ? cloneCombo(state.lastPlayedCombo) : null,
+    collectThreesApplied: state.collectThreesApplied,
+    collectedThrees: state.collectedThrees.map((entry) => ({
+      seatIndex: entry.seatIndex,
+      cards: entry.cards.map(cloneCard),
+    })),
+    starterReason: state.starterReason,
+    starterSeat: state.starterSeat,
+    roundHadBomb: state.roundHadBomb,
+    winnerSeat: state.winnerSeat,
+    lastActionLabel: state.lastActionLabel,
+    roundSummary: state.roundSummary
+      ? {
+          ...state.roundSummary,
+          results: state.roundSummary.results.map((result) => ({
+            ...result,
+            remainingCards: result.remainingCards.map(cloneCard),
+          })),
+        }
+      : null,
+  };
+}
