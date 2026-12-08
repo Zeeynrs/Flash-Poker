@@ -7,6 +7,7 @@ import {
   DEFAULT_TURN_TIME_LIMIT_MS,
   toClientGameState,
   type ClientGameState,
+  type FaceSetId,
   type RoomPhase,
   type RoundState,
   type SuitMode,
@@ -49,6 +50,8 @@ interface RoomSeat {
   playerToken: string | null;
   cumulativeScore: number;
   graceTimer: ReturnType<typeof setTimeout> | null;
+  /** J-Q-K skin this player shows to the table; kept while a temporary bot covers for them. */
+  faceSet: FaceSetId | undefined;
 }
 
 interface Room {
@@ -83,6 +86,7 @@ function createEmptySeat(seatIndex: number): RoomSeat {
     playerToken: null,
     cumulativeScore: 0,
     graceTimer: null,
+    faceSet: undefined,
   };
 }
 
@@ -138,13 +142,13 @@ export class RoomManager {
   handleMessage(clientId: string, msg: ClientToServerMessage): void {
     switch (msg.type) {
       case 'create_room':
-        this.handleCreateRoom(clientId, msg.playerName, msg.suitMode);
+        this.handleCreateRoom(clientId, msg.playerName, msg.suitMode, msg.faceSet);
         return;
       case 'join_room':
-        this.handleJoinRoom(clientId, msg.roomCode, msg.playerName);
+        this.handleJoinRoom(clientId, msg.roomCode, msg.playerName, msg.faceSet);
         return;
       case 'reconnect_room':
-        this.handleReconnectRoom(clientId, msg.roomCode, msg.playerToken);
+        this.handleReconnectRoom(clientId, msg.roomCode, msg.playerToken, msg.faceSet);
         return;
       case 'add_bot':
         this.handleAddBot(clientId, msg.seatIndex);
@@ -229,7 +233,7 @@ export class RoomManager {
     return this.rooms.size;
   }
 
-  private handleCreateRoom(clientId: string, playerName: string, suitMode?: SuitMode): void {
+  private handleCreateRoom(clientId: string, playerName: string, suitMode?: SuitMode, faceSet?: FaceSetId): void {
     if (this.clientToRoom.has(clientId)) {
       this.sendError(clientId, 'Anda sudah berada di sebuah meja.');
       return;
@@ -252,6 +256,7 @@ export class RoomManager {
     hostSeat.connected = true;
     hostSeat.clientId = clientId;
     hostSeat.playerToken = playerToken;
+    hostSeat.faceSet = faceSet;
 
     const room: Room = {
       roomCode,
@@ -286,7 +291,7 @@ export class RoomManager {
     this.broadcastState(room);
   }
 
-  private handleJoinRoom(clientId: string, rawRoomCode: string, playerName: string): void {
+  private handleJoinRoom(clientId: string, rawRoomCode: string, playerName: string, faceSet?: FaceSetId): void {
     if (this.clientToRoom.has(clientId)) {
       this.sendError(clientId, 'Anda sudah berada di sebuah meja.');
       return;
@@ -325,6 +330,7 @@ export class RoomManager {
     emptySeat.clientId = clientId;
     emptySeat.playerToken = playerToken;
     emptySeat.cumulativeScore = 0;
+    emptySeat.faceSet = faceSet;
 
     this.clientToRoom.set(clientId, { roomCode, seatIndex: emptySeat.seatIndex });
     this.resetIdleTimer(room);
@@ -339,7 +345,12 @@ export class RoomManager {
     this.broadcastState(room);
   }
 
-  private handleReconnectRoom(clientId: string, rawRoomCode: string, playerToken: string): void {
+  private handleReconnectRoom(
+    clientId: string,
+    rawRoomCode: string,
+    playerToken: string,
+    faceSet?: FaceSetId,
+  ): void {
     const roomCode = rawRoomCode.trim().toUpperCase();
     const room = this.rooms.get(roomCode);
     if (!room) {
@@ -376,6 +387,7 @@ export class RoomManager {
     seat.connected = true;
     seat.isBot = false;
     seat.temporaryBot = false;
+    seat.faceSet = faceSet;
 
     // If host privilege was sitting on a disconnected temporary bot, promote the active human.
     const currentHost = room.seats[room.hostSeat];
@@ -435,6 +447,7 @@ export class RoomManager {
     targetSeat.clientId = null;
     targetSeat.playerToken = null;
     targetSeat.cumulativeScore = 0;
+    targetSeat.faceSet = undefined;
 
     this.resetIdleTimer(room);
     this.broadcastState(room);
@@ -658,6 +671,7 @@ export class RoomManager {
       seat.clientId = null;
       seat.playerToken = null;
       seat.name = makeConvertedBotName(seat.name, seatIndex);
+      seat.faceSet = undefined;
       this.syncRoundSeat(room, seat);
     }
 
@@ -973,6 +987,17 @@ export class RoomManager {
   }
 
   private buildClientGameState(room: Room, viewerSeatIndex: number): ClientGameState {
+    const state = this.buildBaseGameState(room, viewerSeatIndex);
+    return {
+      ...state,
+      seats: state.seats.map((snapshot) => {
+        const faceSet = room.seats[snapshot.seatIndex]?.occupied ? room.seats[snapshot.seatIndex]?.faceSet : undefined;
+        return faceSet ? { ...snapshot, faceSet } : snapshot;
+      }),
+    };
+  }
+
+  private buildBaseGameState(room: Room, viewerSeatIndex: number): ClientGameState {
     if (room.roomPhase !== 'waiting' && room.roundState) {
       const timerActive =
         room.turnDeadline !== null && room.turnTimerSeat === room.roundState.currentTurnSeat;
@@ -1081,6 +1106,7 @@ export class RoomManager {
     seat.clientId = null;
     seat.playerToken = null;
     seat.cumulativeScore = 0;
+    seat.faceSet = undefined;
   }
 
   private clearSeatGraceTimer(seat: RoomSeat): void {

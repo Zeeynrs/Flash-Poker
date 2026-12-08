@@ -5,8 +5,10 @@ import type {
   HoldemAction,
   HoldemClientMessage,
   ClientGameState,
+  FaceSetId,
   SuitMode,
 } from '@capsa/shared';
+import { parseFaceSet } from '@capsa/shared';
 
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const MAX_PLAYER_NAME_LENGTH = 24;
@@ -20,9 +22,9 @@ export function normalizePlayerName(rawName: string): string | null {
 }
 
 export type ClientToServerMessage =
-  | { type: 'create_room'; playerName: string; suitMode?: SuitMode }
-  | { type: 'join_room'; roomCode: string; playerName: string }
-  | { type: 'reconnect_room'; roomCode: string; playerToken: string }
+  | { type: 'create_room'; playerName: string; suitMode?: SuitMode; faceSet?: FaceSetId }
+  | { type: 'join_room'; roomCode: string; playerName: string; faceSet?: FaceSetId }
+  | { type: 'reconnect_room'; roomCode: string; playerToken: string; faceSet?: FaceSetId }
   | { type: 'add_bot'; seatIndex?: number }
   | { type: 'remove_bot'; seatIndex: number }
   | { type: 'set_suit_mode'; suitMode: SuitMode }
@@ -59,6 +61,12 @@ function isIntegerNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value);
 }
 
+/** Optional equipped J-Q-K skin; unknown values are dropped rather than rejecting the message. */
+function withFaceSet(parsed: Record<string, unknown>): { faceSet?: FaceSetId } {
+  const faceSet = parseFaceSet(parsed.faceSet);
+  return faceSet ? { faceSet } : {};
+}
+
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
@@ -90,9 +98,12 @@ export function parseClientMessage(raw: string): ClientToServerMessage | null {
       if (parsed.suitMode !== undefined && !isSuitMode(parsed.suitMode)) {
         return null;
       }
-      return parsed.suitMode !== undefined
-        ? { type: 'create_room', playerName, suitMode: parsed.suitMode }
-        : { type: 'create_room', playerName };
+      return {
+        type: 'create_room',
+        playerName,
+        ...(parsed.suitMode !== undefined ? { suitMode: parsed.suitMode } : {}),
+        ...withFaceSet(parsed),
+      };
     }
 
     case 'join_room': {
@@ -107,6 +118,7 @@ export function parseClientMessage(raw: string): ClientToServerMessage | null {
         type: 'join_room',
         roomCode: parsed.roomCode,
         playerName,
+        ...withFaceSet(parsed),
       };
     }
 
@@ -118,6 +130,7 @@ export function parseClientMessage(raw: string): ClientToServerMessage | null {
         type: 'reconnect_room',
         roomCode: parsed.roomCode,
         playerToken: parsed.playerToken,
+        ...withFaceSet(parsed),
       };
     }
 
@@ -229,16 +242,21 @@ export function parseBlackjackMessage(raw: string): BlackjackClientMessage | nul
     case 'bj_create': {
       if (typeof parsed.playerName !== 'string') return null;
       const playerName = normalizePlayerName(parsed.playerName);
-      return playerName ? { type: 'bj_create', playerName } : null;
+      return playerName ? { type: 'bj_create', playerName, ...withFaceSet(parsed) } : null;
     }
     case 'bj_join': {
       if (typeof parsed.roomCode !== 'string' || typeof parsed.playerName !== 'string') return null;
       const playerName = normalizePlayerName(parsed.playerName);
-      return playerName ? { type: 'bj_join', roomCode: parsed.roomCode, playerName } : null;
+      return playerName ? { type: 'bj_join', roomCode: parsed.roomCode, playerName, ...withFaceSet(parsed) } : null;
     }
     case 'bj_reconnect':
       if (typeof parsed.roomCode !== 'string' || typeof parsed.playerToken !== 'string') return null;
-      return { type: 'bj_reconnect', roomCode: parsed.roomCode, playerToken: parsed.playerToken };
+      return {
+        type: 'bj_reconnect',
+        roomCode: parsed.roomCode,
+        playerToken: parsed.playerToken,
+        ...withFaceSet(parsed),
+      };
     case 'bj_add_bot':
       if (parsed.seatIndex !== undefined && !isIntegerNumber(parsed.seatIndex)) return null;
       return parsed.seatIndex !== undefined
@@ -291,16 +309,21 @@ export function parseHoldemMessage(raw: string): HoldemClientMessage | null {
     case 'he_create': {
       if (typeof parsed.playerName !== 'string') return null;
       const playerName = normalizePlayerName(parsed.playerName);
-      return playerName ? { type: 'he_create', playerName } : null;
+      return playerName ? { type: 'he_create', playerName, ...withFaceSet(parsed) } : null;
     }
     case 'he_join': {
       if (typeof parsed.roomCode !== 'string' || typeof parsed.playerName !== 'string') return null;
       const playerName = normalizePlayerName(parsed.playerName);
-      return playerName ? { type: 'he_join', roomCode: parsed.roomCode, playerName } : null;
+      return playerName ? { type: 'he_join', roomCode: parsed.roomCode, playerName, ...withFaceSet(parsed) } : null;
     }
     case 'he_reconnect':
       if (typeof parsed.roomCode !== 'string' || typeof parsed.playerToken !== 'string') return null;
-      return { type: 'he_reconnect', roomCode: parsed.roomCode, playerToken: parsed.playerToken };
+      return {
+        type: 'he_reconnect',
+        roomCode: parsed.roomCode,
+        playerToken: parsed.playerToken,
+        ...withFaceSet(parsed),
+      };
     case 'he_add_bot':
       if (parsed.seatIndex !== undefined && !isIntegerNumber(parsed.seatIndex)) return null;
       return parsed.seatIndex !== undefined

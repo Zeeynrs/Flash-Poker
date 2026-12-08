@@ -13,6 +13,7 @@ import {
 import type { ConnectionStatus } from '../transport/types';
 import { playSound, useSoundEnabled } from '../audio/sound';
 import { useTheme } from '../theme/themes';
+import { DIAMONDS_PER_WIN, awardDiamonds, hashKey, seatFaceSet } from '../cosmetics/store';
 import { AUTO_PASS_DELAY_MS, AUTO_PASS_STAMP_MS, mustPass, useAutoPassEnabled } from './autoPass';
 import { BOMB_BLAST_MS, BombBlast } from './BombBlast';
 import { Button3D } from './Button3D';
@@ -350,6 +351,21 @@ export function GameTable({
   const showIntro = introRound === state.roundNumber;
 
   // Bomb blast: plays on every player's screen when the shared state says the round ended by a bomb.
+  // +5 diamonds for finishing first. The key is built from the round's own data, so the same win
+  // is never paid twice (refresh, reconnect) while a new deal always gets a new key.
+  useEffect(() => {
+    const summary = state.roomPhase === 'round_end' ? state.roundSummary : null;
+    if (!summary) return;
+    const mine = summary.results.find((r) => r.seatIndex === state.viewerSeatIndex);
+    if (mine?.finishRank !== 1) return;
+    const fingerprint = summary.results.map((r) => `${r.seatIndex}:${r.remainingCards.map((c) => c.id).join('.')}`).join('|');
+    awardDiamonds(
+      `capsa:${state.roomCode ?? 'solo'}:${summary.roundNumber}:${hashKey(fingerprint)}`,
+      DIAMONDS_PER_WIN,
+      'Juara 1 Capsa',
+    );
+  }, [state.roomPhase, state.roundSummary, state.viewerSeatIndex, state.roomCode]);
+
   const bombEnd = state.roomPhase === 'round_end' ? (state.roundSummary?.bombEnd ?? null) : null;
   const [blastRound, setBlastRound] = useState<number | null>(null);
   const blastSeenRef = useRef<number | null>(null);
@@ -781,7 +797,14 @@ export function GameTable({
                               className={isTopLayer ? styles.thrownTop : styles.thrownBack}
                               style={cardStyle}
                             >
-                              <PlayingCard card={card} size="table" />
+                              <PlayingCard
+                                card={card}
+                                size="table"
+                                faceSet={seatFaceSet(
+                                  layer.seatIndex === null ? undefined : state.seats[layer.seatIndex],
+                                  viewerSeatIndex,
+                                )}
+                              />
                             </div>
                           );
                         })}

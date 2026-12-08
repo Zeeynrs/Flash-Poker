@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { Card, Rank, Suit } from '@capsa/shared';
 import { formatRankLabel } from '@capsa/shared';
+import { DiamondPill } from '../cosmetics/Diamond';
 import { Button3D } from './Button3D';
 import { PlayingCard } from './PlayingCard';
 import { ScreenHeader } from './ScreenHeader';
@@ -65,16 +66,27 @@ const GAMES: readonly GameInfo[] = [
 export interface GamePickerProps {
   playerName: string;
   onPick: (game: GameId) => void;
+  onOpenShop: () => void;
 }
 
-export function GamePicker({ playerName, onPick }: GamePickerProps) {
+export function GamePicker({ playerName, onPick, onOpenShop }: GamePickerProps) {
   return (
     <div className={styles.screen}>
-      <ScreenHeader title="Flash Poker" />
+      <ScreenHeader title="Flash Poker" onOpenShop={onOpenShop} />
       <main className={styles.main}>
-        <p className={styles.greeting}>
-          {playerName ? `Halo, ${playerName}! ` : ''}Mau main apa hari ini?
-        </p>
+        <div className={styles.topRow}>
+          <p className={styles.greeting}>
+            {playerName ? `Halo, ${playerName}! ` : ''}Mau main apa hari ini?
+          </p>
+          <div className={styles.shopEntry}>
+            <span className={styles.phoneOnly}>
+              <DiamondPill onClick={onOpenShop} />
+            </span>
+            <Button3D variant="primary" size="md" onClick={onOpenShop} sub="skin J-Q-K">
+              Toko
+            </Button3D>
+          </div>
+        </div>
 
         <ul className={styles.grid}>
           {GAMES.map((game) => {

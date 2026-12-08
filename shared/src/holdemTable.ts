@@ -9,6 +9,7 @@ import {
   type HoldemStreet,
 } from './holdem';
 import { chooseHoldemBotAction } from './holdemBot';
+import type { FaceSetId } from './cosmetics';
 import type { Card } from './types';
 
 /**
@@ -44,6 +45,8 @@ export interface HoldemSeatView {
   handLabel: string | null;
   /** Chips won in the last finished hand. */
   won: number;
+  /** J-Q-K artwork the player at this seat has equipped (absent = plain). */
+  faceSet?: FaceSetId;
 }
 
 export interface HoldemTableState {
@@ -83,6 +86,7 @@ interface TableSeat {
   rebuys: number;
   leaving: boolean;
   won: number;
+  faceSet: FaceSetId | undefined;
 }
 
 export interface HoldemTableOptions {
@@ -102,7 +106,7 @@ export interface HoldemTableOptions {
 const BOT_NAMES = ['Bot Ani', 'Bot Bima', 'Bot Citra', 'Bot Dewa', 'Bot Eka', 'Bot Fajar'];
 
 function emptySeat(seatIndex: number): TableSeat {
-  return { seatIndex, occupied: false, name: '', isBot: false, connected: false, stack: 0, rebuys: 0, leaving: false, won: 0 };
+  return { seatIndex, occupied: false, name: '', isBot: false, connected: false, stack: 0, rebuys: 0, leaving: false, won: 0, faceSet: undefined };
 }
 
 export class HoldemTableRunner {
@@ -159,7 +163,10 @@ export class HoldemTableRunner {
     return this.seats.filter((s) => s.occupied && !s.isBot && !s.leaving).length;
   }
 
-  seatPlayer(seatIndex: number, player: { name: string; isBot: boolean; stack?: number }): boolean {
+  seatPlayer(
+    seatIndex: number,
+    player: { name: string; isBot: boolean; stack?: number; faceSet?: FaceSetId | undefined },
+  ): boolean {
     const seat = this.seats[seatIndex];
     if (!seat || seat.occupied) return false;
     Object.assign(seat, emptySeat(seatIndex), {
@@ -168,6 +175,7 @@ export class HoldemTableRunner {
       isBot: player.isBot,
       connected: true,
       stack: player.stack ?? this.startingStack,
+      faceSet: player.isBot ? undefined : player.faceSet,
     });
     this.maybeStartHand();
     this.onChange();
@@ -198,6 +206,14 @@ export class HoldemTableRunner {
     Object.assign(seat, emptySeat(seatIndex));
     this.onChange();
     return stack;
+  }
+
+  /** Update the J-Q-K skin shown for a seated human (e.g. after they reconnect with a new one). */
+  setFaceSet(seatIndex: number, faceSet: FaceSetId | undefined): void {
+    const seat = this.seats[seatIndex];
+    if (!seat || !seat.occupied || seat.isBot || seat.faceSet === faceSet) return;
+    seat.faceSet = faceSet;
+    this.onChange();
   }
 
   setConnected(seatIndex: number, connected: boolean): void {
@@ -448,6 +464,7 @@ export class HoldemTableRunner {
           hole,
           handLabel: showCards && result?.hand ? result.hand.label : null,
           won: seat.won,
+          ...(seat.occupied && seat.faceSet ? { faceSet: seat.faceSet } : {}),
         };
       }),
       community: hand ? [...hand.community] : [],
@@ -468,9 +485,9 @@ export class HoldemTableRunner {
 }
 
 export type HoldemClientMessage =
-  | { type: 'he_create'; playerName: string }
-  | { type: 'he_join'; roomCode: string; playerName: string }
-  | { type: 'he_reconnect'; roomCode: string; playerToken: string }
+  | { type: 'he_create'; playerName: string; faceSet?: FaceSetId }
+  | { type: 'he_join'; roomCode: string; playerName: string; faceSet?: FaceSetId }
+  | { type: 'he_reconnect'; roomCode: string; playerToken: string; faceSet?: FaceSetId }
   | { type: 'he_add_bot'; seatIndex?: number }
   | { type: 'he_remove_bot'; seatIndex: number }
   | { type: 'he_start' }

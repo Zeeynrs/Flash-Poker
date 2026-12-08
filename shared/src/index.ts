@@ -11,3 +11,4 @@ export * from './holdemEval';
 export * from './holdem';
 export * from './holdemBot';
 export * from './holdemTable';
+export * from './cosmetics';

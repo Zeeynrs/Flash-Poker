@@ -7,6 +7,7 @@ import { GamePicker, type GameId } from './components/GamePicker';
 import { GameTable } from './components/GameTable';
 import { LobbyScreen } from './components/LobbyScreen';
 import { RoundSummaryModal } from './components/RoundSummaryModal';
+import { ShopScreen } from './components/ShopScreen';
 import { VideoPokerScreen } from './components/VideoPokerScreen';
 import { WaitingRoom } from './components/WaitingRoom';
 import { readBlackjackSession } from './transport/bjTransport';
@@ -17,7 +18,7 @@ import { WsTransport } from './transport/wsTransport';
 import styles from './App.module.css';
 
 type TransportKind = 'ws' | 'local';
-type Screen = 'picker' | GameId;
+type Screen = 'picker' | 'shop' | GameId;
 
 const NICKNAME_STORAGE_KEY = 'capsa_banting_nickname';
 
@@ -142,7 +143,10 @@ export function App() {
   const goToPicker = () => setScreen('picker');
 
   if (!inCapsaSession && screen === 'picker') {
-    return <GamePicker playerName={readNickname()} onPick={setScreen} />;
+    return <GamePicker playerName={readNickname()} onPick={setScreen} onOpenShop={() => setScreen('shop')} />;
+  }
+  if (!inCapsaSession && screen === 'shop') {
+    return <ShopScreen onBack={goToPicker} />;
   }
   if (!inCapsaSession && screen === 'blackjack') {
     return <BlackjackScreen playerName={readNickname()} onBack={goToPicker} />;

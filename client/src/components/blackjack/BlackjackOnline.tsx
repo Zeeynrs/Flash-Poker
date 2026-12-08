@@ -9,6 +9,7 @@ import {
 } from '@capsa/shared';
 import { playSound } from '../../audio/sound';
 import type { BjTransport, BlackjackSnapshot } from '../../transport/bjTransport';
+import { DIAMONDS_PER_WIN, awardDiamonds, seatFaceSet } from '../../cosmetics/store';
 import { formatChips } from '../../wallet/wallet';
 import { Button3D } from '../Button3D';
 import { CloseIcon } from '../Icons';
@@ -80,6 +81,14 @@ function useTableSounds(state: BlackjackTableState): void {
       if (me?.inRound) {
         const net = seatNet(me);
         window.setTimeout(() => playSound(net > 0 ? 'finish' : net === 0 ? 'select' : 'pass'), 250);
+        const wins = me.hands.filter((h) => h.outcome === 'win' || h.outcome === 'blackjack').length;
+        if (wins > 0) {
+          awardDiamonds(
+            `bj:${state.roomCode}:${state.roundNumber}:${state.viewerSeatIndex}`,
+            wins * DIAMONDS_PER_WIN,
+            'Menang Blackjack',
+          );
+        }
       }
     }
   }, [state]);
@@ -183,6 +192,7 @@ function SeatSpot({
               hand={hand}
               active={isTurn && i === seat.activeHand}
               showBet={seat.hands.length > 1}
+              faceSet={seatFaceSet(seat, state.viewerSeatIndex)}
             />
           ))
         ) : (

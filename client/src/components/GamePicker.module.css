@@ -19,8 +19,34 @@
   padding: 28px 20px 32px;
 }
 
+.topRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.shopEntry {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.phoneOnly {
+  display: none;
+}
+
+/* The header hides its diamond pill at this width, so show it beside the shop button instead. */
+@media (max-width: 720px) {
+  .phoneOnly {
+    display: inline-flex;
+  }
+}
+
 .greeting {
-  margin: 0 0 20px;
+  margin: 0;
   font-family: var(--font-display);
   font-size: 1.7rem;
   font-weight: 800;
@@ -142,6 +168,8 @@
   }
   .greeting {
     font-size: 1.3rem;
+  }
+  .topRow {
     margin-bottom: 14px;
   }
   .grid {

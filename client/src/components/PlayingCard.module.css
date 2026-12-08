@@ -37,6 +37,26 @@
   pointer-events: none;
 }
 
+.faceArt {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.corner {
+  z-index: 1;
+}
+
+/* Keep the rank/suit readable where it overlaps the picture frame. */
+.cornerOnArt {
+  padding: 1px 1px 2px;
+  border-radius: 4px;
+  background: var(--card-face);
+}
+
 .red {
   color: var(--card-red);
 }

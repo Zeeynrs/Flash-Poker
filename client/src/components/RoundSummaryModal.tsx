@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { ClientGameState, RoundEndSummary } from '@capsa/shared';
 import { BOMB_BLAST_MS } from './BombBlast';
 import { Button3D } from './Button3D';
+import { seatFaceSet } from '../cosmetics/store';
 import { PlayingCard } from './PlayingCard';
 import styles from './RoundSummaryModal.module.css';
 
@@ -207,7 +208,12 @@ export function RoundSummaryModal({
                       <>
                         <span className={styles.remainingCountLabel}>Sisa {result.remainingCount}:</span>
                         {result.remainingCards.map((card) => (
-                          <PlayingCard key={card.id} card={card} size="mini" />
+                          <PlayingCard
+                            key={card.id}
+                            card={card}
+                            size="mini"
+                            faceSet={seatFaceSet(state.seats[result.seatIndex], state.viewerSeatIndex)}
+                          />
                         ))}
                       </>
                     )}

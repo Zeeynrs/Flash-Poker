@@ -9,6 +9,7 @@ import {
   type HoldemTableState,
 } from '@capsa/shared';
 import { playSound } from '../../audio/sound';
+import { DIAMONDS_PER_WIN, awardDiamonds, hashKey, seatFaceSet } from '../../cosmetics/store';
 import { formatChips } from '../../wallet/wallet';
 import { Button3D } from '../Button3D';
 import { CloseIcon } from '../Icons';
@@ -85,6 +86,14 @@ function useHoldemSounds(state: HoldemTableState): void {
     if (state.phase === 'between' && before.phase === 'playing') {
       const me = state.seats[state.viewerSeatIndex];
       if (me?.inHand) window.setTimeout(() => playSound(me.won > 0 ? 'finish' : 'pass'), 200);
+      if (me?.inHand && me.won > 0) {
+        const board = state.community.map((c) => c.id).join(',');
+        awardDiamonds(
+          `he:${state.roomCode ?? 'solo'}:${state.handNumber}:${hashKey(board)}`,
+          DIAMONDS_PER_WIN,
+          "Menang pot Hold'em",
+        );
+      }
     }
   }, [state]);
 }
@@ -138,7 +147,13 @@ function Seat({
         >
           {seat.hole.map((card, i) =>
             card ? (
-              <PlayingCard key={card.id} card={card} size="table" className={styles.reveal} />
+              <PlayingCard
+                key={card.id}
+                card={card}
+                size="table"
+                faceSet={seatFaceSet(seat, state.viewerSeatIndex)}
+                className={styles.reveal}
+              />
             ) : (
               <PlayingCard key={`b${i}`} faceDown size="table" />
             ),

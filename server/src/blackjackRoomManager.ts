@@ -18,6 +18,7 @@ import {
   type BlackjackTableState,
   type BlackjackTimerKind,
   type Card,
+  type FaceSetId,
 } from '@capsa/shared';
 import { generatePlayerToken, generateRoomCode, normalizePlayerName } from './protocol';
 
@@ -60,6 +61,8 @@ interface BjSeat {
   /** Leaves (or disconnected past grace) while in a round: vacate once the round settles. */
   leaving: boolean;
   graceTimer: ReturnType<typeof setTimeout> | null;
+  /** J-Q-K skin this player shows to the table. */
+  faceSet: FaceSetId | undefined;
 }
 
 interface BjRoom {
@@ -96,6 +99,7 @@ function emptySeat(seatIndex: number): BjSeat {
     rebuys: 0,
     leaving: false,
     graceTimer: null,
+    faceSet: undefined,
   };
 }
 
@@ -149,11 +153,11 @@ export class BlackjackRoomManager {
   handleMessage(clientId: string, msg: BlackjackClientMessage): void {
     switch (msg.type) {
       case 'bj_create':
-        return this.handleCreate(clientId, msg.playerName);
+        return this.handleCreate(clientId, msg.playerName, msg.faceSet);
       case 'bj_join':
-        return this.handleJoin(clientId, msg.roomCode, msg.playerName);
+        return this.handleJoin(clientId, msg.roomCode, msg.playerName, msg.faceSet);
       case 'bj_reconnect':
-        return this.handleReconnect(clientId, msg.roomCode, msg.playerToken);
+        return this.handleReconnect(clientId, msg.roomCode, msg.playerToken, msg.faceSet);
       case 'bj_add_bot':
         return this.handleAddBot(clientId, msg.seatIndex);
       case 'bj_remove_bot':
@@ -193,7 +197,7 @@ export class BlackjackRoomManager {
 
   // ---------------------------------------------------------------- handlers
 
-  private handleCreate(clientId: string, rawName: string): void {
+  private handleCreate(clientId: string, rawName: string, faceSet?: FaceSetId): void {
     if (this.clientToRoom.has(clientId)) return this.error(clientId, 'Anda sudah berada di sebuah meja.');
     const name = normalizePlayerName(rawName);
     if (!name) return this.error(clientId, 'Nama pemain tidak boleh kosong.');
@@ -219,13 +223,13 @@ export class BlackjackRoomManager {
       turnKey: null,
     };
     this.rooms.set(code, room);
-    const token = this.seatHuman(room, seats[0]!, clientId, name);
+    const token = this.seatHuman(room, seats[0]!, clientId, name, faceSet);
     this.send(clientId, { type: 'bj_joined', roomCode: code, seatIndex: 0, playerToken: token, isHost: true });
     this.touch(room);
     this.broadcast(room);
   }
 
-  private handleJoin(clientId: string, rawCode: string, rawName: string): void {
+  private handleJoin(clientId: string, rawCode: string, rawName: string, faceSet?: FaceSetId): void {
     if (this.clientToRoom.has(clientId)) return this.error(clientId, 'Anda sudah berada di sebuah meja.');
     const name = normalizePlayerName(rawName);
     if (!name) return this.error(clientId, 'Nama pemain tidak boleh kosong.');
@@ -234,7 +238,7 @@ export class BlackjackRoomManager {
     const seat = room.seats.find((s) => !s.occupied);
     if (!seat) return this.error(clientId, 'Meja sudah penuh.');
 
-    const token = this.seatHuman(room, seat, clientId, name);
+    const token = this.seatHuman(room, seat, clientId, name, faceSet);
     this.send(clientId, {
       type: 'bj_joined',
       roomCode: room.code,
@@ -246,7 +250,7 @@ export class BlackjackRoomManager {
     this.broadcast(room);
   }
 
-  private handleReconnect(clientId: string, rawCode: string, token: string): void {
+  private handleReconnect(clientId: string, rawCode: string, token: string, faceSet?: FaceSetId): void {
     const room = this.rooms.get(rawCode.trim().toUpperCase());
     const seat = room?.seats.find((s) => s.occupied && !s.isBot && s.playerToken === token);
     if (!room || !seat) return this.error(clientId, 'Sesi meja sudah berakhir.');
@@ -255,6 +259,7 @@ export class BlackjackRoomManager {
     seat.clientId = clientId;
     seat.connected = true;
     seat.leaving = false;
+    seat.faceSet = faceSet;
     this.clientToRoom.set(clientId, { code: room.code, seatIndex: seat.seatIndex });
     this.send(clientId, {
       type: 'bj_joined',
@@ -282,6 +287,7 @@ export class BlackjackRoomManager {
     seat.isBot = true;
     seat.connected = true;
     seat.name = BOT_NAMES.find((n) => !used.has(n)) ?? `Bot ${seat.seatIndex + 1}`;
+    seat.faceSet = undefined;
     seat.stack = BJ_STARTING_STACK;
     seat.rebuys = 0;
     if (room.phase === 'betting') this.placeBotBet(room, seat);
@@ -565,7 +571,13 @@ export class BlackjackRoomManager {
 
   // ---------------------------------------------------------------- seats
 
-  private seatHuman(room: BjRoom, seat: BjSeat, clientId: string, name: string): string {
+  private seatHuman(
+    room: BjRoom,
+    seat: BjSeat,
+    clientId: string,
+    name: string,
+    faceSet: FaceSetId | undefined,
+  ): string {
     const token = generatePlayerToken();
     seat.occupied = true;
     seat.isBot = false;
@@ -576,6 +588,7 @@ export class BlackjackRoomManager {
     seat.stack = BJ_STARTING_STACK;
     seat.rebuys = 0;
     seat.leaving = false;
+    seat.faceSet = faceSet;
     this.clientToRoom.set(clientId, { code: room.code, seatIndex: seat.seatIndex });
     return token;
   }
@@ -714,6 +727,7 @@ export class BlackjackRoomManager {
           inRound: Boolean(roundSeat),
           hands: roundSeat ? roundSeat.hands.map((h) => ({ ...h, cards: [...h.cards] })) : [],
           activeHand: roundSeat?.activeHand ?? 0,
+          ...(seat.occupied && seat.faceSet ? { faceSet: seat.faceSet } : {}),
         };
       }),
       dealer,

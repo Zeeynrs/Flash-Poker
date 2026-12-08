@@ -14,6 +14,7 @@ import {
   type Card,
 } from '@capsa/shared';
 import { playSound } from '../../audio/sound';
+import { DIAMONDS_PER_WIN, awardDiamonds, hashKey } from '../../cosmetics/store';
 import { addChips, formatChips, spendChips, useChips } from '../../wallet/wallet';
 import { Button3D } from '../Button3D';
 import { ScreenHeader } from '../ScreenHeader';
@@ -59,6 +60,11 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
     const staked = seat.hands.reduce((sum, h) => sum + h.bet, 0);
     if (payout > 0) addChips(payout);
     window.setTimeout(() => playSound(payout > staked ? 'finish' : payout === staked ? 'select' : 'pass'), 200);
+    const wins = seat.hands.filter((h) => h.outcome === 'win' || h.outcome === 'blackjack').length;
+    if (wins > 0) {
+      const cards = [...settled.dealer, ...seat.hands.flatMap((h) => h.cards)].map((c) => c.id).join(',');
+      awardDiamonds(`bj-solo:${hashKey(cards)}:${Date.now()}`, wins * DIAMONDS_PER_WIN, 'Menang Blackjack');
+    }
   }, []);
 
   // Dealer plays step by step so the reveal and each draw are visible.

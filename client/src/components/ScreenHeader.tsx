@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useSoundEnabled } from '../audio/sound';
+import { DiamondPill } from '../cosmetics/Diamond';
 import { canRefill, formatChips, refillChips, useChips } from '../wallet/wallet';
 import { Button3D } from './Button3D';
 import { CloseIcon, SettingsIcon, SoundOffIcon, SoundOnIcon } from './Icons';
@@ -35,10 +36,19 @@ export interface ScreenHeaderProps {
   backLabel?: string;
   children?: ReactNode;
   showWallet?: boolean;
+  /** Makes the diamond balance a shortcut to the shop. */
+  onOpenShop?: () => void;
 }
 
 /** Top bar shared by the game picker and the new game screens. */
-export function ScreenHeader({ title, onBack, backLabel = 'Pilih game', children, showWallet = true }: ScreenHeaderProps) {
+export function ScreenHeader({
+  title,
+  onBack,
+  backLabel = 'Pilih game',
+  children,
+  showWallet = true,
+  onOpenShop,
+}: ScreenHeaderProps) {
   const [soundOn, setSoundOn] = useSoundEnabled();
   const [settingsOpen, setSettingsOpen] = useState(false);
 
@@ -63,6 +73,9 @@ export function ScreenHeader({ title, onBack, backLabel = 'Pilih game', children
         <div className={styles.extras}>{children}</div>
       </div>
       <div className={styles.right}>
+        <span className={styles.hideOnPhone}>
+          <DiamondPill onClick={onOpenShop} />
+        </span>
         {showWallet && <WalletPill />}
         <Button3D
           size="sm"

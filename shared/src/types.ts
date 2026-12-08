@@ -1,3 +1,5 @@
+import type { FaceSetId } from './cosmetics';
+
 export type Suit = 'D' | 'C' | 'H' | 'S';
 
 /**
@@ -54,6 +56,8 @@ export interface SeatSnapshot {
   finishRank?: 1 | 2 | 3 | 4 | null;
   /** Set when the round ended because a single 2 was bombed. */
   bombRole?: BombRole | null;
+  /** J-Q-K artwork the player at this seat has equipped (absent = plain). */
+  faceSet?: FaceSetId;
 }
 
 export type BombRole = 'bomber' | 'bombed';

@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { blackjackTotal, type BlackjackAction, type BlackjackHand, type Card } from '@capsa/shared';
 import { formatChips } from '../../wallet/wallet';
+import type { FaceSetId } from '../../cosmetics/FaceArt';
 import { PlayingCard } from '../PlayingCard';
 import styles from '../BlackjackScreen.module.css';
 
@@ -110,9 +111,11 @@ export interface HandViewProps {
   hand: BlackjackHand;
   active: boolean;
   showBet: boolean;
+  /** J-Q-K skin of the hand's owner; the viewer's own when omitted. */
+  faceSet?: FaceSetId | undefined;
 }
 
-export function HandView({ hand, active, showBet }: HandViewProps) {
+export function HandView({ hand, active, showBet, faceSet }: HandViewProps) {
   const outcome = outcomeLabel(hand);
   return (
     <div
@@ -127,6 +130,7 @@ export function HandView({ hand, active, showBet }: HandViewProps) {
               key={card.id}
               card={card}
               size="table"
+              faceSet={faceSet}
               className={styles.dealIn}
               style={{ '--deal-delay': dealDelay(index, false) } as CSSProperties}
             />

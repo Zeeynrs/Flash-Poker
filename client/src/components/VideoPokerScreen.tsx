@@ -12,6 +12,7 @@ import {
   type VideoPokerState,
 } from '@capsa/shared';
 import { playSound } from '../audio/sound';
+import { DIAMONDS_PER_WIN, awardDiamonds, hashKey } from '../cosmetics/store';
 import { addChips, formatChips, spendChips, useChips } from '../wallet/wallet';
 import { Button3D } from './Button3D';
 import { PlayingCard } from './PlayingCard';
@@ -63,6 +64,11 @@ export function VideoPokerScreen({ onBack }: VideoPokerScreenProps) {
     setGame(done);
     if (done.payout > 0) {
       addChips(done.payout);
+      awardDiamonds(
+        `vp:${hashKey(done.hand.map((c) => c.id).join(','))}:${Date.now()}`,
+        DIAMONDS_PER_WIN,
+        `${done.result ? VIDEO_POKER_HAND_LABELS[done.result] : 'Menang'} di Video Poker`,
+      );
       window.setTimeout(() => playSound('finish'), 420);
     } else {
       window.setTimeout(() => playSound('pass'), 420);
