@@ -195,10 +195,28 @@ export function HoldemTable({
 
   const turnKey = `${state.handNumber}:${state.street}:${state.currentBet}:${state.turnSeat}`;
   const [raiseTo, setRaiseTo] = useState(0);
+  const [confirmFold, setConfirmFold] = useState(false);
   useEffect(() => {
-    // Reset the raise size whenever a new decision starts.
+    // Reset the raise size and any pending fold confirmation whenever a new decision starts.
     if (legal) setRaiseTo(legal.minRaiseTo);
+    setConfirmFold(false);
   }, [turnKey]);
+
+  useEffect(() => {
+    if (!confirmFold) return;
+    const t = window.setTimeout(() => setConfirmFold(false), 3000);
+    return () => window.clearTimeout(t);
+  }, [confirmFold]);
+
+  /** Folding when checking is free is almost always a misclick: ask once before doing it. */
+  const fold = () => {
+    if (legal?.check && !confirmFold) {
+      setConfirmFold(true);
+      return;
+    }
+    setConfirmFold(false);
+    onAction({ type: 'fold' });
+  };
 
   useEffect(() => {
     if (!confirmLeave) return;
@@ -397,23 +415,42 @@ export function HoldemTable({
                     </div>
                   )}
                   <div className={styles.buttons}>
-                    <Button3D variant="danger" size="lg" onClick={() => onAction({ type: 'fold' })}>
-                      Fold
+                    <Button3D
+                      variant="danger"
+                      size="lg"
+                      onClick={fold}
+                      sub={confirmFold ? 'check gratis!' : undefined}
+                      aria-label={confirmFold ? 'Yakin fold? Anda bisa check gratis' : 'Fold'}
+                    >
+                      {confirmFold ? 'Yakin?' : 'Fold'}
                     </Button3D>
-                    <Button3D size="lg" onClick={() => onAction(legal.check ? { type: 'check' } : { type: 'call' })} sub={legal.check ? undefined : formatChips(legal.callAmount)}>
-                      {legal.check ? 'Check' : 'Call'}
+                    <Button3D
+                      size="lg"
+                      variant={legal.check ? 'primary' : 'secondary'}
+                      disabled={!legal.check}
+                      onClick={() => onAction({ type: 'check' })}
+                      sub="gratis"
+                    >
+                      Check
                     </Button3D>
-                    {legal.canRaise && (
-                      <Button3D
-                        variant="primary"
-                        size="lg"
-                        className={styles.raiseBtn}
-                        onClick={() => onAction({ type: 'raise', to: raiseTo })}
-                        sub={`ke ${formatChips(raiseTo)}`}
-                      >
-                        {raiseLabel}
-                      </Button3D>
-                    )}
+                    <Button3D
+                      size="lg"
+                      disabled={legal.check}
+                      onClick={() => onAction({ type: 'call' })}
+                      sub={legal.check ? '—' : formatChips(legal.callAmount)}
+                    >
+                      Call
+                    </Button3D>
+                    <Button3D
+                      variant={legal.check ? 'secondary' : 'primary'}
+                      size="lg"
+                      className={styles.raiseBtn}
+                      disabled={!legal.canRaise}
+                      onClick={() => onAction({ type: 'raise', to: raiseTo })}
+                      sub={legal.canRaise ? `ke ${formatChips(raiseTo)}` : '—'}
+                    >
+                      {raiseLabel}
+                    </Button3D>
                   </div>
                 </>
               ) : (

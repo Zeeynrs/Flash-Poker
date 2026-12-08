@@ -68,11 +68,13 @@ export function chooseHoldemBotAction(hand: HoldemHand, pos: number, rng: () => 
   const clamp = (to: number) => Math.max(legal.minRaiseTo, Math.min(legal.maxRaiseTo, Math.round(to / 5) * 5));
 
   if (toCall === 0) {
-    if (legal.canRaise && strength > 0.68) {
-      return { type: 'raise', to: clamp(hand.currentBet + Math.max(hand.bigBlind * 2, pot * (0.5 + rng() * 0.3))) };
+    // Nobody has bet yet: bots mostly check and only lead with strong hands (sometimes slow-playing),
+    // so human players get plenty of chances to check too.
+    if (legal.canRaise && strength > 0.78 && rng() < 0.8) {
+      return { type: 'raise', to: clamp(hand.currentBet + Math.max(hand.bigBlind * 2, pot * (0.5 + rng() * 0.25))) };
     }
-    if (legal.canRaise && strength > 0.45 && rng() < 0.22) {
-      return { type: 'raise', to: clamp(hand.currentBet + Math.max(hand.bigBlind, pot * 0.4)) };
+    if (legal.canRaise && strength > 0.55 && rng() < 0.1) {
+      return { type: 'raise', to: clamp(hand.currentBet + Math.max(hand.bigBlind, pot * 0.35)) };
     }
     return { type: 'check' };
   }

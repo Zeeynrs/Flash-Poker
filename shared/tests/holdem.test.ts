@@ -180,6 +180,29 @@ describe('hand flow', () => {
   });
 });
 
+describe('bot betting frequency', () => {
+  it('mostly checks when nobody has bet on the flop', () => {
+    let checks = 0;
+    let spots = 0;
+    for (let seed = 1; seed <= 300; seed++) {
+      const rng = seeded(seed);
+      let h = startHoldemHand({
+        seats: [0, 1, 2].map((i) => ({ seatIndex: i, name: `B${i}`, stack: 1000 })),
+        button: 0,
+        smallBlind: 10,
+        bigBlind: 20,
+        rng,
+      });
+      h = act(h, { type: 'call' }, { type: 'call' }, { type: 'check' });
+      expect(h.street).toBe('flop');
+      const action = chooseHoldemBotAction(h, h.toAct!, rng);
+      spots++;
+      if (action.type === 'check') checks++;
+    }
+    expect(checks / spots).toBeGreaterThan(0.75);
+  });
+});
+
 describe('HoldemTableRunner', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => vi.useRealTimers());
