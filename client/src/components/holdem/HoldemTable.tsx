@@ -34,11 +34,11 @@ export interface HoldemTableProps {
 
 const SEAT_COLORS = ['#d08a2e', '#3b6fb6', '#c2416a', '#7a5bc0', '#2f9e8f', '#b8742a'];
 const STREET_LABELS: Record<string, string> = {
-  preflop: 'PRE-FLOP',
-  flop: 'FLOP',
-  turn: 'TURN',
-  river: 'RIVER',
-  showdown: 'SHOWDOWN',
+  preflop: 'Sebelum flop',
+  flop: 'Flop',
+  turn: 'Turn',
+  river: 'River',
+  showdown: 'Buka kartu',
 };
 
 function initials(name: string): string {
@@ -51,25 +51,28 @@ function holeLabel(hole: readonly Card[], community: readonly Card[]): string | 
   if (hole.length !== 2) return null;
   if (community.length >= 3) return evaluateBestHand([...hole, ...community]).label;
   const [a, b] = [...hole].sort((x, y) => pokerValue(y) - pokerValue(x)) as [Card, Card];
-  if (pokerValue(a) === pokerValue(b)) return `Pair ${formatRankLabel(a.rank)}`;
+  if (pokerValue(a) === pokerValue(b)) return `Sepasang ${formatRankLabel(a.rank)}`;
   return `${formatRankLabel(a.rank)}-${formatRankLabel(b.rank)} ${a.suit === b.suit ? 'satu kembang' : 'beda kembang'}`;
 }
 
-function useCountdown(state: HoldemTableState): number | null {
-  const [fraction, setFraction] = useState<number | null>(null);
+function useCountdown(state: HoldemTableState) {
+  const [countdown, setCountdown] = useState<{ fraction: number; seconds: number } | null>(null);
   useEffect(() => {
     if (state.timerRemainingMs === null || !state.timerLimitMs) {
-      setFraction(null);
+      setCountdown(null);
       return;
     }
     const deadline = Date.now() + state.timerRemainingMs;
     const limit = state.timerLimitMs;
-    const tick = () => setFraction(Math.max(0, deadline - Date.now()) / limit);
+    const tick = () => {
+      const remaining = Math.max(0, deadline - Date.now());
+      setCountdown({ fraction: Math.min(1, remaining / limit), seconds: Math.ceil(remaining / 1000) });
+    };
     tick();
     const id = window.setInterval(tick, 200);
     return () => window.clearInterval(id);
   }, [state]);
-  return fraction;
+  return countdown;
 }
 
 function useHoldemSounds(state: HoldemTableState): void {
@@ -172,7 +175,7 @@ function Seat({
       </span>
       <span className={styles.plate}>
         <span className={styles.plateName}>
-          {isSelf ? 'Anda' : seat.name}
+          <span className={styles.playerName}>{isSelf ? 'Anda' : seat.name}</span>
           {seat.isBot && <span className={styles.botTag}>BOT</span>}
         </span>
         <span className={styles.plateStack}>{formatChips(seat.stack)}</span>
@@ -281,7 +284,7 @@ export function HoldemTable({
   } else if (legal) {
     message = {
       tone: 'info',
-      text: legal.check ? 'Giliran Anda — check atau bet' : `Giliran Anda — perlu ${formatChips(legal.callAmount)} untuk call`,
+      text: legal.check ? 'Giliran Anda · lewat atau pasang' : `Giliran Anda — perlu ${formatChips(legal.callAmount)} untuk ikut`,
     };
   } else if (state.turnSeat !== null) {
     const who = state.seats[state.turnSeat];
@@ -289,7 +292,7 @@ export function HoldemTable({
   }
 
   const broke = !me.inHand && me.stack < state.bigBlind;
-  const raiseLabel = legal && raiseTo >= legal.maxRaiseTo ? 'All-in' : state.currentBet === 0 ? 'Bet' : 'Raise';
+  const raiseLabel = legal && raiseTo >= legal.maxRaiseTo ? 'Semua chip' : state.currentBet === 0 ? 'Pasang' : 'Naikkan';
 
   return (
     <div className={styles.screen}>
@@ -297,6 +300,7 @@ export function HoldemTable({
         title={title}
         onBack={leave}
         backLabel={confirmLeave ? 'Yakin keluar? (tangan ini hangus)' : 'Keluar meja'}
+        confirmingBack={confirmLeave}
         showWallet={showWallet}
       >
         {headerExtras}
@@ -312,11 +316,11 @@ export function HoldemTable({
         </div>
       )}
 
-      <main className={styles.main}>
+      <main className={`${styles.main} ${styles.tableMain}`}>
         <section className={styles.table} aria-label="Meja Texas Hold'em">
-          <div className={styles.felt} aria-hidden="true" />
+          <div className={`${styles.felt} casino-felt`} aria-hidden="true" />
           {ordered.map((seat, pos) =>
-            pos === 0 ? null : <Seat key={seat.seatIndex} seat={seat} pos={pos} state={state} countdown={countdown} />,
+            pos === 0 ? null : <Seat key={seat.seatIndex} seat={seat} pos={pos} state={state} countdown={countdown?.fraction ?? null} />,
           )}
 
           <div className={styles.center}>
@@ -354,6 +358,11 @@ export function HoldemTable({
                 {message.text}
               </span>
             )}
+            {countdown && state.turnSeat !== null && (
+              <span className={styles.timer} role="timer" aria-label="Sisa waktu giliran">
+                {countdown.seconds} dtk
+              </span>
+            )}
             {error && (
               <button type="button" className={styles.dismiss} onClick={onClearError} aria-label="Tutup pesan">
                 <CloseIcon size={16} />
@@ -368,7 +377,7 @@ export function HoldemTable({
                 style={
                   {
                     '--avatar-bg': SEAT_COLORS[me.seatIndex % SEAT_COLORS.length],
-                    '--pct': state.turnSeat === me.seatIndex ? (countdown ?? 1) : 0,
+                    '--pct': state.turnSeat === me.seatIndex ? (countdown?.fraction ?? 1) : 0,
                   } as CSSProperties
                 }
                 aria-hidden="true"
@@ -429,7 +438,7 @@ export function HoldemTable({
                         step={state.smallBlind}
                         value={raiseTo}
                         onChange={(e) => setRaiseTo(clampRaise(Number(e.target.value)))}
-                        aria-label="Jumlah raise"
+                        aria-label="Jumlah kenaikan taruhan"
                       />
                     </div>
                   )}
@@ -438,10 +447,10 @@ export function HoldemTable({
                       variant="danger"
                       size="lg"
                       onClick={fold}
-                      sub={confirmFold ? 'check gratis!' : undefined}
-                      aria-label={confirmFold ? 'Yakin fold? Anda bisa check gratis' : 'Fold'}
+                      sub={confirmFold ? 'bisa lewat gratis' : undefined}
+                      aria-label={confirmFold ? 'Yakin menyerah? Anda bisa lewat gratis' : 'Menyerah'}
                     >
-                      {confirmFold ? 'Yakin?' : 'Fold'}
+                      {confirmFold ? 'Yakin?' : 'Menyerah'}
                     </Button3D>
                     <Button3D
                       size="lg"
@@ -450,18 +459,19 @@ export function HoldemTable({
                       onClick={() => onAction({ type: 'check' })}
                       sub="gratis"
                     >
-                      Check
+                      Lewat
                     </Button3D>
                     <Button3D
                       size="lg"
+                      variant={legal.check ? 'secondary' : 'primary'}
                       disabled={legal.check}
                       onClick={() => onAction({ type: 'call' })}
                       sub={legal.check ? '—' : formatChips(legal.callAmount)}
                     >
-                      Call
+                      Ikut
                     </Button3D>
                     <Button3D
-                      variant={legal.check ? 'secondary' : 'primary'}
+                      variant="secondary"
                       size="lg"
                       className={styles.raiseBtn}
                       disabled={!legal.canRaise}

@@ -1,9 +1,10 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 
 export type Button3DVariant = 'primary' | 'secondary' | 'danger';
 export type Button3DSize = 'sm' | 'md' | 'lg';
 
 export interface Button3DProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  ref?: Ref<HTMLButtonElement>;
   variant?: Button3DVariant;
   size?: Button3DSize;
   block?: boolean;

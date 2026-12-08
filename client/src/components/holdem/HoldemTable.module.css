@@ -2,7 +2,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
-  background: var(--bg);
+  background: var(--page-bg);
 }
 
 .reconnect {
@@ -20,8 +20,8 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
-  padding: 10px 16px 16px;
+  gap: 10px;
+  padding: 10px var(--gutter) 18px;
 }
 
 /* ---- Table ---- */
@@ -30,17 +30,16 @@
   --table-card-w: 60px;
   --table-card-h: 86px;
   position: relative;
+  display: grid;
+  justify-items: center;
   width: 100%;
   max-width: 1040px;
-  height: 480px;
 }
 
 .felt {
   position: absolute;
-  inset: 56px 90px 40px;
   border-radius: 50%;
   border: var(--felt-rim-w) solid var(--felt-rim);
-  background: var(--felt);
   box-shadow: var(--felt-shadow);
 }
 
@@ -53,36 +52,29 @@
 .seat {
   --table-card-w: 34px;
   --table-card-h: 48px;
-  position: absolute;
+  position: relative;
   z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 3px;
-  width: 132px;
-  transform: translate(-50%, -50%);
   transition: opacity 0.2s ease;
 }
 
 .pos1 {
-  left: 9%;
-  top: 68%;
+  grid-area: p1;
 }
 .pos2 {
-  left: 18%;
-  top: 18%;
+  grid-area: p2;
 }
 .pos3 {
-  left: 50%;
-  top: 9%;
+  grid-area: p3;
 }
 .pos4 {
-  left: 82%;
-  top: 18%;
+  grid-area: p4;
 }
 .pos5 {
-  left: 91%;
-  top: 68%;
+  grid-area: p5;
 }
 
 .seatOut {
@@ -103,11 +95,6 @@
 
 .seatCards {
   display: flex;
-  margin-bottom: -16px;
-}
-
-.seatCards > * + * {
-  margin-left: -10px;
 }
 
 .seatCardsShown {
@@ -213,6 +200,12 @@
   text-overflow: ellipsis;
 }
 
+.playerName {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
 .plateStack {
   font-family: var(--font-mono);
   font-size: 0.78rem;
@@ -225,6 +218,7 @@
 }
 
 .botTag {
+  flex: none;
   padding: 0 4px;
   border-radius: 4px;
   background: rgba(127, 160, 255, 0.18);
@@ -246,7 +240,9 @@
   color: var(--fg);
   font-size: 0.7rem;
   font-weight: 700;
-  white-space: nowrap;
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .statusWin {
@@ -261,13 +257,18 @@
   color: var(--info-fg);
   font-size: 0.68rem;
   font-weight: 700;
-  white-space: nowrap;
+  max-width: 100%;
+  text-align: center;
+  overflow-wrap: anywhere;
 }
 
 .offline {
   font-size: 0.68rem;
   font-weight: 700;
-  color: var(--warn);
+  padding-inline: 5px;
+  border-radius: var(--r-pill);
+  background: var(--bad-bg);
+  color: var(--bad-fg);
 }
 
 .bet {
@@ -304,15 +305,13 @@
 /* ---- Centre ---- */
 
 .center {
-  position: absolute;
   z-index: 2;
-  left: 50%;
-  top: 50%;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  transform: translate(-50%, -46%);
+  grid-area: board;
+  align-self: center;
 }
 
 .pot {
@@ -362,15 +361,16 @@
   font-size: 0.72rem;
   font-weight: 700;
   letter-spacing: 0.16em;
-  color: rgba(255, 255, 255, 0.7);
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--pill-on-felt);
+  color: var(--pill-on-felt-fg);
 }
 
 .selfBet {
-  position: absolute;
   z-index: 2;
-  left: 50%;
-  bottom: 52px;
-  transform: translateX(-50%);
+  grid-area: self;
+  align-self: center;
 }
 
 /* ---- Dock ---- */
@@ -382,13 +382,18 @@
   gap: 8px;
   width: 100%;
   max-width: 1040px;
+  padding: 10px 13px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-lg);
+  background: var(--panel-surface);
 }
 
 .messageRow {
   display: flex;
   align-items: center;
   justify-content: center;
-  min-height: 32px;
+  gap: 6px;
+  min-height: 30px;
 }
 
 .message {
@@ -434,7 +439,7 @@
 
 .selfRow {
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr) 380px;
+  grid-template-columns: minmax(120px, .7fr) minmax(0, 1fr) minmax(320px, 1.38fr);
   align-items: center;
   gap: 16px;
   width: 100%;
@@ -467,8 +472,8 @@
 }
 
 .myCards {
-  --hand-card-w: 84px;
-  --hand-card-h: 120px;
+  --hand-card-w: 72px;
+  --hand-card-h: 102px;
   position: relative;
   display: flex;
   flex-direction: column;
@@ -533,7 +538,8 @@
 
 .slider {
   width: 100%;
-  accent-color: var(--accent);
+  min-height: 24px;
+  accent-color: var(--accent-text);
 }
 
 .buttons {
@@ -548,6 +554,64 @@
 
 .idle {
   min-height: 70px;
+}
+
+@media (min-width: 721px) {
+  .tableMain {
+    justify-content: center;
+  }
+
+  .tableMain > .table,
+  .tableMain > .dock {
+    max-width: clamp(1040px, 70vw, var(--content-w));
+  }
+
+  .table {
+    flex: 1 1 auto;
+    grid-template-columns: 1fr repeat(3, minmax(0, 1fr)) 1fr;
+    /* Reserve the full height of the upper seats before expanding the board row. */
+    grid-template-rows: max-content minmax(max-content, 1fr) minmax(36px, max-content);
+    grid-template-areas:
+      '. p2 p3 p4 .'
+      'p1 board board board p5'
+      'p1 . self . p5';
+    gap: 8px;
+    max-height: 720px;
+    padding: 6px 0 10px;
+  }
+
+  .felt {
+    inset: 58px 8% 10px;
+  }
+
+  .seat {
+    align-self: start;
+    width: min(100%, 147px);
+    gap: 4px;
+  }
+
+  .pos1,
+  .pos5 {
+    align-self: center;
+  }
+
+  .pos2,
+  .pos4 {
+    align-self: end;
+  }
+
+  .seatCards {
+    gap: 3px;
+  }
+
+  .plateName {
+    white-space: normal;
+  }
+
+  .playerName {
+    text-align: center;
+    overflow-wrap: anywhere;
+  }
 }
 
 @media (max-width: 900px) {
@@ -570,42 +634,32 @@
 
 @media (max-width: 720px) {
   .main {
-    padding: 4px 6px 12px;
+    padding: 6px 8px 14px;
   }
   .table {
-    --table-card-w: 38px;
-    --table-card-h: 54px;
-    height: 400px;
+    --table-card-w: clamp(38px, 12vw, 49px);
+    --table-card-h: calc(var(--table-card-w) * 1.42);
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-rows: minmax(80px, auto) auto minmax(80px, auto);
+    grid-template-areas:
+      'p2 p2 p3 p3 p4 p4'
+      'board board board board board board'
+      'p1 p1 self self p5 p5';
+    gap: 6px 4px;
+    min-height: 306px;
+    padding: 0 6px 14px;
   }
   .felt {
-    inset: 92px 6px 20px;
-    border-radius: 46%;
+    inset: 45px 2px 3px;
+    border-width: calc(var(--felt-rim-w) * 0.65);
+    border-radius: var(--table-radius-mobile);
   }
   .seat {
     --table-card-w: 26px;
     --table-card-h: 37px;
-    width: 84px;
+    width: 100%;
+    max-width: 120px;
     gap: 2px;
-  }
-  .pos1 {
-    left: 12%;
-    top: 52%;
-  }
-  .pos2 {
-    left: 15%;
-    top: 19%;
-  }
-  .pos3 {
-    left: 50%;
-    top: 14%;
-  }
-  .pos4 {
-    left: 85%;
-    top: 19%;
-  }
-  .pos5 {
-    left: 88%;
-    top: 52%;
   }
   .avatar {
     --size: 40px;
@@ -626,22 +680,23 @@
   .seatCards {
     margin-bottom: -10px;
   }
+  .seatCards > * + * {
+    margin-left: -10px;
+  }
   /* On phones only show opponents' cards once they are revealed at showdown. */
   .seatCards:not(.seatCardsShown) {
     display: none;
   }
   .center {
     gap: 6px;
-    transform: translate(-50%, -30%);
+    margin: 6px 0 2px;
+    align-self: stretch;
   }
   .board {
     gap: 4px;
   }
   .pot {
     font-size: 0.85rem;
-  }
-  .selfBet {
-    bottom: 26px;
   }
   .selfRow {
     gap: 8px;
@@ -657,7 +712,8 @@
     gap: 6px;
   }
   .buttons > * {
-    font-size: 1rem;
+    min-height: 49px;
+    font-size: 0.86rem;
   }
 }
 
@@ -666,5 +722,41 @@
   .boardCard,
   .bet {
     animation: none;
+  }
+}
+
+.timer {
+  flex: none;
+  padding: 4px 8px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-pill);
+  background: var(--bg-bar);
+  color: var(--accent-text);
+  font: 700 0.78rem var(--font-mono);
+}
+
+.buttons > :global(.btn3d) {
+  min-height: 49px;
+}
+
+.buttons > :global(.btn3d) :global(.btn3d__front),
+.presets > :global(.btn3d) :global(.btn3d__front) {
+  padding-inline: 4px;
+}
+
+@media (max-width: 720px) {
+  .dock {
+    padding: 8px;
+  }
+
+  .slot {
+    border-color: var(--felt-line);
+  }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seat {
+    transition: none;
   }
 }

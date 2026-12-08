@@ -15,7 +15,7 @@ export const THEMES: readonly ThemeInfo[] = [
     id: 'klasik',
     name: 'Felt Klasik',
     description: 'Meja oval felt hijau berbingkai kayu, aksen emas.',
-    metaColor: '#0a1f15',
+    metaColor: '#0b1713',
   },
   {
     id: 'malam',

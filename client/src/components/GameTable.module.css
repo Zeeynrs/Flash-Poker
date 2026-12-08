@@ -5,15 +5,16 @@
   display: flex;
   flex-direction: column;
   min-height: 100dvh;
-  background: var(--bg);
-  overflow-x: hidden;
+  background: var(--page-bg);
 }
 
 .body {
   flex: 1;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  width: min(100%, 1500px);
   min-height: 0;
+  margin-inline: auto;
 }
 
 .arena {
@@ -32,7 +33,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 16px;
-  padding: 6px 20px 8px;
+  padding: 8px max(var(--gutter), calc((100% - 1500px) / 2 + 20px)) 10px;
   background: var(--bg-bar);
   border-bottom: max(1px, var(--outline-w)) solid var(--bar-border);
 }
@@ -54,10 +55,9 @@
 }
 
 .brand {
-  font-family: var(--font-display);
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: var(--accent);
+  margin: 0;
+  color: var(--fg);
+  font: 700 1.4rem/1.08 var(--font-heading);
   white-space: nowrap;
 }
 
@@ -180,7 +180,9 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 8px 16px 0;
+  width: min(100%, 1500px);
+  margin-inline: auto;
+  padding: 10px 16px 0;
 }
 
 .banner {
@@ -210,17 +212,17 @@
 /* ============ Table zone ============ */
 
 .tableZone {
-  --table-card-w: 78px;
-  --table-card-h: 110px;
+  --table-card-w: clamp(62px, 5.6vw, 78px);
+  --table-card-h: calc(var(--table-card-w) * 1.41);
   /* Felt width: up to 74% of the zone, but never wider than ~2.15x its height,
      so the table keeps its shape on very wide screens instead of stretching. */
   --felt-max-share: 74cqw;
-  --felt-w: min(var(--felt-max-share), calc((100cqh - 76px) * 2.15));
+  --felt-w: min(980px, var(--felt-max-share), calc((100cqh - 76px) * 2.15));
   container-type: size;
   position: relative;
   flex: 1;
-  min-height: 400px;
-  margin: 8px 16px 0;
+  min-height: 395px;
+  margin: 12px 16px 0;
 }
 
 .felt {
@@ -232,7 +234,6 @@
   transform: translateX(-50%);
   border-radius: var(--table-radius);
   border: var(--felt-rim-w) solid var(--felt-rim);
-  background: var(--felt);
   box-shadow: var(--felt-shadow);
 }
 
@@ -464,7 +465,7 @@
 .offlineTag {
   font-size: 0.72rem;
   font-weight: 700;
-  color: var(--warn);
+  color: var(--bad-fg);
 }
 
 .bubble {
@@ -620,7 +621,7 @@
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  width: min(460px, 56%);
+  width: min(480px, 61%);
   transform: translate(-50%, -50%);
   pointer-events: none;
 }
@@ -707,8 +708,9 @@
   margin: 0;
   padding: 10px 18px;
   border-radius: var(--r-md);
-  border: 2px dashed rgba(255, 255, 255, 0.35);
-  color: rgba(255, 255, 255, 0.85);
+  border: 1px dashed var(--felt-line);
+  background: var(--pill-on-felt);
+  color: var(--pill-on-felt-fg);
   font-weight: 600;
 }
 
@@ -725,7 +727,7 @@
 }
 
 .trickLabel strong {
-  color: var(--accent);
+  color: var(--accent-text);
   font-family: var(--font-display);
 }
 
@@ -782,8 +784,8 @@
 
 .turnBar {
   display: block;
-  width: 72px;
-  height: 6px;
+  width: 70px;
+  height: 5px;
   overflow: hidden;
   border-radius: 3px;
   background: rgba(127, 127, 127, 0.35);
@@ -805,12 +807,12 @@
 /* ============ Player dock ============ */
 
 .dock {
-  --hand-card-w: 84px;
-  --hand-card-h: 120px;
+  --hand-card-w: 76px;
+  --hand-card-h: 108px;
   position: relative;
   z-index: 10;
   display: grid;
-  grid-template-columns: 220px minmax(0, 1fr) 220px;
+  grid-template-columns: 136px minmax(0, 1fr) 148px;
   grid-template-areas:
     '. hint .'
     'self hand actions'
@@ -818,9 +820,11 @@
   align-items: center;
   gap: 4px 20px;
   width: 100%;
-  max-width: 1480px;
+  max-width: 1200px;
   margin-inline: auto;
-  padding: 4px 20px 14px;
+  padding: 8px 14px 12px;
+  border-top: 1px solid var(--panel-border);
+  background: linear-gradient(var(--panel), transparent);
 }
 
 .selfPanel {
@@ -928,7 +932,7 @@
 }
 
 .hand > * + * {
-  margin-left: calc(var(--hand-card-w) * -0.42);
+  margin-left: min(0px, calc((100% - var(--count) * var(--hand-card-w)) / max(1, var(--count) - 1)));
 }
 
 .handFan {
@@ -1166,22 +1170,33 @@
   color: var(--fg-muted);
 }
 
-@media (min-width: 1100px) {
-  :global([data-theme='malam']) .body {
-    grid-template-columns: minmax(0, 1fr) 300px;
+@media (min-width: 1220px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr) 248px;
+    gap: 12px;
+    padding: 0 16px 12px;
   }
-  :global([data-theme='malam']) .sidePanel {
-    position: sticky;
-    top: 0;
+
+  .sidePanel {
+    align-self: start;
     display: flex;
     flex-direction: column;
-    gap: 22px;
-    max-height: calc(100dvh - 60px);
-    padding: 18px;
-    background: var(--panel);
-    border-left: 1px solid var(--panel-border);
+    gap: 18px;
+    max-height: min(660px, calc(100dvh - 122px));
+    margin-top: 12px;
+    padding: 14px;
+    overflow: auto;
+    border: 1px solid var(--panel-border);
+    border-radius: var(--r-lg);
+    background: var(--panel-surface);
+    box-shadow: var(--shadow-panel);
   }
-  :global([data-theme='malam']) .historyToggle {
+
+  .sideSectionGrow {
+    min-height: 130px;
+  }
+
+  .historyToggle {
     display: none;
   }
 }
@@ -1316,7 +1331,7 @@
   .dock {
     --hand-card-w: 72px;
     --hand-card-h: 104px;
-    grid-template-columns: 180px minmax(0, 1fr) 180px;
+    grid-template-columns: 130px minmax(0, 1fr) 140px;
     gap: 4px 14px;
   }
   .seat {
@@ -1356,19 +1371,36 @@
 
 @media (max-width: 720px) {
   .hud {
-    padding: 4px 8px 6px;
-    gap: 6px;
+    flex-wrap: wrap;
+    gap: 5px 10px;
+    padding: 5px 8px 7px;
   }
   :global([data-theme='cerah']) .hud {
     margin: 6px 6px 0;
   }
-  .brand,
   .chipOptional,
   .hideOnPhone {
     display: none;
   }
+  .hudLeft {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+    overflow: visible;
+  }
   .hudRight {
-    gap: 4px;
+    gap: 5px;
+    margin-left: auto;
+  }
+  .brand {
+    font-size: 1.12rem;
+  }
+  .chips {
+    flex-wrap: wrap;
+    overflow: visible;
+  }
+  .chips > :global(.chip) {
+    padding: 2px 6px;
+    font-size: 0.67rem;
   }
   .popover,
   .popoverWide {
@@ -1382,14 +1414,14 @@
   }
 
   .tableZone {
-    --table-card-w: 54px;
-    --table-card-h: 76px;
-    min-height: 300px;
+    --table-card-w: 48px;
+    --table-card-h: 68px;
+    min-height: 275px;
     margin: 4px 6px 0;
   }
   .felt {
-    top: 70px;
-    bottom: 6px;
+    top: 57px;
+    bottom: 8px;
     left: 4px;
     right: 4px;
     width: auto;
@@ -1399,19 +1431,24 @@
   }
 
   .seat {
-    width: 86px;
+    width: 30%;
     gap: 3px;
   }
+  .seat_top,
+  .seat_left,
+  .seat_right {
+    top: 3px;
+  }
   .seat_left {
-    left: 4px;
-    top: 52%;
+    left: 1.5%;
+    transform: none;
   }
   .seat_right {
-    right: 4px;
-    top: 52%;
+    right: 1.5%;
+    transform: none;
   }
   .avatar {
-    --size: 46px;
+    --size: 38px;
     padding: 3px;
   }
   .avatarSm {
@@ -1438,14 +1475,18 @@
     padding: 1px 6px;
   }
   .bubble {
-    font-size: 0.72rem;
-    padding: 2px 8px;
+    font-size: 0.68rem;
+    padding: 2px 6px;
+    white-space: normal;
+    text-align: center;
   }
 
   .center {
-    width: 54%;
-    top: calc(50% + 34px);
-    gap: 6px;
+    top: auto;
+    bottom: 14px;
+    width: 90%;
+    gap: 5px;
+    transform: translateX(-50%);
   }
   .trickLabel {
     font-size: 0.8rem;
@@ -1471,7 +1512,7 @@
       'tools'
       'actions';
     gap: 4px 8px;
-    padding: 2px 8px max(10px, env(safe-area-inset-bottom));
+    padding: 5px 8px max(10px, env(safe-area-inset-bottom));
   }
   .selfName {
     font-size: 0.88rem;
@@ -1504,7 +1545,10 @@
     --fan-y: 0px !important;
   }
   .tools {
-    gap: 6px;
+    gap: 4px;
+  }
+  .tools :global(.btn3d__front) {
+    padding-inline: clamp(6px, 2.35vw, 10px);
   }
   .actions {
     gap: 8px;
@@ -1535,5 +1579,32 @@
   .popover,
   .hint {
     animation: none;
+  }
+  .turnBar > span,
+  .turnBanner,
+  .seat,
+  .seatPlate,
+  .center {
+    transition: none;
+  }
+  .autoPassBar > span {
+    animation: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .trickLabel,
+  .trickSub,
+  .turnBanner {
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  .trickLabel,
+  .trickSub {
+    display: -webkit-box;
+    overflow: hidden;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 }

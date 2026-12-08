@@ -87,7 +87,7 @@ export function BlackjackScreen({ playerName, onBack }: BlackjackScreenProps) {
 
   return (
     <div className={lobby.screenWrap}>
-      <ScreenHeader title="Blackjack" onBack={onBack} />
+      <ScreenHeader title="Flash Poker" brand onBack={onBack} />
       <main className={lobby.container}>
         <section className={lobby.panel} aria-label="Menu Blackjack">
           <header className={lobby.header}>
@@ -96,7 +96,7 @@ export function BlackjackScreen({ playerName, onBack }: BlackjackScreenProps) {
               <span className={lobby.suitRed}>K♥</span>
             </div>
             <h1 className={lobby.title}>Blackjack</h1>
-            <p className={lobby.subtitle}>Dekati 21 tanpa lewat — lawan bandar sendirian atau bareng teman</p>
+            <p className={lobby.subtitle}>Dekati 21 tanpa lewat. Lawan bandar sendiri atau bersama teman.</p>
           </header>
 
           {snapshot.connectionStatus === 'reconnecting' && (
@@ -125,65 +125,70 @@ export function BlackjackScreen({ playerName, onBack }: BlackjackScreenProps) {
             </div>
           )}
 
-          <div className={lobby.section}>
-            <label htmlFor="bj-nickname" className={lobby.label}>
-              Nama Pemain
-            </label>
-            <input
-              id="bj-nickname"
-              className={lobby.input}
-              value={name}
-              maxLength={20}
-              placeholder="Contoh: Budi"
-              autoComplete="nickname"
-              onChange={(e) => {
-                setName(e.target.value);
-                setLocalError(null);
-              }}
-              disabled={busy}
-            />
+          <div className={lobby.formGrid}>
+            <div className={lobby.setup}>
+              <div className={lobby.section}>
+                <label htmlFor="bj-nickname" className={lobby.label}>
+                  Nama Pemain
+                </label>
+                <input
+                  id="bj-nickname"
+                  className={lobby.input}
+                  value={name}
+                  maxLength={20}
+                  placeholder="Contoh: Budi"
+                  autoComplete="nickname"
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setLocalError(null);
+                  }}
+                  disabled={busy}
+                />
+              </div>
+            </div>
+            <div className={lobby.play}>
+              <div className={lobby.actions}>
+                <Button3D variant="primary" size="lg" block onClick={() => setMode('solo')}>
+                  Main Solo (chip pribadi)
+                </Button3D>
+                <Button3D
+                  size="md"
+                  block
+                  disabled={busy}
+                  onClick={() => {
+                    const player = requireName();
+                    if (player) transport?.createRoom(player);
+                  }}
+                >
+                  Buat meja daring
+                </Button3D>
+              </div>
+
+              <div className={lobby.divider}>atau gabung ke meja teman</div>
+
+              <form className={lobby.joinRow} onSubmit={handleJoin}>
+                <input
+                  className={lobby.codeInput}
+                  placeholder="KODE MEJA"
+                  aria-label="Kode meja Blackjack"
+                  maxLength={8}
+                  autoCapitalize="characters"
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value.toUpperCase());
+                    setLocalError(null);
+                  }}
+                  disabled={busy}
+                />
+                <Button3D type="submit" disabled={busy}>
+                  Gabung
+                </Button3D>
+              </form>
+            </div>
           </div>
-
-          <div className={lobby.actions}>
-            <Button3D variant="primary" size="lg" block onClick={() => setMode('solo')}>
-              Main Solo (chip pribadi)
-            </Button3D>
-            <Button3D
-              size="md"
-              block
-              disabled={busy}
-              onClick={() => {
-                const player = requireName();
-                if (player) transport?.createRoom(player);
-              }}
-            >
-              Buat Meja Online
-            </Button3D>
-          </div>
-
-          <div className={lobby.divider}>atau gabung ke meja teman</div>
-
-          <form className={lobby.joinRow} onSubmit={handleJoin}>
-            <input
-              className={lobby.codeInput}
-              placeholder="KODE MEJA"
-              aria-label="Kode meja Blackjack"
-              maxLength={8}
-              autoCapitalize="characters"
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value.toUpperCase());
-                setLocalError(null);
-              }}
-              disabled={busy}
-            />
-            <Button3D type="submit" disabled={busy}>
-              Gabung
-            </Button3D>
-          </form>
 
           <p className={lobby.statusNote}>
-            Di meja online semua pemain mulai dengan modal meja yang sama (1.000 chip), terpisah dari saldo pribadi.
+            Di meja daring semua pemain mulai dengan modal meja yang sama (1.000 chip), terpisah dari saldo pribadi.
           </p>
           {snapshot.connectionStatus === 'connecting' && (
             <p className={lobby.statusNote} role="status">

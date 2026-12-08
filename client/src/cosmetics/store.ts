@@ -277,6 +277,23 @@ export function withEquippedLook<T extends object>(msg: T): T & PlayerLook {
   };
 }
 
+// ------------------------------------------------------------------ testing (admin panel)
+
+/** Set the diamond balance directly. For testing only; diamonds live on this device anyway. */
+export function adminSetDiamonds(value: number): void {
+  const diamonds = Number.isFinite(value) ? Math.max(0, Math.floor(value)) : 0;
+  commit({ ...state, diamonds });
+}
+
+export function adminAddDiamonds(amount: number): void {
+  adminSetDiamonds(state.diamonds + amount);
+}
+
+/** Forget every bought item and go back to the free defaults (diamonds are kept). */
+export function adminResetItems(): void {
+  commit({ ...state, owned: [], equipped: DEFAULT_EQUIPPED });
+}
+
 export function formatDiamonds(value: number): string {
   return Math.floor(value).toLocaleString('id-ID');
 }

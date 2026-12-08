@@ -11,6 +11,7 @@
   align-items: stretch;
   gap: 8px;
   min-width: 0;
+  cursor: pointer;
   padding: 8px;
   border-radius: var(--r-md);
   border: max(1px, calc(var(--outline-w) - 1px)) solid var(--panel-border);
@@ -20,12 +21,26 @@
   transition: box-shadow 0.15s ease, transform 0.15s ease;
 }
 
-.option:hover {
-  transform: translateY(-2px);
+.option:has(:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 .optionOn {
-  box-shadow: 0 0 0 3px var(--accent);
+  border-color: var(--accent-edge);
+  box-shadow: inset 0 0 0 1px var(--accent-edge);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .option:hover {
+    transform: translateY(-2px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .option {
+    transition: none;
+  }
 }
 
 .swatch {

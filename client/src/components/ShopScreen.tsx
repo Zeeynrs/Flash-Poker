@@ -81,19 +81,19 @@ export function ShopScreen({ playerName, onBack }: ShopScreenProps) {
 
   return (
     <div className={styles.screen}>
-      <ScreenHeader title="Toko" onBack={onBack} />
+      <ScreenHeader title="Flash Poker" brand onBack={onBack} showDiamonds={false} />
       <main className={styles.main}>
         <section className={styles.hero}>
           <div>
-            <h1 className={styles.title}>Toko Skin</h1>
+            <h1 className={styles.title}>Toko kosmetik</h1>
             <p className={styles.subtitle}>
-              Dapatkan <DiamondIcon size={14} /> {DIAMONDS_PER_WIN} setiap menang: juara 1 Capsa, menang tangan Blackjack,
-              menang pot Hold'em, atau dapat kombinasi di Video Poker.
+              Dapatkan {DIAMONDS_PER_WIN} diamond saat menjuarai ronde Capsa, menang di Blackjack atau Hold'em,
+              atau mendapat kombinasi berhadiah di Video Poker.
             </p>
           </div>
-          <div className={styles.balance} aria-label={`Saldo diamond ${cosmetics.diamonds}`}>
+          <div className={styles.balance} role="group" aria-label={`Saldo diamond ${cosmetics.diamonds}`}>
             <DiamondIcon size={30} />
-            <span>{formatDiamonds(cosmetics.diamonds)}</span>
+            <span><small>Diamond</small><strong>{formatDiamonds(cosmetics.diamonds)}</strong></span>
           </div>
         </section>
 
@@ -129,7 +129,7 @@ export function ShopScreen({ playerName, onBack }: ShopScreenProps) {
             return (
               <li key={`${category}:${item.id}`} className={`${styles.item} ${equipped ? styles.itemEquipped : ''}`}>
                 <div
-                  className={`${styles.preview} ${category === 'frames' ? styles.previewCentered : ''}`}
+                  className={styles.preview}
                   data-felt={category === 'felts' ? item.id : undefined}
                   aria-hidden="true"
                 >
@@ -138,21 +138,19 @@ export function ShopScreen({ playerName, onBack }: ShopScreenProps) {
                 <div className={styles.info}>
                   <div className={styles.nameRow}>
                     <h2 className={styles.name}>{item.name}</h2>
-                    {equipped ? (
-                      <span className={styles.tagOn}>Dipakai</span>
-                    ) : owned ? (
+                    {!equipped && (owned ? (
                       <span className={styles.tagOwned}>Dimiliki</span>
                     ) : (
                       <span className={styles.price}>
                         <DiamondIcon size={14} />
                         {item.price === 0 ? 'Gratis' : formatDiamonds(item.price)}
                       </span>
-                    )}
+                    ))}
                   </div>
                   <p className={styles.desc}>{item.description}</p>
                   {equipped ? (
                     <Button3D size="md" block disabled>
-                      Sedang dipakai
+                      Dipakai
                     </Button3D>
                   ) : owned ? (
                     <Button3D size="md" block variant="primary" onClick={() => equipItem(item)}>

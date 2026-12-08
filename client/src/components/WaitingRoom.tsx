@@ -270,13 +270,25 @@ export function WaitingRoom({
       <section className={styles.panel} aria-label="Ruang Tunggu Meja">
         <header className={styles.topBar}>
           <div className={styles.titleGroup}>
-            <h1 className={styles.title}>Ruang Tunggu</h1>
+            <h1 className={styles.title}>Ruang tunggu Capsa</h1>
             <p className={styles.subtitle}>Kursi terisi {filledSeats}/4 pemain</p>
+            <progress className={styles.seatProgress} value={filledSeats} max={4} aria-label="Kursi terisi" />
           </div>
           <Button3D size="sm" variant="danger" onClick={onLeaveRoom}>
             Keluar Meja
           </Button3D>
         </header>
+
+        <div className={styles.roomCodeBox}>
+          <div className={styles.roomCodeText}>
+            <span className={styles.smallLabel}>Kode meja</span>
+            <span className={styles.roomCodeValue}>{roomCode || '–'}</span>
+          </div>
+          <Button3D size="sm" onClick={handleCopyCode} aria-label="Salin kode meja">
+            {copiedTarget === 'code' ? 'Tersalin!' : 'Salin Kode'}
+          </Button3D>
+          <span className="visually-hidden" role="status">{copiedTarget === 'code' ? 'Kode meja tersalin' : ''}</span>
+        </div>
 
         {connectionStatus === 'reconnecting' && (
           <div className={styles.reconnectingBanner} role="status">
@@ -368,7 +380,7 @@ export function WaitingRoom({
                     active={state.suitMode === 'ranked'}
                     onClick={() => onSetSuitMode('ranked')}
                   >
-                    Pakai Urutan Kembang
+                    Pakai urutan
                   </Button3D>
                   <Button3D
                     size="sm"
@@ -377,7 +389,7 @@ export function WaitingRoom({
                     active={state.suitMode === 'unranked'}
                     onClick={() => onSetSuitMode('unranked')}
                   >
-                    Tanpa Urutan Kembang
+                    Angka saja
                   </Button3D>
                 </div>
               ) : (
@@ -410,20 +422,10 @@ export function WaitingRoom({
           <aside className={styles.column}>
             <h2 className={styles.sectionTitle}>Undang Teman</h2>
             <div className={styles.shareCard}>
-              <div className={styles.roomCodeBox}>
-                <div className={styles.roomCodeText}>
-                  <span className={styles.smallLabel}>Kode Meja</span>
-                  <span className={styles.roomCodeValue}>{roomCode || '-'}</span>
-                </div>
-                <Button3D size="sm" onClick={handleCopyCode}>
-                  {copiedTarget === 'code' ? 'Tersalin!' : 'Salin Kode'}
-                </Button3D>
-              </div>
-
               {qrDataUrl && (
                 <div className={styles.qrWrapper}>
                   <img src={qrDataUrl} alt={`Kode QR untuk gabung meja ${roomCode}`} className={styles.qrImage} />
-                  <p className={styles.qrHint}>Scan dari kamera HP di Wi-Fi yang sama untuk langsung gabung</p>
+                  <p className={styles.qrHint}>Pindai dengan kamera HP di jaringan Wi-Fi yang sama untuk bergabung.</p>
                 </div>
               )}
 

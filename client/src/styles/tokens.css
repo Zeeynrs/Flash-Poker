@@ -9,29 +9,42 @@
 
   --font-ui: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Rubik', system-ui, sans-serif;
+  --font-heading: Georgia, 'Times New Roman', serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --bg: #0a1f15;
-  --bg-bar: #071610;
-  --bar-border: #3a2a18;
-  --panel: #102a1d;
-  --panel-2: #12261b;
-  --panel-border: #2e4437;
+  --content-w: 1200px;
+  --gutter: clamp(14px, 3.2vw, 40px);
+  --focus: #f9d988;
+  --accent-text: #f2cc80;
+  --ambient: #1a392c;
+  --rim-light: #ad8655;
+  --rim-dark: #392719;
+  --felt-line: rgba(246, 222, 166, 0.3);
+  --felt-grain: repeating-linear-gradient(125deg, transparent 0 3px, rgba(255, 255, 255, 0.035) 3px 4px);
+  --page-bg: radial-gradient(ellipse at 50% 0%, var(--ambient), var(--bg) 58%);
+  --panel-surface: linear-gradient(150deg, var(--panel-2), var(--panel) 65%);
+
+  --bg: #0b1713;
+  --bg-bar: #0a1511;
+  --bar-border: #3b422d;
+  --panel: #12241d;
+  --panel-2: #1a3026;
+  --panel-border: #3a5142;
   --chip-bg: #1b2f24;
   --chip-border: #2e4437;
   --pill-on-felt: rgba(7, 22, 16, 0.86);
   --pill-on-felt-fg: #f5efe0;
 
   --fg: #f5efe0;
-  --fg-muted: #c9c2ae;
+  --fg-muted: #c3cec2;
   --fg-soft: #a9c7b4;
 
-  --accent: #f2c94c;
-  --accent-strong: #ffe08a;
+  --accent: #edbf70;
+  --accent-strong: #ffe1a0;
   --accent-ink: #1b1b1f;
-  --accent-edge: #a67f1c;
-  --sec-face: #2a4a37;
-  --sec-edge: #132a1d;
+  --accent-edge: #9a662e;
+  --sec-face: #284437;
+  --sec-edge: #0d221a;
   --sec-ink: #f5efe0;
   --dan-face: #8a3328;
   --dan-edge: #4a1810;
@@ -45,16 +58,16 @@
   --bad-border: #b4533c;
   --bad-fg: #ffd2c4;
   --warn: #e5484d;
-  --warn-ink: #ffffff;
+  --warn-ink: #160d0d;
   --info-bg: #2a2410;
   --info-border: #8a6d1c;
   --info-fg: #fbe7a6;
 
-  --felt-theme: radial-gradient(ellipse at 50% 45%, #2a8a5a 0%, #1d6a44 55%, #134a30 100%);
+  --felt-theme: radial-gradient(ellipse at 50% 42%, #287950 0%, #195b40 60%, #103e2e 100%);
   --felt: var(--felt-theme);
-  --felt-rim: #6b4423;
-  --felt-rim-w: 16px;
-  --felt-shadow: 0 0 0 3px #3e2514, inset 0 0 40px rgba(0, 0, 0, 0.45), 0 24px 50px rgba(0, 0, 0, 0.55);
+  --felt-rim: #654a32;
+  --felt-rim-w: 12px;
+  --felt-shadow: 0 0 0 1px var(--rim-light), 0 5px 0 1px var(--rim-dark), inset 0 0 32px #0005, 0 20px 38px #0007;
   --table-radius: 50%;
   --table-radius-mobile: 44px;
 
@@ -85,6 +98,12 @@
 
   --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+  --focus: #ffcc86;
+  --accent-text: #ffd08a;
+  --ambient: #1a292f;
+  --rim-light: #477d76;
+  --rim-dark: #0b2422;
+  --felt-line: rgba(146, 231, 218, 0.33);
 
   --bg: #0c0f14;
   --bg-bar: #0c0f14;
@@ -156,6 +175,13 @@
 
   --font-ui: 'Fredoka', 'Nunito', system-ui, sans-serif;
   --font-display: 'Fredoka', system-ui, sans-serif;
+  --font-heading: 'Fredoka', system-ui, sans-serif;
+  --focus: #145b46;
+  --accent-text: #984018;
+  --ambient: #f5f9e6;
+  --rim-light: #1d3b2f;
+  --rim-dark: #1d3b2f;
+  --felt-line: rgba(255, 255, 255, 0.44);
 
   --bg: #dff0ea;
   --bg-bar: #ffffff;

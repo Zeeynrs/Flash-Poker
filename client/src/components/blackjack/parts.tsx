@@ -17,8 +17,8 @@ export const CHIP_COLORS: Record<number, string> = {
 export const ACTION_LABELS: Record<BlackjackAction, string> = {
   hit: 'Ambil',
   stand: 'Cukup',
-  double: 'Double',
-  split: 'Split',
+  double: 'Gandakan',
+  split: 'Pisah',
 };
 
 export function totalLabel(cards: readonly Card[]): string {

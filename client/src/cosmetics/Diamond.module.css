@@ -7,13 +7,13 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 6px 10px;
   border-radius: var(--r-pill);
-  border: 2px solid #22b4e6;
+  border: 1px solid var(--panel-border);
   background: var(--panel);
   color: #5ee7ff;
   font-family: var(--font-mono);
-  font-size: 0.95rem;
+  font-size: 0.85rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -91,5 +91,23 @@ button.pill:hover {
 @media (prefers-reduced-motion: reduce) {
   .toast {
     animation: none;
+  }
+  button.pill {
+    transition: none;
+  }
+  button.pill:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 720px) {
+  .pill {
+    gap: 4px;
+    padding: 4px 6px;
+    font-size: 0.76rem;
+  }
+  .pill svg {
+    width: 14px;
+    height: 14px;
   }
 }

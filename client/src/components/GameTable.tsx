@@ -575,7 +575,7 @@ export function GameTable({
         <ScoreList state={state} />
       </section>
       <section className={`${styles.sideSection} ${styles.sideSectionGrow}`} aria-label="Riwayat langkah">
-        <h2 className={styles.sideTitle}>Riwayat putaran</h2>
+        <h2 className={styles.sideTitle}>Riwayat langkah</h2>
         <HistoryList history={history} state={state} />
       </section>
     </>
@@ -585,7 +585,7 @@ export function GameTable({
     <div className={styles.wrapper}>
       <header className={styles.hud}>
         <div className={styles.hudLeft}>
-          <span className={styles.brand}>Capsa Banting</span>
+          <h1 className={styles.brand}>Capsa Banting</h1>
           <div className={styles.chips}>
             {isMultiplayer && state.roomCode ? (
               <span className="chip chip--accent">Meja {state.roomCode}</span>
@@ -643,7 +643,7 @@ export function GameTable({
               <span>{viewerSeat?.cumulativeScore ?? 0}</span>
             </span>
           </Button3D>
-          <Button3D size="sm" variant="danger" onClick={handleLeave} aria-label="Keluar dari meja">
+          <Button3D size="sm" variant="danger" onClick={handleLeave} aria-label={confirmLeave ? 'Yakin keluar dari meja?' : 'Keluar dari meja'}>
             <span className={styles.btnInline}>
               <ExitIcon size={16} />
               <span className={confirmLeave ? '' : styles.hideOnPhone}>
@@ -728,7 +728,7 @@ export function GameTable({
       <div className={styles.body}>
         <main className={styles.arena}>
           <section className={`${styles.tableZone} ${blasting ? styles.tableShake : ''}`} aria-label="Meja">
-            <div className={styles.felt} aria-hidden="true" />
+            <div className={`${styles.felt} casino-felt`} aria-hidden="true" />
             {blasting && bombEnd && (
               <BombBlast
                 bomberName={state.seats[bombEnd.bomberSeat]?.name ?? 'Pemain'}
@@ -837,15 +837,14 @@ export function GameTable({
                 className={`${styles.turnBanner} ${isViewerTurn ? styles.turnBannerSelf : ''} ${
                   timerHurry ? styles.turnBannerHurry : ''
                 }`}
-                role="status"
               >
-                <span>{turnText}</span>
+                <span role="status">{turnText}</span>
                 {showTimer && (
                   <>
                     <span className={styles.turnBar} aria-hidden="true">
                       <span style={{ transform: `scaleX(${countdown.fraction})` }} />
                     </span>
-                    <span className={styles.turnTime}>{formatSeconds(countdown.remainingMs)}</span>
+                    <span className={styles.turnTime} role="timer" aria-label="Sisa waktu giliran">{formatSeconds(countdown.remainingMs)}</span>
                   </>
                 )}
               </div>

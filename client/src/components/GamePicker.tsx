@@ -1,7 +1,6 @@
 import type { CSSProperties } from 'react';
 import type { Card, Rank, Suit } from '@capsa/shared';
 import { formatRankLabel } from '@capsa/shared';
-import { DiamondPill } from '../cosmetics/Diamond';
 import { Button3D } from './Button3D';
 import { PlayingCard } from './PlayingCard';
 import { ScreenHeader } from './ScreenHeader';
@@ -15,7 +14,6 @@ interface GameInfo {
   badge: string;
   description: string;
   tags: string[];
-  available: boolean;
   /** Cards for the illustration; `null` draws a face-down card. */
   cards: (Card | null)[];
 }
@@ -29,36 +27,32 @@ const GAMES: readonly GameInfo[] = [
     id: 'capsa',
     name: 'Capsa Banting',
     badge: '4 pemain',
-    description: 'Habiskan kartu duluan. Banting kombinasi lebih kuat, bom kartu 2, dan kumpul kartu 3.',
-    tags: ['Solo vs Bot', 'Online', 'Skor'],
-    available: true,
+    description: 'Banting kombinasi lawan dan jadilah yang pertama menghabiskan kartu.',
+    tags: ['Solo', 'Daring'],
     cards: [card(3, 'S'), card(7, 'H'), card(11, 'C'), card(14, 'D'), card(15, 'S')],
   },
   {
     id: 'blackjack',
     name: 'Blackjack',
     badge: 'Lawan bandar',
-    description: 'Dekati 21 tanpa lewat. Ambil, Cukup, Double, atau Split melawan bandar bot.',
-    tags: ['Solo', 'Chip'],
-    available: true,
+    description: 'Dekati angka 21 dan kalahkan bandar tanpa melewati batas.',
+    tags: ['Solo', 'Daring'],
     cards: [card(14, 'S'), card(13, 'H'), null],
   },
   {
     id: 'holdem',
     name: "Texas Hold'em",
     badge: '2–6 pemain',
-    description: 'Dua kartu di tangan, lima di meja. Check, Call, Raise, atau Fold sampai showdown.',
-    tags: ['Lawan Bot', 'Online', 'Chip'],
-    available: true,
+    description: 'Bentuk kombinasi terbaik dari dua kartu di tangan dan lima di meja.',
+    tags: ['Solo', 'Daring'],
     cards: [card(10, 'H'), card(11, 'H'), card(12, 'H'), null, null],
   },
   {
     id: 'videopoker',
     name: 'Video Poker',
-    badge: 'Solo',
-    description: 'Lima kartu, tahan yang bagus, tukar sisanya sekali. Dibayar sesuai tabel kombinasi.',
-    tags: ['Solo', 'Cepat', 'Chip'],
-    available: true,
+    badge: '5 kartu',
+    description: 'Tahan kartu pilihanmu dan tukar sisanya untuk membentuk kombinasi terbaik.',
+    tags: ['Solo'],
     cards: [card(9, 'C'), card(9, 'D'), card(4, 'S'), card(13, 'H'), card(13, 'C')],
   },
 ];
@@ -72,27 +66,32 @@ export interface GamePickerProps {
 export function GamePicker({ playerName, onPick, onOpenShop }: GamePickerProps) {
   return (
     <div className={styles.screen}>
-      <ScreenHeader title="Flash Poker" onOpenShop={onOpenShop} />
+      <ScreenHeader title="Flash Poker" brand onOpenShop={onOpenShop} />
       <main className={styles.main}>
-        <div className={styles.topRow}>
-          <p className={styles.greeting}>
-            {playerName ? `Halo, ${playerName}! ` : ''}Mau main apa hari ini?
-          </p>
-          <div className={styles.shopEntry}>
-            <span className={styles.phoneOnly}>
-              <DiamondPill onClick={onOpenShop} />
-            </span>
-            <Button3D variant="primary" size="md" onClick={onOpenShop} sub="skin & bingkai">
-              Toko
+        <section className={styles.hero} aria-labelledby="game-picker-title">
+          <div className={styles.heroCopy}>
+            {playerName && <p className={styles.greeting}>Halo, {playerName}!</p>}
+            <h1 id="game-picker-title" className={styles.title}>Pilih permainan</h1>
+            <p className={styles.intro}>Main sendiri atau undang teman ke meja.</p>
+            <Button3D size="sm" onClick={onOpenShop}>
+              Toko kosmetik
             </Button3D>
           </div>
-        </div>
+          <div className={styles.heroArt} aria-hidden="true">
+            <span className={styles.heroSuit}>♠</span>
+            <div className={styles.heroFan}>
+              <PlayingCard faceDown size="table" style={{ '--fan-rot': '-19deg', '--fan-y': '8px' } as CSSProperties} />
+              <PlayingCard card={card(14, 'H')} size="table" style={{ '--fan-rot': '-5deg' } as CSSProperties} />
+              <PlayingCard card={card(14, 'S')} size="table" style={{ '--fan-rot': '12deg', '--fan-y': '9px' } as CSSProperties} />
+            </div>
+          </div>
+        </section>
 
         <ul className={styles.grid}>
           {GAMES.map((game) => {
             const mid = (game.cards.length - 1) / 2;
             return (
-              <li key={game.id} className={`${styles.card} ${game.available ? '' : styles.cardSoon}`}>
+              <li key={game.id} className={`${styles.card} ${styles[game.id]}`}>
                 <div className={styles.art} aria-hidden="true">
                   <span className={styles.badge}>{game.badge}</span>
                   <div className={styles.fan}>
@@ -113,22 +112,19 @@ export function GamePicker({ playerName, onPick, onOpenShop }: GamePickerProps) 
                 <div className={styles.body}>
                   <h2 className={styles.name}>{game.name}</h2>
                   <p className={styles.desc}>{game.description}</p>
-                  <div className={styles.tags}>
+                  <div className={styles.tags} aria-label="Mode permainan">
                     {game.tags.map((tag) => (
-                      <span key={tag} className="chip">
-                        {tag}
-                      </span>
+                      <span key={tag}>{tag}</span>
                     ))}
                   </div>
                   <Button3D
-                    variant={game.available ? 'primary' : 'secondary'}
+                    variant="primary"
                     size="md"
                     block
-                    disabled={!game.available}
                     onClick={() => onPick(game.id)}
-                    aria-label={game.available ? `Main ${game.name}` : `${game.name} segera hadir`}
+                    aria-label={`Main ${game.name}`}
                   >
-                    {game.available ? 'Main' : 'Segera hadir'}
+                    Main <span aria-hidden="true">→</span>
                   </Button3D>
                 </div>
               </li>
@@ -137,8 +133,7 @@ export function GamePicker({ playerName, onPick, onOpenShop }: GamePickerProps) 
         </ul>
 
         <p className={styles.note}>
-          Chip hanya mainan: tidak bisa dibeli atau diuangkan. Kalau saldo hampir habis, ambil 1.000 chip gratis
-          lewat tombol di samping saldo.
+          Chip permainan tidak bisa diuangkan. Isi ulang 1.000 chip gratis lewat saldo saat hampir habis.
         </p>
       </main>
     </div>

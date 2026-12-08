@@ -317,6 +317,7 @@ export function BlackjackOnline({ snapshot, transport, onLeave }: BlackjackOnlin
         title="Blackjack Online"
         onBack={leave}
         backLabel={confirmLeave ? 'Yakin keluar?' : 'Keluar meja'}
+        confirmingBack={confirmLeave}
         showWallet={false}
       >
         <span className="chip chip--accent">Meja {state.roomCode}</span>
@@ -335,7 +336,7 @@ export function BlackjackOnline({ snapshot, transport, onLeave }: BlackjackOnlin
         ) : (
           <>
             <section className={`${tableStyles.table} ${styles.table}`} aria-label="Meja blackjack online">
-              <div className={tableStyles.felt} aria-hidden="true" />
+              <div className={`${tableStyles.felt} casino-felt`} aria-hidden="true" />
               <div className={tableStyles.dealer}>
                 <span className={tableStyles.nameTag}>Bandar</span>
                 <div className={tableStyles.handRow}>
@@ -352,7 +353,7 @@ export function BlackjackOnline({ snapshot, transport, onLeave }: BlackjackOnlin
                   )}
                 </div>
               </div>
-              <div className={tableStyles.rules} aria-hidden="true">
+              <div className={tableStyles.rules}>
                 <strong>BLACKJACK MEMBAYAR 3 : 2</strong>
                 <span>Bandar ambil sampai 16, berhenti di 17</span>
               </div>
@@ -387,17 +388,17 @@ export function BlackjackOnline({ snapshot, transport, onLeave }: BlackjackOnlin
 
               {myTurn ? (
                 <div className={tableStyles.actions}>
-                  <Button3D variant="primary" size="lg" disabled={!options.hit} onClick={() => act('hit')} sub="Hit">
+                  <Button3D variant="primary" size="lg" disabled={!options.hit} onClick={() => act('hit')}>
                     Ambil
                   </Button3D>
-                  <Button3D size="lg" onClick={() => act('stand')} sub="Stand">
+                  <Button3D size="lg" onClick={() => act('stand')}>
                     Cukup
                   </Button3D>
                   <Button3D size="lg" disabled={!options.double} onClick={() => act('double')} sub={hand ? `+${formatChips(hand.bet)}` : undefined}>
-                    Double
+                    Gandakan
                   </Button3D>
-                  <Button3D size="lg" disabled={!options.split} onClick={() => act('split')} sub={options.split ? `+${formatChips(hand?.bet ?? 0)}` : 'butuh pair'}>
-                    Split
+                  <Button3D size="lg" disabled={!options.split} onClick={() => act('split')} sub={options.split ? `+${formatChips(hand?.bet ?? 0)}` : 'perlu pasangan'}>
+                    Pisah
                   </Button3D>
                 </div>
               ) : state.phase === 'betting' && me.stack < state.minBet && !me.inRound ? (

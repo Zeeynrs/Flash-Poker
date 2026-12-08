@@ -145,13 +145,14 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
   const canAffordExtra = activeHand ? chips >= activeHand.bet : false;
 
   let hint: string | null = null;
+  let suggestion: BlackjackAction | null = null;
   if (round?.phase === 'player_turns' && activeHand && dealerUp) {
-    const suggestion = blackjackBasicStrategy(activeHand.cards, dealerUp, {
+    suggestion = blackjackBasicStrategy(activeHand.cards, dealerUp, {
       canDouble: options.double && canAffordExtra,
       canSplit: options.split && canAffordExtra,
     });
     const upValue = blackjackCardValue(dealerUp);
-    hint = `${totalLabel(activeHand.cards)} lawan ${upValue === 11 ? 'A' : upValue} bandar — saran: ${ACTION_LABELS[suggestion]}`;
+    hint = `Giliran Anda · ${totalLabel(activeHand.cards)} lawan ${upValue === 11 ? 'A' : upValue}. Saran: ${ACTION_LABELS[suggestion]}`;
   }
 
   let resultText: string | null = null;
@@ -167,14 +168,11 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
 
   return (
     <div className={styles.screen}>
-      <ScreenHeader title="Blackjack · Solo" onBack={onBack} backLabel="Menu Blackjack">
-        <span className="chip">Blackjack bayar 3:2</span>
-        <span className="chip">Bandar berhenti di 17</span>
-      </ScreenHeader>
+      <ScreenHeader title="Blackjack · Solo" onBack={onBack} backLabel="Menu Blackjack" />
 
       <main className={styles.main}>
         <section className={styles.table} aria-label="Meja blackjack">
-          <div className={styles.felt} aria-hidden="true" />
+          <div className={`${styles.felt} casino-felt`} aria-hidden="true" />
 
           <div className={styles.dealer}>
             <span className={styles.nameTag}>Bandar</span>
@@ -191,7 +189,7 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
             </div>
           </div>
 
-          <div className={styles.rules} aria-hidden="true">
+          <div className={styles.rules}>
             <strong>BLACKJACK MEMBAYAR 3 : 2</strong>
             <span>Bandar ambil sampai 16, berhenti di 17</span>
           </div>
@@ -246,27 +244,29 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
 
           {round?.phase === 'player_turns' ? (
             <div className={styles.actions}>
-              <Button3D variant="primary" size="lg" disabled={!options.hit} onClick={() => act('hit')} sub="Hit">
+              <Button3D variant={suggestion === 'hit' ? 'primary' : 'secondary'} size="lg" disabled={!options.hit} onClick={() => act('hit')}>
                 Ambil
               </Button3D>
-              <Button3D size="lg" disabled={!options.stand} onClick={() => act('stand')} sub="Stand">
+              <Button3D variant={suggestion === 'stand' ? 'primary' : 'secondary'} size="lg" disabled={!options.stand} onClick={() => act('stand')}>
                 Cukup
               </Button3D>
               <Button3D
                 size="lg"
+                variant={suggestion === 'double' ? 'primary' : 'secondary'}
                 disabled={!options.double || !canAffordExtra}
                 onClick={() => act('double')}
                 sub={activeHand ? `+${formatChips(activeHand.bet)}` : undefined}
               >
-                Double
+                Gandakan
               </Button3D>
               <Button3D
                 size="lg"
+                variant={suggestion === 'split' ? 'primary' : 'secondary'}
                 disabled={!options.split || !canAffordExtra}
                 onClick={() => act('split')}
-                sub={options.split ? `+${formatChips(activeHand?.bet ?? 0)}` : 'butuh pair'}
+                sub={options.split ? `+${formatChips(activeHand?.bet ?? 0)}` : 'perlu pasangan'}
               >
-                Split
+                Pisah
               </Button3D>
             </div>
           ) : round?.phase === 'dealer_turn' ? (

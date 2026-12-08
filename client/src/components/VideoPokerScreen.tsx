@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import {
-  VIDEO_POKER_HAND_LABELS,
   VIDEO_POKER_HANDS,
   VIDEO_POKER_MAX_LEVEL,
   createVideoPokerState,
@@ -9,6 +8,7 @@ import {
   toggleVideoPokerHold,
   videoPokerPayout,
   videoPokerStake,
+  type VideoPokerHand,
   type VideoPokerState,
 } from '@capsa/shared';
 import { playSound } from '../audio/sound';
@@ -24,6 +24,18 @@ export interface VideoPokerScreenProps {
 }
 
 const LEVELS = Array.from({ length: VIDEO_POKER_MAX_LEVEL }, (_, i) => i + 1);
+
+const HAND_LABELS: Record<VideoPokerHand, string> = {
+  royal_flush: 'Royal flush',
+  straight_flush: 'Urutan sekembang',
+  four_kind: 'Empat sejenis',
+  full_house: 'Full house',
+  flush: 'Sekembang',
+  straight: 'Berurutan',
+  three_kind: 'Tiga sejenis',
+  two_pair: 'Dua pasang',
+  jacks_or_better: 'Sepasang J ke atas',
+};
 
 export function VideoPokerScreen({ onBack }: VideoPokerScreenProps) {
   const chips = useChips();
@@ -67,7 +79,7 @@ export function VideoPokerScreen({ onBack }: VideoPokerScreenProps) {
       awardDiamonds(
         `vp:${hashKey(done.hand.map((c) => c.id).join(','))}:${Date.now()}`,
         DIAMONDS_PER_WIN,
-        `${done.result ? VIDEO_POKER_HAND_LABELS[done.result] : 'Menang'} di Video Poker`,
+        `${done.result ? HAND_LABELS[done.result] : 'Menang'} di Video Poker`,
       );
       window.setTimeout(() => playSound('finish'), 420);
     } else {
@@ -95,7 +107,8 @@ export function VideoPokerScreen({ onBack }: VideoPokerScreenProps) {
   // Keyboard: 1–5 hold cards, Enter/Space deal or draw.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.target instanceof HTMLInputElement) return;
+      if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented || event.repeat) return;
+      if (event.target instanceof HTMLElement && event.target.closest('header, input, select, textarea, [contenteditable]')) return;
       if (event.key >= '1' && event.key <= '5') {
         toggleHold(Number(event.key) - 1);
       } else if (event.key === 'Enter' || event.key === ' ') {
@@ -117,10 +130,10 @@ export function VideoPokerScreen({ onBack }: VideoPokerScreenProps) {
     message = 'Pilih taruhan, lalu tekan Bagikan';
   } else if (game.phase === 'holding') {
     message = game.result
-      ? `Sudah dapat ${VIDEO_POKER_HAND_LABELS[game.result]} — tahan kartunya, lalu Tukar`
+      ? `Sudah dapat ${HAND_LABELS[game.result]} — tahan kartunya, lalu Tukar`
       : 'Ketuk kartu yang mau ditahan, lalu tekan Tukar';
   } else if (game.result) {
-    message = `${VIDEO_POKER_HAND_LABELS[game.result]}! Menang ${formatChips(game.payout)} chip`;
+    message = `${HAND_LABELS[game.result]}! Menang ${formatChips(game.payout)} chip`;
     tone = 'win';
   } else {
     message = 'Belum beruntung — coba lagi';
@@ -132,114 +145,118 @@ export function VideoPokerScreen({ onBack }: VideoPokerScreenProps) {
   return (
     <div className={styles.screen}>
       <ScreenHeader title="Video Poker" onBack={onBack}>
-        <span className="chip">Jacks or Better</span>
+        <span className="chip">Minimal sepasang J</span>
       </ScreenHeader>
 
       <main className={styles.main}>
         <section className={styles.machine} aria-label="Mesin video poker">
-          <table className={styles.paytable}>
-            <caption className="visually-hidden">Tabel pembayaran (chip)</caption>
-            <thead>
-              <tr>
-                <th scope="col" className={styles.handCol}>
-                  Kombinasi
-                </th>
-                {LEVELS.map((level) => (
-                  <th key={level} scope="col" className={level === betLevel ? styles.colActive : ''}>
-                    {videoPokerStake(level)}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {VIDEO_POKER_HANDS.map((hand) => (
-                <tr
-                  key={hand}
-                  className={
-                    hand === highlightRow ? (game.phase === 'result' ? styles.rowWin : styles.rowPreview) : ''
-                  }
-                >
-                  <th scope="row" className={styles.handCol}>
-                    {VIDEO_POKER_HAND_LABELS[hand]}
-                  </th>
-                  {LEVELS.map((level) => (
-                    <td key={level} className={level === betLevel ? styles.colActive : ''}>
-                      {formatChips(videoPokerPayout(hand, level))}
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <div className={styles.playArea}>
+            <div className={`${styles.felt} casino-felt`} aria-hidden="true" />
+            <p className={`${styles.message} ${tone === 'info' ? '' : styles[`message_${tone}`]}`} role="status">
+              {message}
+            </p>
 
-          <p className={`${styles.message} ${styles[`message_${tone}`]}`} role="status">
-            {message}
-          </p>
-
-          <div className={styles.cards}>
-            {(game.phase === 'betting' ? [0, 1, 2, 3, 4] : game.hand).map((entry, index) => {
-              if (typeof entry === 'number') {
+            <div className={styles.cards}>
+              {(game.phase === 'betting' ? [0, 1, 2, 3, 4] : game.hand).map((entry, index) => {
+                if (typeof entry === 'number') {
+                  return (
+                    <div key={`back-${index}`} className={styles.slot}>
+                      <span className={styles.holdTag} />
+                      <PlayingCard faceDown size="table" />
+                    </div>
+                  );
+                }
+                const held = game.held[index] ?? false;
                 return (
-                  <div key={`back-${index}`} className={styles.slot}>
-                    <span className={styles.holdTag} />
-                    <PlayingCard faceDown size="table" />
+                  <div key={`${dealSerial}-${entry.id}`} className={styles.slot}>
+                    <span className={`${styles.holdTag} ${held ? styles.holdTagOn : ''}`}>{held ? 'DITAHAN' : ''}</span>
+                    <PlayingCard
+                      card={entry}
+                      size="table"
+                      selected={held}
+                      disabled={game.phase !== 'holding'}
+                      onClick={() => toggleHold(index)}
+                      className={styles.dealt}
+                      style={{ '--deal-delay': `${index * 90}ms` } as CSSProperties}
+                    />
                   </div>
                 );
-              }
-              const held = game.held[index] ?? false;
-              return (
-                <div key={`${dealSerial}-${entry.id}`} className={styles.slot}>
-                  <span className={`${styles.holdTag} ${held ? styles.holdTagOn : ''}`}>{held ? 'DITAHAN' : ''}</span>
-                  <PlayingCard
-                    card={entry}
-                    size="table"
-                    selected={held}
-                    disabled={game.phase !== 'holding'}
-                    onClick={() => toggleHold(index)}
-                    className={styles.dealt}
-                    style={{ '--deal-delay': `${index * 90}ms` } as CSSProperties}
-                  />
-                </div>
-              );
-            })}
-          </div>
+              })}
+            </div>
 
-          <div className={styles.controls}>
-            <div className={styles.stats}>
-              <div className={styles.stat}>
-                <small>TARUHAN</small>
-                <b>{formatChips(stake)}</b>
+            <div className={styles.controls}>
+              <div className={styles.stats}>
+                <div className={styles.stat}>
+                  <small>TARUHAN</small>
+                  <b>{formatChips(stake)}</b>
+                </div>
+                <div className={styles.stat}>
+                  <small>MENANG</small>
+                  <b>{formatChips(game.phase === 'result' ? game.payout : 0)}</b>
+                </div>
               </div>
-              <div className={styles.stat}>
-                <small>MENANG</small>
-                <b>{formatChips(game.phase === 'result' ? game.payout : 0)}</b>
+              <div className={styles.buttons}>
+                <Button3D
+                  size="lg"
+                  disabled={!canChangeBet}
+                  onClick={() => setBetLevel((level) => (level % VIDEO_POKER_MAX_LEVEL) + 1)}
+                >
+                  Taruhan +1
+                </Button3D>
+                <Button3D
+                  size="lg"
+                  disabled={!canChangeBet || chips < videoPokerStake(VIDEO_POKER_MAX_LEVEL)}
+                  onClick={() => deal(VIDEO_POKER_MAX_LEVEL)}
+                >
+                  Taruhan Maks
+                </Button3D>
+                <Button3D
+                  variant="primary"
+                  size="lg"
+                  className={styles.mainBtn}
+                  onClick={mainAction}
+                  disabled={game.phase !== 'holding' && chips < stake}
+                >
+                  {game.phase === 'holding' ? 'TUKAR' : game.phase === 'result' ? 'BAGIKAN LAGI' : 'BAGIKAN'}
+                </Button3D>
               </div>
             </div>
-            <div className={styles.buttons}>
-              <Button3D
-                size="lg"
-                disabled={!canChangeBet}
-                onClick={() => setBetLevel((level) => (level % VIDEO_POKER_MAX_LEVEL) + 1)}
-              >
-                Taruhan +1
-              </Button3D>
-              <Button3D
-                size="lg"
-                disabled={!canChangeBet || chips < videoPokerStake(VIDEO_POKER_MAX_LEVEL)}
-                onClick={() => deal(VIDEO_POKER_MAX_LEVEL)}
-              >
-                Taruhan Maks
-              </Button3D>
-              <Button3D
-                variant="primary"
-                size="lg"
-                className={styles.mainBtn}
-                onClick={mainAction}
-                disabled={game.phase !== 'holding' && chips < stake}
-              >
-                {game.phase === 'holding' ? 'TUKAR' : game.phase === 'result' ? 'BAGIKAN LAGI' : 'BAGIKAN'}
-              </Button3D>
-            </div>
+          </div>
+          <div className={styles.payouts}>
+            <table className={styles.paytable}>
+              <caption>Tabel pembayaran <span>(chip)</span></caption>
+              <thead>
+                <tr>
+                  <th scope="col" className={styles.handCol}>
+                    Kombinasi
+                  </th>
+                  {LEVELS.map((level) => (
+                    <th key={level} scope="col" className={level === betLevel ? styles.colActive : ''}>
+                      {videoPokerStake(level)}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {VIDEO_POKER_HANDS.map((hand) => (
+                  <tr
+                    key={hand}
+                    className={
+                      hand === highlightRow ? (game.phase === 'result' ? styles.rowWin : styles.rowPreview) : ''
+                    }
+                  >
+                    <th scope="row" className={styles.handCol}>
+                      {HAND_LABELS[hand]}
+                    </th>
+                    {LEVELS.map((level) => (
+                      <td key={level} className={level === betLevel ? styles.colActive : ''}>
+                        {formatChips(videoPokerPayout(hand, level))}
+                      </td>
+                    ))}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </section>
       </main>

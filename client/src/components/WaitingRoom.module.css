@@ -1,17 +1,10 @@
 .container {
   flex: 1;
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  padding: 24px 16px;
-}
-
-:global([data-theme='klasik']) .container {
-  background: radial-gradient(ellipse at 50% 35%, #1b5c3c 0%, #0f3424 55%, var(--bg) 100%);
-}
-
-:global([data-theme='malam']) .container {
-  background: radial-gradient(ellipse at 50% 30%, #14302c 0%, var(--bg) 65%);
+  padding: clamp(16px, 4vw, 48px) var(--gutter);
+  background: var(--page-bg);
 }
 
 .panel {
@@ -19,17 +12,12 @@
   flex-direction: column;
   gap: 18px;
   width: 100%;
-  max-width: 880px;
+  max-width: 960px;
   padding: 26px 28px 28px;
   border-radius: var(--r-lg);
   border: max(1px, var(--outline-w)) solid var(--panel-border);
-  background: var(--panel);
+  background: var(--panel-surface);
   box-shadow: var(--shadow-panel);
-}
-
-:global([data-theme='klasik']) .panel {
-  border: 3px solid #6b4423;
-  box-shadow: 0 0 0 2px #3e2514, var(--shadow-panel);
 }
 
 .topBar {
@@ -48,11 +36,8 @@
 
 .title {
   margin: 0;
-  font-family: var(--font-display);
-  font-size: 1.7rem;
-  font-weight: 800;
-  line-height: 1.15;
-  color: var(--accent);
+  font: 600 clamp(1.65rem, 4vw, 2.9rem)/1.08 var(--font-heading);
+  color: var(--fg);
 }
 
 :global([data-theme='cerah']) .title {
@@ -80,11 +65,8 @@
 
 .sectionTitle {
   margin: 0;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
+  font: 700 1.3rem var(--font-heading);
+  color: var(--fg);
 }
 
 .seatList {
@@ -272,11 +254,16 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
+  padding: 8px 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-md);
+  background: var(--bg-bar);
 }
 
 .roomCodeText {
   display: flex;
   flex-direction: column;
+  min-width: 0;
 }
 
 .smallLabel {
@@ -289,10 +276,10 @@
 
 .roomCodeValue {
   font-family: var(--font-mono);
-  font-size: 2rem;
+  font-size: clamp(1.3rem, 3.5vw, 2rem);
   font-weight: 700;
   letter-spacing: 0.14em;
-  color: var(--accent);
+  color: var(--accent-text);
 }
 
 :global([data-theme='cerah']) .roomCodeValue {
@@ -337,6 +324,7 @@
 }
 
 .lanSelect {
+  min-width: 0;
   min-height: 40px;
   padding: 6px 10px;
   border-radius: var(--r-sm);
@@ -412,8 +400,17 @@
   }
   .grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
   }
-  .title {
-    font-size: 1.4rem;
+  .seatCard {
+    gap: 8px;
+    padding-inline: 8px;
   }
+}
+
+.seatProgress {
+  width: 125px;
+  height: 7px;
+  margin-top: 8px;
+  accent-color: var(--accent-text);
 }

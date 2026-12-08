@@ -167,7 +167,7 @@ export function HoldemScreen({ playerName, onBack }: HoldemScreenProps) {
 
   return (
     <div className={lobby.screenWrap}>
-      <ScreenHeader title="Texas Hold'em" onBack={onBack} />
+      <ScreenHeader title="Flash Poker" brand onBack={onBack} />
       <main className={lobby.container}>
         <section className={lobby.panel} aria-label="Menu Texas Hold'em">
           <header className={lobby.header}>
@@ -176,7 +176,7 @@ export function HoldemScreen({ playerName, onBack }: HoldemScreenProps) {
               <span className={lobby.suitRed}>K♥</span>
             </div>
             <h1 className={lobby.title}>Texas Hold'em</h1>
-            <p className={lobby.subtitle}>No-limit, blind 10/20 — lawan bot atau bareng teman</p>
+            <p className={lobby.subtitle}>Lawan bot atau teman dengan taruhan tanpa batas dan blind 10/20.</p>
           </header>
 
           {snapshot.connectionStatus === 'reconnecting' && (
@@ -212,72 +212,77 @@ export function HoldemScreen({ playerName, onBack }: HoldemScreenProps) {
             </div>
           )}
 
-          <div className={lobby.section}>
-            <label htmlFor="he-nickname" className={lobby.label}>
-              Nama Pemain
-            </label>
-            <input
-              id="he-nickname"
-              className={lobby.input}
-              value={name}
-              maxLength={20}
-              placeholder="Contoh: Budi"
-              autoComplete="nickname"
-              onChange={(e) => {
-                setName(e.target.value);
-                setLocalError(null);
-              }}
-              disabled={busy}
-            />
-          </div>
+          <div className={lobby.formGrid}>
+            <div className={lobby.setup}>
+              <div className={lobby.section}>
+                <label htmlFor="he-nickname" className={lobby.label}>
+                  Nama Pemain
+                </label>
+                <input
+                  id="he-nickname"
+                  className={lobby.input}
+                  value={name}
+                  maxLength={20}
+                  placeholder="Contoh: Budi"
+                  autoComplete="nickname"
+                  onChange={(e) => {
+                    setName(e.target.value);
+                    setLocalError(null);
+                  }}
+                  disabled={busy}
+                />
+              </div>
+            </div>
+            <div className={lobby.play}>
+              <div className={lobby.actions}>
+                <Button3D
+                  variant="primary"
+                  size="lg"
+                  block
+                  disabled={buyIn < MIN_SOLO_BUY_IN}
+                  onClick={() => {
+                    if (requireName()) setMode('solo');
+                  }}
+                  sub={buyIn >= MIN_SOLO_BUY_IN ? `Modal ${formatChips(buyIn)} dari saldo` : 'saldo kurang'}
+                >
+                  Main Solo vs 5 Bot
+                </Button3D>
+                <Button3D
+                  size="md"
+                  block
+                  disabled={busy}
+                  onClick={() => {
+                    const player = requireName();
+                    if (player) transport?.createRoom(player);
+                  }}
+                >
+                  Buat meja daring
+                </Button3D>
+              </div>
 
-          <div className={lobby.actions}>
-            <Button3D
-              variant="primary"
-              size="lg"
-              block
-              disabled={buyIn < MIN_SOLO_BUY_IN}
-              onClick={() => {
-                if (requireName()) setMode('solo');
-              }}
-              sub={buyIn >= MIN_SOLO_BUY_IN ? `buy-in ${formatChips(buyIn)} dari saldo` : 'saldo kurang'}
-            >
-              Main Solo vs 5 Bot
-            </Button3D>
-            <Button3D
-              size="md"
-              block
-              disabled={busy}
-              onClick={() => {
-                const player = requireName();
-                if (player) transport?.createRoom(player);
-              }}
-            >
-              Buat Meja Online
-            </Button3D>
+              <div className={lobby.divider}>atau gabung ke meja teman</div>
+              <form className={lobby.joinRow} onSubmit={join}>
+                <input
+                  className={lobby.codeInput}
+                  placeholder="KODE MEJA"
+                  aria-label="Kode meja Texas Hold'em"
+                  maxLength={8}
+                  autoCapitalize="characters"
+                  value={code}
+                  onChange={(e) => {
+                    setCode(e.target.value.toUpperCase());
+                    setLocalError(null);
+                  }}
+                  disabled={busy}
+                />
+                <Button3D type="submit" disabled={busy}>
+                  Gabung
+                </Button3D>
+              </form>
+            </div>
           </div>
-
-          <div className={lobby.divider}>atau gabung ke meja teman</div>
-          <form className={lobby.joinRow} onSubmit={join}>
-            <input
-              className={lobby.codeInput}
-              placeholder="KODE MEJA"
-              aria-label="Kode meja Texas Hold'em"
-              maxLength={8}
-              autoCapitalize="characters"
-              value={code}
-              onChange={(e) => {
-                setCode(e.target.value.toUpperCase());
-                setLocalError(null);
-              }}
-              disabled={busy}
-            />
-            <Button3D type="submit" disabled={busy}>
-              Gabung
-            </Button3D>
-          </form>
           <p className={lobby.statusNote}>
-            Solo memakai saldo pribadi (sisa chip kembali saat keluar). Meja online memakai modal meja 1.000 chip yang sama
+            Solo memakai saldo pribadi (sisa chip kembali saat keluar). Meja daring memakai modal meja 1.000 chip yang sama
             untuk semua pemain.
           </p>
         </section>

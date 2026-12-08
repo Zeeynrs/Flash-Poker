@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ClientGameState, RoundEndSummary } from '@capsa/shared';
 import { BOMB_BLAST_MS } from './BombBlast';
 import { Button3D } from './Button3D';
@@ -37,6 +37,9 @@ export function RoundSummaryModal({
   onLeaveRoom,
 }: RoundSummaryModalProps) {
   const [collapsed, setCollapsed] = useState(false);
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const reopenRef = useRef<HTMLButtonElement>(null);
   // When the round ended by a bomb, let the blast play on the table before the summary pops up.
   const [blastDone, setBlastDone] = useState(() => !summary.bombEnd);
   useEffect(() => {
@@ -49,6 +52,18 @@ export function RoundSummaryModal({
     return () => window.clearTimeout(timer);
   }, [summary.bombEnd, summary.roundNumber]);
   const [confirmingReset, setConfirmingReset] = useState(false);
+
+  useEffect(() => {
+    if (!blastDone) return;
+    if (collapsed) {
+      reopenRef.current?.focus();
+      return;
+    }
+    const dialog = dialogRef.current;
+    dialog?.showModal();
+    titleRef.current?.focus();
+    return () => dialog?.close();
+  }, [blastDone, collapsed]);
 
   useEffect(() => {
     setCollapsed(false);
@@ -65,6 +80,11 @@ export function RoundSummaryModal({
 
   const isMultiplayer = state.mode === 'multiplayer';
   const isHostOrSolo = !isMultiplayer || state.viewerSeatIndex === state.hostSeat;
+
+  const collapse = () => {
+    setConfirmingReset(false);
+    setCollapsed(true);
+  };
 
   const handleResetScoresClick = () => {
     if (!confirmingReset) {
@@ -83,7 +103,7 @@ export function RoundSummaryModal({
         <span className={styles.floatingReopenText}>
           Ronde {summary.roundNumber}: <strong>{summary.winnerName}</strong> juara 1
         </span>
-        <Button3D size="sm" variant="primary" onClick={() => setCollapsed(false)}>
+        <Button3D ref={reopenRef} size="sm" variant="primary" onClick={() => setCollapsed(false)}>
           Lihat Ringkasan
         </Button3D>
       </div>
@@ -113,12 +133,20 @@ export function RoundSummaryModal({
   else headline = `Pemenang: ${summary.winnerName}`;
 
   return (
-    <div className={styles.backdrop} role="dialog" aria-modal="true" aria-labelledby="round-summary-title">
+    <dialog
+      ref={dialogRef}
+      className={styles.dialog}
+      aria-labelledby="round-summary-title"
+      onCancel={(event) => {
+        event.preventDefault();
+        collapse();
+      }}
+    >
       <div className={styles.modal}>
         <header className={styles.header}>
           <div className={styles.winnerBanner}>
             <span className={styles.roundTag}>Ronde {summary.roundNumber} selesai</span>
-            <h2 className={styles.winnerTitle} id="round-summary-title">
+            <h2 ref={titleRef} tabIndex={-1} className={styles.winnerTitle} id="round-summary-title">
               {headline}
             </h2>
             {bombEnd ? (
@@ -133,10 +161,7 @@ export function RoundSummaryModal({
           </div>
           <Button3D
             size="sm"
-            onClick={() => {
-              setConfirmingReset(false);
-              setCollapsed(true);
-            }}
+            onClick={collapse}
           >
             Lihat Meja
           </Button3D>
@@ -250,6 +275,6 @@ export function RoundSummaryModal({
           )}
         </footer>
       </div>
-    </div>
+    </dialog>
   );
 }
