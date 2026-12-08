@@ -1,10 +1,10 @@
 import {
   HoldemTableRunner,
-  type FaceSetId,
+  type PlayerLook,
   type HoldemClientMessage,
   type HoldemServerMessage,
 } from '@capsa/shared';
-import { generatePlayerToken, generateRoomCode, normalizePlayerName } from './protocol';
+import { generatePlayerToken, generateRoomCode, lookOf, normalizePlayerName } from './protocol';
 
 const DEFAULT_GRACE_PERIOD_MS = 60_000;
 const DEFAULT_IDLE_TTL_MS = 3_600_000;
@@ -84,11 +84,11 @@ export class HoldemRoomManager {
   handleMessage(clientId: string, msg: HoldemClientMessage): void {
     switch (msg.type) {
       case 'he_create':
-        return this.handleCreate(clientId, msg.playerName, msg.faceSet);
+        return this.handleCreate(clientId, msg.playerName, lookOf(msg));
       case 'he_join':
-        return this.handleJoin(clientId, msg.roomCode, msg.playerName, msg.faceSet);
+        return this.handleJoin(clientId, msg.roomCode, msg.playerName, lookOf(msg));
       case 'he_reconnect':
-        return this.handleReconnect(clientId, msg.roomCode, msg.playerToken, msg.faceSet);
+        return this.handleReconnect(clientId, msg.roomCode, msg.playerToken, lookOf(msg));
       case 'he_add_bot': {
         const ctx = this.requireHost(clientId);
         if (!ctx) return;
@@ -153,7 +153,7 @@ export class HoldemRoomManager {
 
   // ------------------------------------------------------------------
 
-  private handleCreate(clientId: string, rawName: string, faceSet?: FaceSetId): void {
+  private handleCreate(clientId: string, rawName: string, look: PlayerLook): void {
     if (this.clientToRoom.has(clientId)) return this.error(clientId, 'Anda sudah berada di sebuah meja.');
     const name = normalizePlayerName(rawName);
     if (!name) return this.error(clientId, 'Nama pemain tidak boleh kosong.');
@@ -168,11 +168,11 @@ export class HoldemRoomManager {
     };
     room.runner = new HoldemTableRunner({ ...this.runnerOptions, onChange: () => this.broadcast(room) });
     this.rooms.set(code, room);
-    this.seatHuman(room, 0, clientId, name, faceSet);
+    this.seatHuman(room, 0, clientId, name, look);
     this.touch(room);
   }
 
-  private handleJoin(clientId: string, rawCode: string, rawName: string, faceSet?: FaceSetId): void {
+  private handleJoin(clientId: string, rawCode: string, rawName: string, look: PlayerLook): void {
     if (this.clientToRoom.has(clientId)) return this.error(clientId, 'Anda sudah berada di sebuah meja.');
     const name = normalizePlayerName(rawName);
     if (!name) return this.error(clientId, 'Nama pemain tidak boleh kosong.');
@@ -180,11 +180,11 @@ export class HoldemRoomManager {
     if (!room) return this.error(clientId, "Meja Texas Hold'em tidak ditemukan.");
     const seatIndex = room.runner.firstFreeSeat();
     if (seatIndex === null) return this.error(clientId, 'Meja sudah penuh.');
-    this.seatHuman(room, seatIndex, clientId, name, faceSet);
+    this.seatHuman(room, seatIndex, clientId, name, look);
     this.touch(room);
   }
 
-  private handleReconnect(clientId: string, rawCode: string, token: string, faceSet?: FaceSetId): void {
+  private handleReconnect(clientId: string, rawCode: string, token: string, look: PlayerLook): void {
     const room = this.rooms.get(rawCode.trim().toUpperCase());
     const entry = room ? [...room.humans.entries()].find(([, h]) => h.token === token) : undefined;
     if (!room || !entry) return this.error(clientId, 'Sesi meja sudah berakhir.');
@@ -200,7 +200,7 @@ export class HoldemRoomManager {
       playerToken: token,
       isHost: room.hostSeat === seatIndex,
     });
-    room.runner.setFaceSet(seatIndex, faceSet);
+    room.runner.setLook(seatIndex, look);
     room.runner.setConnected(seatIndex, true);
     this.touch(room);
   }
@@ -221,7 +221,7 @@ export class HoldemRoomManager {
     seatIndex: number,
     clientId: string,
     name: string,
-    faceSet: FaceSetId | undefined,
+    look: PlayerLook,
   ): void {
     const token = generatePlayerToken();
     room.humans.set(seatIndex, { clientId, token, graceTimer: null });
@@ -233,7 +233,7 @@ export class HoldemRoomManager {
       playerToken: token,
       isHost: room.hostSeat === seatIndex,
     });
-    room.runner.seatPlayer(seatIndex, { name, isBot: false, faceSet });
+    room.runner.seatPlayer(seatIndex, { name, isBot: false, look });
   }
 
   private dropHuman(room: HoldemRoom, seatIndex: number): void {

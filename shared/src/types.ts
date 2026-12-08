@@ -1,4 +1,4 @@
-import type { FaceSetId } from './cosmetics';
+import type { CardBackId, FaceSetId, FrameId } from './cosmetics';
 
 export type Suit = 'D' | 'C' | 'H' | 'S';
 
@@ -58,6 +58,10 @@ export interface SeatSnapshot {
   bombRole?: BombRole | null;
   /** J-Q-K artwork the player at this seat has equipped (absent = plain). */
   faceSet?: FaceSetId;
+  /** Card back design shown on this player's face-down cards (absent = theme default). */
+  cardBack?: CardBackId;
+  /** Frame around this player's avatar (absent = none). */
+  frame?: FrameId;
 }
 
 export type BombRole = 'bomber' | 'bombed';

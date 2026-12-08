@@ -1,5 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { HoldemTableState } from '@capsa/shared';
+import { AvatarFrame } from '../../cosmetics/Frame';
+import { seatFrame } from '../../cosmetics/store';
 import type { HeTransport } from '../../transport/heTransport';
 import { formatChips } from '../../wallet/wallet';
 import { Button3D } from '../Button3D';
@@ -40,6 +42,7 @@ export function HoldemWaiting({ state, transport, onLeave }: HoldemWaitingProps)
                       aria-hidden="true"
                     >
                       {seat.isEmpty ? seat.seatIndex + 1 : seat.name.charAt(0).toUpperCase()}
+                      {!seat.isEmpty && <AvatarFrame frame={seatFrame(seat, state.viewerSeatIndex)} />}
                     </span>
                     <span className={styles.seatName}>
                       {seat.isEmpty ? 'Kursi kosong' : seat.name}

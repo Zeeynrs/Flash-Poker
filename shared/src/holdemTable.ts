@@ -9,7 +9,7 @@ import {
   type HoldemStreet,
 } from './holdem';
 import { chooseHoldemBotAction } from './holdemBot';
-import type { FaceSetId } from './cosmetics';
+import type { CardBackId, FaceSetId, FrameId, PlayerLook } from './cosmetics';
 import type { Card } from './types';
 
 /**
@@ -47,6 +47,10 @@ export interface HoldemSeatView {
   won: number;
   /** J-Q-K artwork the player at this seat has equipped (absent = plain). */
   faceSet?: FaceSetId;
+  /** Card back design shown on this player's face-down cards (absent = theme default). */
+  cardBack?: CardBackId;
+  /** Frame around this player's avatar (absent = none). */
+  frame?: FrameId;
 }
 
 export interface HoldemTableState {
@@ -86,7 +90,7 @@ interface TableSeat {
   rebuys: number;
   leaving: boolean;
   won: number;
-  faceSet: FaceSetId | undefined;
+  look: PlayerLook;
 }
 
 export interface HoldemTableOptions {
@@ -106,7 +110,7 @@ export interface HoldemTableOptions {
 const BOT_NAMES = ['Bot Ani', 'Bot Bima', 'Bot Citra', 'Bot Dewa', 'Bot Eka', 'Bot Fajar'];
 
 function emptySeat(seatIndex: number): TableSeat {
-  return { seatIndex, occupied: false, name: '', isBot: false, connected: false, stack: 0, rebuys: 0, leaving: false, won: 0, faceSet: undefined };
+  return { seatIndex, occupied: false, name: '', isBot: false, connected: false, stack: 0, rebuys: 0, leaving: false, won: 0, look: {} };
 }
 
 export class HoldemTableRunner {
@@ -165,7 +169,7 @@ export class HoldemTableRunner {
 
   seatPlayer(
     seatIndex: number,
-    player: { name: string; isBot: boolean; stack?: number; faceSet?: FaceSetId | undefined },
+    player: { name: string; isBot: boolean; stack?: number; look?: PlayerLook },
   ): boolean {
     const seat = this.seats[seatIndex];
     if (!seat || seat.occupied) return false;
@@ -175,7 +179,7 @@ export class HoldemTableRunner {
       isBot: player.isBot,
       connected: true,
       stack: player.stack ?? this.startingStack,
-      faceSet: player.isBot ? undefined : player.faceSet,
+      look: player.isBot ? {} : { ...player.look },
     });
     this.maybeStartHand();
     this.onChange();
@@ -208,11 +212,11 @@ export class HoldemTableRunner {
     return stack;
   }
 
-  /** Update the J-Q-K skin shown for a seated human (e.g. after they reconnect with a new one). */
-  setFaceSet(seatIndex: number, faceSet: FaceSetId | undefined): void {
+  /** Update the cosmetics shown for a seated human (e.g. after they reconnect with new ones). */
+  setLook(seatIndex: number, look: PlayerLook): void {
     const seat = this.seats[seatIndex];
-    if (!seat || !seat.occupied || seat.isBot || seat.faceSet === faceSet) return;
-    seat.faceSet = faceSet;
+    if (!seat || !seat.occupied || seat.isBot) return;
+    seat.look = { ...look };
     this.onChange();
   }
 
@@ -464,7 +468,7 @@ export class HoldemTableRunner {
           hole,
           handLabel: showCards && result?.hand ? result.hand.label : null,
           won: seat.won,
-          ...(seat.occupied && seat.faceSet ? { faceSet: seat.faceSet } : {}),
+          ...(seat.occupied ? seat.look : {}),
         };
       }),
       community: hand ? [...hand.community] : [],
@@ -485,9 +489,9 @@ export class HoldemTableRunner {
 }
 
 export type HoldemClientMessage =
-  | { type: 'he_create'; playerName: string; faceSet?: FaceSetId }
-  | { type: 'he_join'; roomCode: string; playerName: string; faceSet?: FaceSetId }
-  | { type: 'he_reconnect'; roomCode: string; playerToken: string; faceSet?: FaceSetId }
+  | { type: 'he_create'; playerName: string } & PlayerLook
+  | { type: 'he_join'; roomCode: string; playerName: string } & PlayerLook
+  | { type: 'he_reconnect'; roomCode: string; playerToken: string } & PlayerLook
   | { type: 'he_add_bot'; seatIndex?: number }
   | { type: 'he_remove_bot'; seatIndex: number }
   | { type: 'he_start' }

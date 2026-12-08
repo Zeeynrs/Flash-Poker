@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import QRCode from 'qrcode';
 import type { ClientGameState, SuitMode } from '@capsa/shared';
+import { AvatarFrame } from '../cosmetics/Frame';
+import { seatFrame } from '../cosmetics/store';
 import type { ConnectionStatus } from '../transport/types';
 import { Button3D } from './Button3D';
 import { CloseIcon } from './Icons';
@@ -318,6 +320,7 @@ export function WaitingRoom({
                       aria-hidden="true"
                     >
                       {isEmpty ? seat.seatIndex + 1 : seat.name.trim().charAt(0).toUpperCase()}
+                      {!isEmpty && <AvatarFrame frame={seatFrame(seat, state.viewerSeatIndex)} />}
                     </span>
                     <div className={styles.seatInfo}>
                       <div className={styles.seatHeader}>

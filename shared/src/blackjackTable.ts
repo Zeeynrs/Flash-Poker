@@ -1,5 +1,5 @@
 import type { BlackjackAction, BlackjackHand } from './blackjack';
-import type { FaceSetId } from './cosmetics';
+import type { CardBackId, FaceSetId, FrameId, PlayerLook } from './cosmetics';
 import type { Card } from './types';
 
 /** Online Blackjack table (server authoritative). Everyone gets the same table stack. */
@@ -30,6 +30,10 @@ export interface BlackjackTableSeat {
   activeHand: number;
   /** J-Q-K artwork the player at this seat has equipped (absent = plain). */
   faceSet?: FaceSetId;
+  /** Card back design shown on this player's face-down cards (absent = theme default). */
+  cardBack?: CardBackId;
+  /** Frame around this player's avatar (absent = none). */
+  frame?: FrameId;
 }
 
 export interface BlackjackTableState {
@@ -53,9 +57,9 @@ export interface BlackjackTableState {
 }
 
 export type BlackjackClientMessage =
-  | { type: 'bj_create'; playerName: string; faceSet?: FaceSetId }
-  | { type: 'bj_join'; roomCode: string; playerName: string; faceSet?: FaceSetId }
-  | { type: 'bj_reconnect'; roomCode: string; playerToken: string; faceSet?: FaceSetId }
+  | { type: 'bj_create'; playerName: string } & PlayerLook
+  | { type: 'bj_join'; roomCode: string; playerName: string } & PlayerLook
+  | { type: 'bj_reconnect'; roomCode: string; playerToken: string } & PlayerLook
   | { type: 'bj_add_bot'; seatIndex?: number }
   | { type: 'bj_remove_bot'; seatIndex: number }
   | { type: 'bj_start' }

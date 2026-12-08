@@ -49,12 +49,20 @@ describe('equipped J-Q-K skins at online tables', () => {
     expect(
       parseHoldemMessage(JSON.stringify({ type: 'he_reconnect', roomCode: 'X', playerToken: 't', faceSet: 'wayang' })),
     ).toEqual({ type: 'he_reconnect', roomCode: 'X', playerToken: 't', faceSet: 'wayang' });
+    expect(
+      parseBlackjackMessage(
+        JSON.stringify({ type: 'bj_join', roomCode: 'X', playerName: 'A', cardBack: 'galaksi', frame: 'api' }),
+      ),
+    ).toEqual({ type: 'bj_join', roomCode: 'X', playerName: 'A', cardBack: 'galaksi', frame: 'api' });
+    expect(
+      parseClientMessage(JSON.stringify({ type: 'create_room', playerName: 'A', cardBack: 'emas2', frame: 'polos' })),
+    ).toEqual({ type: 'create_room', playerName: 'A' });
   });
 
   it('Capsa: other players see each seat’s skin in the waiting room and during play', () => {
     const box = inbox<ServerToClientMessage>();
     const manager = new RoomManager({ sendToClient: box.send, botDelayMs: 1_000, turnTimeLimitMs: 0 });
-    manager.handleMessage('a', { type: 'create_room', playerName: 'Ani', faceSet: 'neon' });
+    manager.handleMessage('a', { type: 'create_room', playerName: 'Ani', faceSet: 'neon', cardBack: 'kawung', frame: 'neon' });
     const code = box.last('a', 'joined').roomCode;
     manager.handleMessage('b', { type: 'join_room', roomCode: code, playerName: 'Budi', faceSet: 'hewan' });
     manager.handleMessage('a', { type: 'add_bot' });
@@ -62,6 +70,7 @@ describe('equipped J-Q-K skins at online tables', () => {
 
     const seatsSeenByB = (): ClientGameState['seats'] => box.last('b', 'state').state.seats;
     expect(seatsSeenByB().map((s) => s.faceSet)).toEqual(['neon', 'hewan', undefined, undefined]);
+    expect(seatsSeenByB()[0]).toMatchObject({ cardBack: 'kawung', frame: 'neon' });
 
     manager.handleMessage('a', { type: 'start_game' });
     expect(box.last('b', 'state').state.roomPhase).toBe('playing');
@@ -72,6 +81,8 @@ describe('equipped J-Q-K skins at online tables', () => {
     manager.handleDisconnect('a');
     manager.handleMessage('a2', { type: 'reconnect_room', roomCode: code, playerToken: token, faceSet: 'wayang' });
     expect(seatsSeenByB()[0]!.faceSet).toBe('wayang');
+    // Reconnecting without the old back/frame removes them.
+    expect(seatsSeenByB()[0]!.cardBack).toBeUndefined();
     manager.dispose();
   });
 

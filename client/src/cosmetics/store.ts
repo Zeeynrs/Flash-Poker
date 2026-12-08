@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { FaceSetId } from './FaceArt';
+import type { CardBackId, FaceSetId, FrameId, PlayerLook } from '@capsa/shared';
 
 /**
  * Diamonds (a reward currency separate from chips) and cosmetic items, stored on this device.
@@ -7,17 +7,26 @@ import type { FaceSetId } from './FaceArt';
 
 export const DIAMONDS_PER_WIN = 5;
 
-export type ShopCategory = 'faces';
+export type FeltId = 'hijau' | 'biru' | 'merah' | 'ungu' | 'hitam';
 
-export interface ShopItem {
-  id: FaceSetId;
-  category: ShopCategory;
+export interface EquippedItems {
+  faces: FaceSetId;
+  backs: CardBackId;
+  felts: FeltId;
+  frames: FrameId;
+}
+
+export type ShopCategory = keyof EquippedItems;
+
+export interface ShopItem<C extends ShopCategory = ShopCategory> {
+  id: EquippedItems[C];
+  category: C;
   name: string;
   description: string;
   price: number;
 }
 
-export const FACE_SETS: readonly ShopItem[] = [
+export const FACE_SETS: readonly ShopItem<'faces'>[] = [
   { id: 'klasik', category: 'faces', name: 'Klasik', description: 'Tampilan polos bawaan.', price: 0 },
   { id: 'kerajaan', category: 'faces', name: 'Kerajaan', description: 'Raja, ratu, dan ksatria ala kartu remi.', price: 15 },
   { id: 'hewan', category: 'faces', name: 'Hewan Lucu', description: 'Rubah, kucing, dan singa bermahkota.', price: 20 },
@@ -25,43 +34,98 @@ export const FACE_SETS: readonly ShopItem[] = [
   { id: 'neon', category: 'faces', name: 'Neon', description: 'Lampu neon synthwave yang menyala.', price: 50 },
 ];
 
+export const CARD_BACKS: readonly ShopItem<'backs'>[] = [
+  { id: 'klasik', category: 'backs', name: 'Klasik', description: 'Motif garis bawaan, ikut warna tema.', price: 0 },
+  { id: 'biru', category: 'backs', name: 'Biru Berlian', description: 'Anyaman berlian biru tua yang rapi.', price: 10 },
+  { id: 'kawung', category: 'backs', name: 'Batik Kawung', description: 'Motif kawung cokelat-krem khas Jawa.', price: 15 },
+  { id: 'emas', category: 'backs', name: 'Hitam Emas', description: 'Hitam elegan dengan bingkai dan berlian emas.', price: 20 },
+  { id: 'galaksi', category: 'backs', name: 'Galaksi', description: 'Nebula ungu-magenta penuh bintang.', price: 25 },
+];
+
+export const FELTS: readonly ShopItem<'felts'>[] = [
+  { id: 'hijau', category: 'felts', name: 'Hijau Kasino', description: 'Kain meja bawaan sesuai tema.', price: 0 },
+  { id: 'biru', category: 'felts', name: 'Biru Samudra', description: 'Kain biru tua yang tenang.', price: 10 },
+  { id: 'merah', category: 'felts', name: 'Merah Marun', description: 'Kain merah marun ala ruang VIP.', price: 10 },
+  { id: 'ungu', category: 'felts', name: 'Ungu Royal', description: 'Kain ungu bangsawan.', price: 15 },
+  { id: 'hitam', category: 'felts', name: 'Hitam Onyx', description: 'Kain arang gelap yang mewah.', price: 20 },
+];
+
+export const FRAMES: readonly ShopItem<'frames'>[] = [
+  { id: 'polos', category: 'frames', name: 'Polos', description: 'Tanpa bingkai.', price: 0 },
+  { id: 'emas', category: 'frames', name: 'Daun Emas', description: 'Cincin emas dengan untaian daun.', price: 15 },
+  { id: 'permata', category: 'frames', name: 'Permata', description: 'Cincin perak bertabur enam permata.', price: 20 },
+  { id: 'api', category: 'frames', name: 'Api', description: 'Lidah api yang menyala di sekeliling.', price: 25 },
+  { id: 'neon', category: 'frames', name: 'Neon', description: 'Cincin ganda cyan-magenta yang berpendar.', price: 25 },
+  { id: 'mahkota', category: 'frames', name: 'Mahkota', description: 'Cincin emas dengan mahkota di atasnya.', price: 40 },
+];
+
+export const SHOP_ITEMS: { [C in ShopCategory]: readonly ShopItem<C>[] } = {
+  faces: FACE_SETS,
+  backs: CARD_BACKS,
+  felts: FELTS,
+  frames: FRAMES,
+};
+
+const CATEGORIES = Object.keys(SHOP_ITEMS) as ShopCategory[];
+
 interface Saved {
   diamonds: number;
+  /** Bought items as `category:id`. Free items are always owned. */
   owned: string[];
-  equipped: { faces: FaceSetId };
+  equipped: EquippedItems;
 }
 
 const STORAGE_KEY = 'flash_poker_cosmetics';
 const AWARDED_KEY = 'flash_poker_awarded';
-const DEFAULT: Saved = { diamonds: 0, owned: ['klasik'], equipped: { faces: 'klasik' } };
+const DEFAULT_EQUIPPED: EquippedItems = { faces: 'klasik', backs: 'klasik', felts: 'hijau', frames: 'polos' };
+const DEFAULT: Saved = { diamonds: 0, owned: [], equipped: DEFAULT_EQUIPPED };
 
-function isFaceSet(value: unknown): value is FaceSetId {
-  return FACE_SETS.some((item) => item.id === value);
+const itemKey = (category: ShopCategory, id: string) => `${category}:${id}`;
+
+function findItem(category: ShopCategory, id: unknown): ShopItem | undefined {
+  return (SHOP_ITEMS[category] as readonly ShopItem[]).find((item) => item.id === id);
+}
+
+function ownsIn(owned: readonly string[], category: ShopCategory, id: string): boolean {
+  const item = findItem(category, id);
+  return Boolean(item) && (item!.price === 0 || owned.includes(itemKey(category, id)));
 }
 
 function load(): Saved {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return { ...DEFAULT, owned: [...DEFAULT.owned] };
-    const parsed = JSON.parse(raw) as Partial<Saved>;
-    const owned = Array.isArray(parsed.owned) ? parsed.owned.filter((id) => typeof id === 'string') : [];
-    if (!owned.includes('klasik')) owned.push('klasik');
-    const faces = parsed.equipped?.faces;
-    return {
-      diamonds: Number.isFinite(parsed.diamonds) && parsed.diamonds! >= 0 ? Math.floor(parsed.diamonds!) : 0,
-      owned,
-      equipped: { faces: isFaceSet(faces) && owned.includes(faces) ? faces : 'klasik' },
-    };
+    if (!raw) return DEFAULT;
+    const parsed = JSON.parse(raw) as { diamonds?: unknown; owned?: unknown; equipped?: Record<string, unknown> };
+    // Older saves listed J-Q-K sets by bare id.
+    const owned = Array.isArray(parsed.owned)
+      ? parsed.owned.filter((id): id is string => typeof id === 'string').map((id) => (id.includes(':') ? id : itemKey('faces', id)))
+      : [];
+    const equipped = { ...DEFAULT_EQUIPPED } as Record<ShopCategory, string>;
+    for (const category of CATEGORIES) {
+      const id = parsed.equipped?.[category];
+      if (typeof id === 'string' && ownsIn(owned, category, id)) equipped[category] = id;
+    }
+    const diamonds = typeof parsed.diamonds === 'number' && parsed.diamonds >= 0 ? Math.floor(parsed.diamonds) : 0;
+    return { diamonds, owned, equipped: equipped as unknown as EquippedItems };
   } catch {
-    return { ...DEFAULT, owned: [...DEFAULT.owned] };
+    return DEFAULT;
   }
 }
 
 let state: Saved = typeof window !== 'undefined' ? load() : DEFAULT;
 const listeners = new Set<() => void>();
 
+/** The table felt is a page-wide colour, so it lives on <html data-felt>. */
+function applyFelt(felt: FeltId): void {
+  if (typeof document === 'undefined') return;
+  if (felt === 'hijau') delete document.documentElement.dataset.felt;
+  else document.documentElement.dataset.felt = felt;
+}
+applyFelt(state.equipped.felts);
+
 function commit(next: Saved): void {
   state = next;
+  applyFelt(state.equipped.felts);
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
   } catch {
@@ -87,21 +151,39 @@ export function useEquippedFaceSet(): FaceSetId {
   return useCosmetics().equipped.faces;
 }
 
-export function isOwned(id: string): boolean {
-  return state.owned.includes(id);
+export function useEquippedCardBack(): CardBackId {
+  return useCosmetics().equipped.backs;
+}
+
+export function useEquippedFrame(): FrameId {
+  return useCosmetics().equipped.frames;
+}
+
+export function isOwned(item: ShopItem): boolean {
+  return ownsIn(state.owned, item.category, item.id);
 }
 
 /** Spend diamonds on an item; returns an error message or null on success. */
 export function buyItem(item: ShopItem): string | null {
-  if (isOwned(item.id)) return 'Item ini sudah Anda miliki.';
+  if (isOwned(item)) return 'Item ini sudah Anda miliki.';
   if (state.diamonds < item.price) return 'Diamond tidak cukup.';
-  commit({ ...state, diamonds: state.diamonds - item.price, owned: [...state.owned, item.id] });
+  commit({
+    ...state,
+    diamonds: state.diamonds - item.price,
+    owned: [...state.owned, itemKey(item.category, item.id)],
+  });
   return null;
 }
 
+/** Put on an owned item (replacing the one in its category). */
+export function equipItem(item: ShopItem): void {
+  if (!isOwned(item)) return;
+  commit({ ...state, equipped: { ...state.equipped, [item.category]: item.id } });
+}
+
 export function equipFaceSet(id: FaceSetId): void {
-  if (!isOwned(id)) return;
-  commit({ ...state, equipped: { ...state.equipped, faces: id } });
+  const item = findItem('faces', id);
+  if (item) equipItem(item);
 }
 
 // ------------------------------------------------------------------ earning
@@ -157,6 +239,21 @@ export function hashKey(text: string): string {
   return (h >>> 0).toString(36);
 }
 
+type SeatLook = { seatIndex: number } & PlayerLook;
+
+/** Card back for a seat's face-down cards: the viewer's own equipped one, otherwise what that player shows. */
+export function seatCardBack(seat: SeatLook | undefined, viewerSeatIndex: number): CardBackId | undefined {
+  if (!seat || seat.seatIndex === viewerSeatIndex) return undefined;
+  return seat.cardBack ?? 'klasik';
+}
+
+/** Avatar frame for a seat: the viewer's own equipped one, otherwise what that player shows. */
+export function seatFrame(seat: SeatLook | undefined, viewerSeatIndex: number): FrameId {
+  if (!seat) return 'polos';
+  if (seat.seatIndex === viewerSeatIndex) return state.equipped.frames;
+  return seat.frame ?? 'polos';
+}
+
 /**
  * Which J-Q-K skin to draw a seat's cards with: the viewer's own cards use their equipped skin
  * (undefined = PlayingCard default), everyone else's use the skin that player shows to the table.
@@ -169,10 +266,15 @@ export function seatFaceSet(
   return seat.faceSet ?? 'klasik';
 }
 
-/** Add the equipped J-Q-K skin to a create/join/reconnect message so other players see it. */
-export function withEquippedFaceSet<T extends object>(msg: T): T | (T & { faceSet: FaceSetId }) {
-  const faceSet = state.equipped.faces;
-  return faceSet === 'klasik' ? msg : { ...msg, faceSet };
+/** Add the equipped cosmetics to a create/join/reconnect message so other players see them. */
+export function withEquippedLook<T extends object>(msg: T): T & PlayerLook {
+  const { faces, backs, frames } = state.equipped;
+  return {
+    ...msg,
+    ...(faces !== 'klasik' ? { faceSet: faces } : {}),
+    ...(backs !== 'klasik' ? { cardBack: backs } : {}),
+    ...(frames !== 'polos' ? { frame: frames } : {}),
+  };
 }
 
 export function formatDiamonds(value: number): string {

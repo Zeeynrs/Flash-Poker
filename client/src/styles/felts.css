@@ -1,0 +1,43 @@
+/*
+ * Table felt colours bought in the shop. The equipped one is set on <html data-felt="…">;
+ * shop previews set data-felt on their own element. "hijau" restores the theme's own felt.
+ */
+[data-felt] {
+  --felt: radial-gradient(ellipse at 50% 45%, var(--felt-a) 0%, var(--felt-b) 55%, var(--felt-c) 100%);
+  --felt-ring: var(--felt-b);
+}
+
+/* The light theme draws an inner ring in the felt colour, so re-derive it here. */
+[data-theme='cerah'][data-felt],
+[data-theme='cerah'] [data-felt] {
+  --felt-shadow: 0 8px 0 #1d3b2f, inset 0 0 0 14px var(--felt-ring);
+}
+
+[data-felt='hijau'] {
+  --felt: var(--felt-theme);
+  --felt-ring: #2a9461;
+}
+
+[data-felt='biru'] {
+  --felt-a: #2f72ba;
+  --felt-b: #1f4f8a;
+  --felt-c: #13325a;
+}
+
+[data-felt='merah'] {
+  --felt-a: #a83a50;
+  --felt-b: #7c2337;
+  --felt-c: #4e1422;
+}
+
+[data-felt='ungu'] {
+  --felt-a: #7351b8;
+  --felt-b: #50358c;
+  --felt-c: #30205a;
+}
+
+[data-felt='hitam'] {
+  --felt-a: #41464f;
+  --felt-b: #282c33;
+  --felt-c: #15171b;
+}

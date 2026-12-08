@@ -9,7 +9,8 @@ import {
 } from '@capsa/shared';
 import { playSound } from '../../audio/sound';
 import type { BjTransport, BlackjackSnapshot } from '../../transport/bjTransport';
-import { DIAMONDS_PER_WIN, awardDiamonds, seatFaceSet } from '../../cosmetics/store';
+import { AvatarFrame, frameTagClass } from '../../cosmetics/Frame';
+import { DIAMONDS_PER_WIN, awardDiamonds, seatFaceSet, seatFrame } from '../../cosmetics/store';
 import { formatChips } from '../../wallet/wallet';
 import { Button3D } from '../Button3D';
 import { CloseIcon } from '../Icons';
@@ -112,6 +113,7 @@ function WaitingView({ state, transport }: { state: BlackjackTableState; transpo
                   aria-hidden="true"
                 >
                   {seat.isEmpty ? seat.seatIndex + 1 : seat.name.charAt(0).toUpperCase()}
+                  {!seat.isEmpty && <AvatarFrame frame={seatFrame(seat, state.viewerSeatIndex)} />}
                 </span>
                 <span className={styles.seatName}>
                   {seat.isEmpty ? 'Kursi kosong' : seat.name}
@@ -202,7 +204,9 @@ function SeatSpot({
       <div className={`${tableStyles.betRing} ${totalBet > 0 ? tableStyles.betRingOn : ''}`}>
         {totalBet > 0 && <ChipStack amount={totalBet} />}
       </div>
-      <span className={`${tableStyles.nameTag} ${styles.spotTag}`}>
+      <span
+        className={`${tableStyles.nameTag} ${styles.spotTag} ${frameTagClass(seatFrame(seat, state.viewerSeatIndex))}`}
+      >
         <span className={styles.spotName}>
           {seat.name}
           {isSelf ? ' (Anda)' : ''}

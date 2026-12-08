@@ -207,6 +207,107 @@
   background: repeating-linear-gradient(45deg, var(--back-a) 0 4px, var(--back-b) 4px 8px);
 }
 
+/* Shop card backs. Each sets its own colours; ::before draws an inner frame line. */
+.back_biru,
+.back_kawung,
+.back_emas,
+.back_galaksi {
+  --back-frame: #ffffff;
+}
+
+.back_biru .cardBackPattern,
+.back_kawung .cardBackPattern,
+.back_emas .cardBackPattern,
+.back_galaksi .cardBackPattern {
+  border-radius: inherit;
+}
+
+.back_biru .cardBackPattern::before,
+.back_kawung .cardBackPattern::before,
+.back_emas .cardBackPattern::before,
+.back_galaksi .cardBackPattern::before {
+  content: '';
+  position: absolute;
+  inset: 3px;
+  border: 1px solid var(--back-line);
+  border-radius: 3px;
+}
+
+.back_biru {
+  --back-line: rgba(255, 255, 255, 0.55);
+  background: #15306a;
+}
+
+.back_biru .cardBackPattern {
+  background:
+    repeating-linear-gradient(45deg, transparent 0 5px, rgba(173, 205, 255, 0.35) 5px 6px),
+    repeating-linear-gradient(-45deg, transparent 0 5px, rgba(173, 205, 255, 0.35) 5px 6px),
+    radial-gradient(ellipse at 50% 50%, #2a57b0 0%, #173a80 60%, #10285a 100%);
+}
+
+.back_kawung {
+  --back-frame: #f3e2bd;
+  --back-line: rgba(243, 226, 189, 0.7);
+  background: #5b2d14;
+}
+
+.back_kawung .cardBackPattern {
+  background:
+    radial-gradient(circle at 50% 50%, #3b1a0a 0 1.2px, transparent 1.6px),
+    radial-gradient(ellipse 3.2px 5px at 50% 0, #e4c07a 0 92%, transparent 100%),
+    radial-gradient(ellipse 3.2px 5px at 50% 100%, #e4c07a 0 92%, transparent 100%),
+    radial-gradient(ellipse 5px 3.2px at 0 50%, #e4c07a 0 92%, transparent 100%),
+    radial-gradient(ellipse 5px 3.2px at 100% 50%, #e4c07a 0 92%, transparent 100%),
+    #6b3518;
+  background-size: 12px 12px;
+  background-position: center;
+}
+
+.back_emas {
+  --back-frame: #e8b923;
+  --back-line: #e8b923;
+  background: #121212;
+}
+
+.back_emas .cardBackPattern {
+  background:
+    repeating-linear-gradient(90deg, rgba(232, 185, 35, 0.14) 0 1px, transparent 1px 7px),
+    linear-gradient(160deg, #262626 0%, #0d0d0d 100%);
+}
+
+.back_emas .cardBackPattern::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 34%;
+  aspect-ratio: 1;
+  border: 2px solid #e8b923;
+  background: radial-gradient(circle, #f6d76b 0 22%, transparent 24%);
+  transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow: 0 0 6px rgba(232, 185, 35, 0.6);
+}
+
+.back_galaksi {
+  --back-frame: #d9c8ff;
+  --back-line: rgba(217, 200, 255, 0.45);
+  background: #0c0a24;
+}
+
+.back_galaksi .cardBackPattern {
+  background:
+    radial-gradient(1px 1px at 18% 22%, #ffffff 98%, transparent),
+    radial-gradient(1px 1px at 72% 14%, #ffffff 98%, transparent),
+    radial-gradient(1.4px 1.4px at 40% 64%, #ffffff 98%, transparent),
+    radial-gradient(1px 1px at 82% 58%, #fff3c4 98%, transparent),
+    radial-gradient(1px 1px at 26% 86%, #ffffff 98%, transparent),
+    radial-gradient(1.4px 1.4px at 64% 88%, #cfe9ff 98%, transparent),
+    radial-gradient(1px 1px at 56% 38%, #ffffff 98%, transparent),
+    radial-gradient(ellipse 70% 45% at 30% 32%, rgba(124, 77, 255, 0.85) 0%, transparent 70%),
+    radial-gradient(ellipse 65% 45% at 72% 72%, rgba(230, 57, 160, 0.75) 0%, transparent 70%),
+    #0c0a24;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .card {
     transition: none;

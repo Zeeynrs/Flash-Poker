@@ -5,10 +5,10 @@ import type {
   HoldemAction,
   HoldemClientMessage,
   ClientGameState,
-  FaceSetId,
+  PlayerLook,
   SuitMode,
 } from '@capsa/shared';
-import { parseFaceSet } from '@capsa/shared';
+import { parsePlayerLook } from '@capsa/shared';
 
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const MAX_PLAYER_NAME_LENGTH = 24;
@@ -22,9 +22,9 @@ export function normalizePlayerName(rawName: string): string | null {
 }
 
 export type ClientToServerMessage =
-  | { type: 'create_room'; playerName: string; suitMode?: SuitMode; faceSet?: FaceSetId }
-  | { type: 'join_room'; roomCode: string; playerName: string; faceSet?: FaceSetId }
-  | { type: 'reconnect_room'; roomCode: string; playerToken: string; faceSet?: FaceSetId }
+  | ({ type: 'create_room'; playerName: string; suitMode?: SuitMode } & PlayerLook)
+  | ({ type: 'join_room'; roomCode: string; playerName: string } & PlayerLook)
+  | ({ type: 'reconnect_room'; roomCode: string; playerToken: string } & PlayerLook)
   | { type: 'add_bot'; seatIndex?: number }
   | { type: 'remove_bot'; seatIndex: number }
   | { type: 'set_suit_mode'; suitMode: SuitMode }
@@ -61,10 +61,18 @@ function isIntegerNumber(value: unknown): value is number {
   return typeof value === 'number' && Number.isInteger(value);
 }
 
-/** Optional equipped J-Q-K skin; unknown values are dropped rather than rejecting the message. */
-function withFaceSet(parsed: Record<string, unknown>): { faceSet?: FaceSetId } {
-  const faceSet = parseFaceSet(parsed.faceSet);
-  return faceSet ? { faceSet } : {};
+/** The look fields of an already-parsed join message, without its other fields. */
+export function lookOf(msg: PlayerLook): PlayerLook {
+  const look: PlayerLook = {};
+  if (msg.faceSet) look.faceSet = msg.faceSet;
+  if (msg.cardBack) look.cardBack = msg.cardBack;
+  if (msg.frame) look.frame = msg.frame;
+  return look;
+}
+
+/** Optional equipped cosmetics; unknown values are dropped rather than rejecting the message. */
+function withLook(parsed: Record<string, unknown>): PlayerLook {
+  return parsePlayerLook(parsed);
 }
 
 function isStringArray(value: unknown): value is string[] {
@@ -102,7 +110,7 @@ export function parseClientMessage(raw: string): ClientToServerMessage | null {
         type: 'create_room',
         playerName,
         ...(parsed.suitMode !== undefined ? { suitMode: parsed.suitMode } : {}),
-        ...withFaceSet(parsed),
+        ...withLook(parsed),
       };
     }
 
@@ -118,7 +126,7 @@ export function parseClientMessage(raw: string): ClientToServerMessage | null {
         type: 'join_room',
         roomCode: parsed.roomCode,
         playerName,
-        ...withFaceSet(parsed),
+        ...withLook(parsed),
       };
     }
 
@@ -130,7 +138,7 @@ export function parseClientMessage(raw: string): ClientToServerMessage | null {
         type: 'reconnect_room',
         roomCode: parsed.roomCode,
         playerToken: parsed.playerToken,
-        ...withFaceSet(parsed),
+        ...withLook(parsed),
       };
     }
 
@@ -242,12 +250,12 @@ export function parseBlackjackMessage(raw: string): BlackjackClientMessage | nul
     case 'bj_create': {
       if (typeof parsed.playerName !== 'string') return null;
       const playerName = normalizePlayerName(parsed.playerName);
-      return playerName ? { type: 'bj_create', playerName, ...withFaceSet(parsed) } : null;
+      return playerName ? { type: 'bj_create', playerName, ...withLook(parsed) } : null;
     }
     case 'bj_join': {
       if (typeof parsed.roomCode !== 'string' || typeof parsed.playerName !== 'string') return null;
       const playerName = normalizePlayerName(parsed.playerName);
-      return playerName ? { type: 'bj_join', roomCode: parsed.roomCode, playerName, ...withFaceSet(parsed) } : null;
+      return playerName ? { type: 'bj_join', roomCode: parsed.roomCode, playerName, ...withLook(parsed) } : null;
     }
     case 'bj_reconnect':
       if (typeof parsed.roomCode !== 'string' || typeof parsed.playerToken !== 'string') return null;
@@ -255,7 +263,7 @@ export function parseBlackjackMessage(raw: string): BlackjackClientMessage | nul
         type: 'bj_reconnect',
         roomCode: parsed.roomCode,
         playerToken: parsed.playerToken,
-        ...withFaceSet(parsed),
+        ...withLook(parsed),
       };
     case 'bj_add_bot':
       if (parsed.seatIndex !== undefined && !isIntegerNumber(parsed.seatIndex)) return null;
@@ -309,12 +317,12 @@ export function parseHoldemMessage(raw: string): HoldemClientMessage | null {
     case 'he_create': {
       if (typeof parsed.playerName !== 'string') return null;
       const playerName = normalizePlayerName(parsed.playerName);
-      return playerName ? { type: 'he_create', playerName, ...withFaceSet(parsed) } : null;
+      return playerName ? { type: 'he_create', playerName, ...withLook(parsed) } : null;
     }
     case 'he_join': {
       if (typeof parsed.roomCode !== 'string' || typeof parsed.playerName !== 'string') return null;
       const playerName = normalizePlayerName(parsed.playerName);
-      return playerName ? { type: 'he_join', roomCode: parsed.roomCode, playerName, ...withFaceSet(parsed) } : null;
+      return playerName ? { type: 'he_join', roomCode: parsed.roomCode, playerName, ...withLook(parsed) } : null;
     }
     case 'he_reconnect':
       if (typeof parsed.roomCode !== 'string' || typeof parsed.playerToken !== 'string') return null;
@@ -322,7 +330,7 @@ export function parseHoldemMessage(raw: string): HoldemClientMessage | null {
         type: 'he_reconnect',
         roomCode: parsed.roomCode,
         playerToken: parsed.playerToken,
-        ...withFaceSet(parsed),
+        ...withLook(parsed),
       };
     case 'he_add_bot':
       if (parsed.seatIndex !== undefined && !isIntegerNumber(parsed.seatIndex)) return null;

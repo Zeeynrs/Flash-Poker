@@ -9,7 +9,8 @@ import {
   type HoldemTableState,
 } from '@capsa/shared';
 import { playSound } from '../../audio/sound';
-import { DIAMONDS_PER_WIN, awardDiamonds, hashKey, seatFaceSet } from '../../cosmetics/store';
+import { AvatarFrame } from '../../cosmetics/Frame';
+import { DIAMONDS_PER_WIN, awardDiamonds, hashKey, seatCardBack, seatFaceSet, useEquippedFrame } from '../../cosmetics/store';
 import { formatChips } from '../../wallet/wallet';
 import { Button3D } from '../Button3D';
 import { CloseIcon } from '../Icons';
@@ -155,7 +156,7 @@ function Seat({
                 className={styles.reveal}
               />
             ) : (
-              <PlayingCard key={`b${i}`} faceDown size="table" />
+              <PlayingCard key={`b${i}`} faceDown size="table" cardBack={seatCardBack(seat, state.viewerSeatIndex)} />
             ),
           )}
         </div>
@@ -166,6 +167,7 @@ function Seat({
         aria-hidden="true"
       >
         <span>{initials(seat.name)}</span>
+        <AvatarFrame frame={seat.frame} />
         {state.button === seat.seatIndex && <span className={styles.dealerBtn}>D</span>}
       </span>
       <span className={styles.plate}>
@@ -202,6 +204,7 @@ export function HoldemTable({
   onClearError,
 }: HoldemTableProps) {
   const countdown = useCountdown(state);
+  const myFrame = useEquippedFrame();
   useHoldemSounds(state);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const me = state.seats[state.viewerSeatIndex]!;
@@ -371,6 +374,7 @@ export function HoldemTable({
                 aria-hidden="true"
               >
                 <span>{initials(me.name)}</span>
+                <AvatarFrame frame={myFrame} />
                 {state.button === me.seatIndex && <span className={styles.dealerBtn}>D</span>}
               </span>
               <div className={styles.selfText}>

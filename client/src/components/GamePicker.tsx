@@ -82,7 +82,7 @@ export function GamePicker({ playerName, onPick, onOpenShop }: GamePickerProps) 
             <span className={styles.phoneOnly}>
               <DiamondPill onClick={onOpenShop} />
             </span>
-            <Button3D variant="primary" size="md" onClick={onOpenShop} sub="skin J-Q-K">
+            <Button3D variant="primary" size="md" onClick={onOpenShop} sub="skin & bingkai">
               Toko
             </Button3D>
           </div>

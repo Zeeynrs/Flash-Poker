@@ -1,0 +1,84 @@
+.frame {
+  position: absolute;
+  top: -22%;
+  left: -22%;
+  z-index: 2;
+  width: 144%;
+  height: 144%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.neonGlow {
+  filter: drop-shadow(0 0 3px #3ef2ff) drop-shadow(0 0 5px #ff3ecf);
+}
+
+.flicker {
+  transform-origin: 72px 72px;
+  animation: flicker 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes flicker {
+  from {
+    transform: scale(0.97);
+    opacity: 0.9;
+  }
+  to {
+    transform: scale(1.03);
+    opacity: 1;
+  }
+}
+
+/* Name-tag versions (Blackjack seats have a tag instead of a round avatar). */
+.tag_emas,
+.tag_permata,
+.tag_api,
+.tag_neon,
+.tag_mahkota {
+  position: relative;
+  border-width: 2px !important;
+  border-style: solid !important;
+}
+
+.tag_emas {
+  border-color: #e8b923 !important;
+  box-shadow: 0 0 0 2px rgba(232, 185, 35, 0.3), 0 0 10px rgba(232, 185, 35, 0.35);
+}
+
+.tag_permata {
+  border-color: #c9d2de !important;
+  box-shadow: 0 0 0 2px rgba(77, 171, 255, 0.35), 0 0 10px rgba(181, 123, 255, 0.35);
+}
+
+.tag_api {
+  border-color: #ff6a00 !important;
+  box-shadow: 0 0 0 2px rgba(255, 61, 0, 0.35), 0 0 12px rgba(255, 145, 0, 0.55);
+}
+
+.tag_neon {
+  border-color: #3ef2ff !important;
+  box-shadow: 0 0 6px #3ef2ff, 0 0 12px rgba(255, 62, 207, 0.7);
+}
+
+.tag_mahkota {
+  border-color: #e8b923 !important;
+  box-shadow: 0 0 0 2px rgba(232, 185, 35, 0.3), 0 0 10px rgba(232, 185, 35, 0.35);
+}
+
+.tag_mahkota::before {
+  content: '';
+  position: absolute;
+  top: -13px;
+  left: 50%;
+  width: 22px;
+  height: 12px;
+  transform: translateX(-50%);
+  background: linear-gradient(#fff1a8, #e8b923 60%, #9a6a0c);
+  clip-path: polygon(0 100%, 0 20%, 25% 60%, 50% 0, 75% 60%, 100% 20%, 100% 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flicker {
+    animation: none;
+  }
+}

@@ -146,7 +146,7 @@ export function App() {
     return <GamePicker playerName={readNickname()} onPick={setScreen} onOpenShop={() => setScreen('shop')} />;
   }
   if (!inCapsaSession && screen === 'shop') {
-    return <ShopScreen onBack={goToPicker} />;
+    return <ShopScreen playerName={readNickname()} onBack={goToPicker} />;
   }
   if (!inCapsaSession && screen === 'blackjack') {
     return <BlackjackScreen playerName={readNickname()} onBack={goToPicker} />;

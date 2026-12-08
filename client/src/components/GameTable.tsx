@@ -13,7 +13,8 @@ import {
 import type { ConnectionStatus } from '../transport/types';
 import { playSound, useSoundEnabled } from '../audio/sound';
 import { useTheme } from '../theme/themes';
-import { DIAMONDS_PER_WIN, awardDiamonds, hashKey, seatFaceSet } from '../cosmetics/store';
+import { AvatarFrame } from '../cosmetics/Frame';
+import { DIAMONDS_PER_WIN, awardDiamonds, hashKey, seatFaceSet, useEquippedFrame } from '../cosmetics/store';
 import { AUTO_PASS_DELAY_MS, AUTO_PASS_STAMP_MS, mustPass, useAutoPassEnabled } from './autoPass';
 import { BOMB_BLAST_MS, BombBlast } from './BombBlast';
 import { Button3D } from './Button3D';
@@ -73,11 +74,13 @@ function Avatar({
   countdown,
   active,
   size = 'md',
+  frame,
 }: {
   seat: SeatSnapshot;
   countdown: TurnCountdown;
   active: boolean;
   size?: 'md' | 'sm';
+  frame: SeatSnapshot['frame'];
 }) {
   const timed = active && countdown.seatIndex === seat.seatIndex && countdown.limitMs > 0;
   const fraction = timed ? countdown.fraction : active ? 1 : 0;
@@ -94,6 +97,7 @@ function Avatar({
       aria-hidden="true"
     >
       <span className={styles.avatarFace}>{initials(seat.name)}</span>
+      <AvatarFrame frame={frame} />
     </span>
   );
 }
@@ -146,7 +150,7 @@ function OpponentSeat({
       aria-label={`${seat.name}, ${seat.cardCount} kartu${isTurn ? ', sedang giliran' : ''}`}
     >
       <div className={styles.avatarWrap}>
-        <Avatar seat={seat} countdown={countdown} active={isTurn} />
+        <Avatar seat={seat} countdown={countdown} active={isTurn} frame={seat.frame} />
         {lowCards && <span className={styles.lowBadge}>Tinggal {seat.cardCount}!</span>}
         {seat.bombRole === 'bombed' ? (
           <span className={styles.lowBadge}>Kena bom!</span>
@@ -166,7 +170,7 @@ function OpponentSeat({
         <span className={styles.seatMeta}>
           <span className={styles.backs} aria-hidden="true">
             {Array.from({ length: backs }, (_, i) => (
-              <PlayingCard key={i} faceDown size="back" />
+              <PlayingCard key={i} faceDown size="back" cardBack={seat.cardBack ?? 'klasik'} />
             ))}
           </span>
           <span>
@@ -366,6 +370,7 @@ export function GameTable({
     );
   }, [state.roomPhase, state.roundSummary, state.viewerSeatIndex, state.roomCode]);
 
+  const myFrame = useEquippedFrame();
   const bombEnd = state.roomPhase === 'round_end' ? (state.roundSummary?.bombEnd ?? null) : null;
   const [blastRound, setBlastRound] = useState<number | null>(null);
   const blastSeenRef = useRef<number | null>(null);
@@ -857,7 +862,9 @@ export function GameTable({
                     : ''
               }`}
             >
-              {viewerSeat && <Avatar seat={viewerSeat} countdown={countdown} active={isViewerTurn} size="sm" />}
+              {viewerSeat && (
+                <Avatar seat={viewerSeat} countdown={countdown} active={isViewerTurn} size="sm" frame={myFrame} />
+              )}
               <div className={styles.selfText}>
                 <span className={styles.selfName}>
                   {viewerSeat?.name ?? 'Anda'} <span className={styles.selfYou}>(Anda)</span>

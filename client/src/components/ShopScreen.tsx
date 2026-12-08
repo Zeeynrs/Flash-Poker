@@ -1,7 +1,18 @@
-import { useState, type CSSProperties } from 'react';
-import type { Card, Rank, Suit } from '@capsa/shared';
+import { useState, type CSSProperties, type ReactNode } from 'react';
+import type { CardBackId, Card, FaceSetId, FrameId, Rank, Suit } from '@capsa/shared';
 import { DiamondIcon } from '../cosmetics/Diamond';
-import { DIAMONDS_PER_WIN, FACE_SETS, buyItem, equipFaceSet, formatDiamonds, useCosmetics, type ShopItem } from '../cosmetics/store';
+import { AvatarFrame } from '../cosmetics/Frame';
+import {
+  DIAMONDS_PER_WIN,
+  SHOP_ITEMS,
+  buyItem,
+  equipItem,
+  formatDiamonds,
+  isOwned,
+  useCosmetics,
+  type ShopCategory,
+  type ShopItem,
+} from '../cosmetics/store';
 import { playSound } from '../audio/sound';
 import { Button3D } from './Button3D';
 import { PlayingCard } from './PlayingCard';
@@ -9,22 +20,53 @@ import { ScreenHeader } from './ScreenHeader';
 import styles from './ShopScreen.module.css';
 
 export interface ShopScreenProps {
+  playerName: string;
   onBack: () => void;
 }
 
-const CATEGORIES = [
-  { id: 'faces', label: 'Kartu J-Q-K', ready: true },
-  { id: 'backs', label: 'Belakang Kartu', ready: false },
-  { id: 'felts', label: 'Warna Meja', ready: false },
-  { id: 'frames', label: 'Bingkai Avatar', ready: false },
-] as const;
+const CATEGORIES: { id: ShopCategory; label: string; hint: string }[] = [
+  { id: 'faces', label: 'Kartu J-Q-K', hint: 'Gambar J, Q, dan K di kartumu. Terlihat juga oleh lawan.' },
+  { id: 'backs', label: 'Belakang Kartu', hint: 'Desain kartu tertutupmu. Lawan melihatnya di kursimu.' },
+  { id: 'felts', label: 'Warna Meja', hint: 'Warna kain meja di layarmu sendiri, di semua game.' },
+  { id: 'frames', label: 'Bingkai Avatar', hint: 'Bingkai di sekeliling avatarmu. Terlihat oleh semua pemain.' },
+];
 
 const card = (rank: Rank, suit: Suit): Card => ({ id: `${rank}${suit}`, rank, suit });
 const PREVIEW: Card[] = [card(11, 'H'), card(12, 'S'), card(13, 'H')];
+const fan = (i: number) => ({ '--fan-rot': `${(i - 1) * 8}deg`, '--fan-y': `${i === 1 ? 0 : 6}px` }) as CSSProperties;
 
-export function ShopScreen({ onBack }: ShopScreenProps) {
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'FP';
+  return parts.length === 1 ? parts[0]!.charAt(0).toUpperCase() : (parts[0]!.charAt(0) + parts[1]!.charAt(0)).toUpperCase();
+}
+
+function Preview({ item, playerName }: { item: ShopItem; playerName: string }): ReactNode {
+  switch (item.category) {
+    case 'faces':
+      return PREVIEW.map((c, i) => (
+        <PlayingCard key={c.id} card={c} size="table" faceSet={item.id as FaceSetId} style={fan(i)} />
+      ));
+    case 'backs':
+      return [0, 1, 2].map((i) => <PlayingCard key={i} faceDown size="table" cardBack={item.id as CardBackId} style={fan(i)} />);
+    case 'felts':
+      return PREVIEW.slice(0, 2).map((c, i) => <PlayingCard key={c.id} card={c} size="table" style={fan(i * 2)} />);
+    case 'frames':
+      return (
+        <span className={styles.avatar}>
+          <span className={styles.avatarFace}>{initials(playerName)}</span>
+          <AvatarFrame frame={item.id as FrameId} />
+        </span>
+      );
+  }
+}
+
+export function ShopScreen({ playerName, onBack }: ShopScreenProps) {
   const cosmetics = useCosmetics();
+  const [category, setCategory] = useState<ShopCategory>('faces');
   const [notice, setNotice] = useState<string | null>(null);
+  const active = CATEGORIES.find((c) => c.id === category)!;
+  const items = SHOP_ITEMS[category] as readonly ShopItem[];
 
   const buy = (item: ShopItem) => {
     const error = buyItem(item);
@@ -32,7 +74,7 @@ export function ShopScreen({ onBack }: ShopScreenProps) {
       setNotice(error);
       return;
     }
-    equipFaceSet(item.id);
+    equipItem(item);
     playSound('finish');
     setNotice(`${item.name} dibeli dan langsung dipakai!`);
   };
@@ -57,11 +99,21 @@ export function ShopScreen({ onBack }: ShopScreenProps) {
 
         <nav className={styles.tabs} aria-label="Kategori toko">
           {CATEGORIES.map((c) => (
-            <Button3D key={c.id} size="sm" active={c.id === 'faces'} disabled={!c.ready} sub={c.ready ? undefined : 'segera hadir'}>
+            <Button3D
+              key={c.id}
+              size="sm"
+              active={c.id === category}
+              aria-pressed={c.id === category}
+              onClick={() => {
+                setCategory(c.id);
+                setNotice(null);
+              }}
+            >
               {c.label}
             </Button3D>
           ))}
         </nav>
+        <p className={styles.hint}>{active.hint}</p>
 
         {notice && (
           <p className={styles.notice} role="status">
@@ -70,22 +122,18 @@ export function ShopScreen({ onBack }: ShopScreenProps) {
         )}
 
         <ul className={styles.grid}>
-          {FACE_SETS.map((item) => {
-            const owned = cosmetics.owned.includes(item.id);
-            const equipped = cosmetics.equipped.faces === item.id;
+          {items.map((item) => {
+            const owned = isOwned(item);
+            const equipped = cosmetics.equipped[category] === item.id;
             const short = item.price - cosmetics.diamonds;
             return (
-              <li key={item.id} className={`${styles.item} ${equipped ? styles.itemEquipped : ''}`}>
-                <div className={styles.preview} aria-hidden="true">
-                  {PREVIEW.map((c, i) => (
-                    <PlayingCard
-                      key={c.id}
-                      card={c}
-                      size="table"
-                      faceSet={item.id}
-                      style={{ '--fan-rot': `${(i - 1) * 8}deg`, '--fan-y': `${i === 1 ? 0 : 6}px` } as CSSProperties}
-                    />
-                  ))}
+              <li key={`${category}:${item.id}`} className={`${styles.item} ${equipped ? styles.itemEquipped : ''}`}>
+                <div
+                  className={`${styles.preview} ${category === 'frames' ? styles.previewCentered : ''}`}
+                  data-felt={category === 'felts' ? item.id : undefined}
+                  aria-hidden="true"
+                >
+                  <Preview item={item} playerName={playerName} />
                 </div>
                 <div className={styles.info}>
                   <div className={styles.nameRow}>
@@ -107,7 +155,7 @@ export function ShopScreen({ onBack }: ShopScreenProps) {
                       Sedang dipakai
                     </Button3D>
                   ) : owned ? (
-                    <Button3D size="md" block variant="primary" onClick={() => equipFaceSet(item.id)}>
+                    <Button3D size="md" block variant="primary" onClick={() => equipItem(item)}>
                       Pakai
                     </Button3D>
                   ) : (

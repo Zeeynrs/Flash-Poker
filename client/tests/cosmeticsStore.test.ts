@@ -28,12 +28,39 @@ describe('cosmetics store', () => {
     delete (globalThis as { window?: unknown }).window;
   });
 
-  it('starts with the free klasik set equipped and no diamonds', async () => {
+  it('starts with the free items equipped and no diamonds', async () => {
     const store = await freshStore();
     const s = store.getCosmetics();
     expect(s.diamonds).toBe(0);
-    expect(s.owned).toContain('klasik');
-    expect(s.equipped.faces).toBe('klasik');
+    expect(store.isOwned(store.FACE_SETS[0]!)).toBe(true);
+    expect(s.equipped).toEqual({ faces: 'klasik', backs: 'klasik', felts: 'hijau', frames: 'polos' });
+  });
+
+  it('buys and equips items in every category, and sends the visible ones to the table', async () => {
+    const store = await freshStore();
+    store.awardDiamonds('w', 200, 'test');
+    for (const item of [store.CARD_BACKS[3]!, store.FELTS[2]!, store.FRAMES[5]!]) {
+      expect(store.buyItem(item)).toBeNull();
+      store.equipItem(item);
+    }
+    expect(store.getCosmetics().equipped).toMatchObject({ backs: 'emas', felts: 'merah', frames: 'mahkota' });
+    expect(store.getCosmetics().diamonds).toBe(200 - 20 - 10 - 40);
+    // The felt is only local; the back and frame go to other players.
+    expect(store.withEquippedLook({ type: 'x' })).toEqual({ type: 'x', cardBack: 'emas', frame: 'mahkota' });
+  });
+
+  it('keeps J-Q-K sets bought before the shop had categories', async () => {
+    vi.resetModules();
+    const local = memoryStorage();
+    local.setItem(
+      'flash_poker_cosmetics',
+      JSON.stringify({ diamonds: 7, owned: ['klasik', 'neon'], equipped: { faces: 'neon' } }),
+    );
+    (globalThis as unknown as { window: unknown }).window = { localStorage: local, sessionStorage: memoryStorage() };
+    const store = await import('../src/cosmetics/store');
+    expect(store.getCosmetics().equipped).toMatchObject({ faces: 'neon', backs: 'klasik' });
+    expect(store.isOwned(store.FACE_SETS.find((i) => i.id === 'neon')!)).toBe(true);
+    expect(store.getCosmetics().diamonds).toBe(7);
   });
 
   it('pays each win once, then lets the player buy and equip a skin', async () => {
@@ -81,6 +108,6 @@ describe('cosmetics store', () => {
     );
     const reloaded = await import('../src/cosmetics/store');
     expect(reloaded.getCosmetics()).toMatchObject({ diamonds: 0, equipped: { faces: 'wayang' } });
-    expect(reloaded.getCosmetics().owned).toContain('wayang');
+    expect(reloaded.isOwned(reloaded.FACE_SETS.find((i) => i.id === 'wayang')!)).toBe(true);
   });
 });

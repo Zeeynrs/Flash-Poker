@@ -1,5 +1,5 @@
 import type { ClientGameState, SuitMode } from '@capsa/shared';
-import { withEquippedFaceSet } from '../cosmetics/store';
+import { withEquippedLook } from '../cosmetics/store';
 import type { ConnectionStatus, GameTransport, TransportSnapshot } from './types';
 
 interface StoredSession {
@@ -316,8 +316,8 @@ export class WsTransport implements GameTransport {
         return;
       }
       if (this.pendingInitialMessage) {
-        // Join/create/reconnect carry the equipped J-Q-K skin so the rest of the table sees it.
-        ws.send(JSON.stringify(withEquippedFaceSet(this.pendingInitialMessage)));
+        // Join/create/reconnect carry the equipped cosmetics so the rest of the table sees them.
+        ws.send(JSON.stringify(withEquippedLook(this.pendingInitialMessage)));
         this.pendingInitialMessage = null;
       }
     });

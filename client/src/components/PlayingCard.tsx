@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
-import { formatRankLabel, formatSuitSymbol, type Card } from '@capsa/shared';
+import { formatRankLabel, formatSuitSymbol, type Card, type CardBackId } from '@capsa/shared';
 import { FaceArt, isFaceRank, type FaceSetId } from '../cosmetics/FaceArt';
-import { useEquippedFaceSet } from '../cosmetics/store';
+import { useEquippedCardBack, useEquippedFaceSet } from '../cosmetics/store';
 import styles from './PlayingCard.module.css';
 
 export type PlayingCardSize = 'hand' | 'table' | 'mini' | 'back';
@@ -17,6 +17,8 @@ export interface PlayingCardProps {
   style?: CSSProperties;
   /** J/Q/K artwork set; defaults to the set the player has equipped in the shop. */
   faceSet?: FaceSetId;
+  /** Back design for face-down cards; defaults to the back the player has equipped. */
+  cardBack?: CardBackId;
 }
 
 const SIZE_CLASS_MAP: Record<PlayingCardSize, string | undefined> = {
@@ -43,15 +45,18 @@ export function PlayingCard({
   className = '',
   style,
   faceSet,
+  cardBack,
 }: PlayingCardProps) {
   const equippedFaceSet = useEquippedFaceSet();
+  const equippedBack = useEquippedCardBack();
+  const activeBack = cardBack ?? equippedBack;
   const activeFaceSet = faceSet ?? equippedFaceSet;
   const sizeClass = SIZE_CLASS_MAP[size] ?? '';
 
   if (faceDown || !card) {
     return (
       <div
-        className={`${styles.card} ${styles.cardBack} ${sizeClass} ${className}`}
+        className={`${styles.card} ${styles.cardBack} ${activeBack !== 'klasik' ? (styles[`back_${activeBack}`] ?? '') : ''} ${sizeClass} ${className}`}
         style={style}
         aria-hidden="true"
       >

@@ -283,6 +283,7 @@
 .avatar {
   --size: 64px;
   --ring: var(--accent);
+  position: relative;
   display: block;
   width: var(--size);
   height: var(--size);

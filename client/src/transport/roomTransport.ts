@@ -1,4 +1,4 @@
-import { withEquippedFaceSet } from '../cosmetics/store';
+import { withEquippedLook } from '../cosmetics/store';
 import type { ConnectionStatus } from './types';
 
 /** Snapshot of an online table (Blackjack, Hold'em, ...). */
@@ -141,8 +141,8 @@ export class RoomTransport<S> {
     this.socket = ws;
     ws.addEventListener('open', () => {
       if (this.socket !== ws) return;
-      // Join/create/reconnect carry the equipped J-Q-K skin so the rest of the table sees it.
-      if (this.pending) ws.send(JSON.stringify(withEquippedFaceSet(this.pending)));
+      // Join/create/reconnect carry the equipped cosmetics so the rest of the table sees them.
+      if (this.pending) ws.send(JSON.stringify(withEquippedLook(this.pending)));
       this.pending = null;
     });
     ws.addEventListener('message', (event) => {
