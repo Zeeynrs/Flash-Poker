@@ -13,6 +13,7 @@ import {
 import type { ConnectionStatus } from '../transport/types';
 import { playSound, useSoundEnabled } from '../audio/sound';
 import { useTheme } from '../theme/themes';
+import { AUTO_PASS_DELAY_MS, AUTO_PASS_STAMP_MS, mustPass, useAutoPassEnabled } from './autoPass';
 import { Button3D } from './Button3D';
 import { CollectThreesIntro } from './CollectThreesIntro';
 import {
@@ -118,7 +119,7 @@ function OpponentSeat({
 }: OpponentSeatProps) {
   const isDisconnectedHuman = !seat.isBot && !seat.connected;
   const finishRank = seat.finishRank ?? null;
-  const lowCards = finishRank === null && seat.cardCount > 0 && seat.cardCount <= LOW_CARD_THRESHOLD;
+  const lowCards = finishRank === null && !seat.bombRole && seat.cardCount > 0 && seat.cardCount <= LOW_CARD_THRESHOLD;
   const passed = finishRank === null && seat.passedThisTrick;
   const backs = Math.min(seat.cardCount, 3);
   const bubbleText =
@@ -140,7 +141,13 @@ function OpponentSeat({
       <div className={styles.avatarWrap}>
         <Avatar seat={seat} countdown={countdown} active={isTurn} />
         {lowCards && <span className={styles.lowBadge}>Tinggal {seat.cardCount}!</span>}
-        {finishRank !== null && <span className={styles.rankBadge}>Juara {finishRank}</span>}
+        {seat.bombRole === 'bombed' ? (
+          <span className={styles.lowBadge}>Kena bom!</span>
+        ) : seat.bombRole === 'bomber' ? (
+          <span className={styles.rankBadge}>Pengebom!</span>
+        ) : (
+          finishRank !== null && <span className={styles.rankBadge}>Juara {finishRank}</span>
+        )}
         {passed && <span className={styles.passBadge}>PASS</span>}
       </div>
 
@@ -277,6 +284,7 @@ export function GameTable({
   const [suggestionIndex, setSuggestionIndex] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [confirmLeave, setConfirmLeave] = useState(false);
+  const [autoPassOn, setAutoPassOn] = useAutoPassEnabled();
   const [introRound, setIntroRound] = useState<number | null>(null);
   const introCheckedRoundRef = useRef<number | null>(null);
 
@@ -382,6 +390,28 @@ export function GameTable({
 
   const canPlayCombo = isViewerTurn && evaluatedCombo !== null && comboBeatsTable;
   const canPass = isViewerTurn && state.lastPlayedCombo !== null;
+  const noPlayableCombo = useMemo(() => mustPass(state), [state]);
+  // One auto-pass per decision; "Main sendiri" cancels it for this decision only.
+  const autoPassKey = `${state.roundNumber}:${tableKey}:${state.currentTurnSeat}`;
+  const [autoPassCancelledKey, setAutoPassCancelledKey] = useState<string | null>(null);
+  const autoPassing = autoPassOn && noPlayableCombo && autoPassCancelledKey !== autoPassKey;
+  const [passStamp, setPassStamp] = useState(false);
+
+  // Nothing in hand can beat the table: show the "no play" animation, stamp PASS, then pass.
+  useEffect(() => {
+    setPassStamp(false);
+    if (!autoPassing) return;
+    const stampTimer = window.setTimeout(() => {
+      setPassStamp(true);
+      playSound('play');
+    }, AUTO_PASS_STAMP_MS);
+    const passTimer = window.setTimeout(() => onPassTurn(), AUTO_PASS_DELAY_MS);
+    return () => {
+      window.clearTimeout(stampTimer);
+      window.clearTimeout(passTimer);
+    };
+    // Re-arm only when the decision changes, not on every render.
+  }, [autoPassing, autoPassKey]);
 
   const leftSeat = state.seats[(viewerSeatIndex + 1) % 4];
   const topSeat = state.seats[(viewerSeatIndex + 2) % 4];
@@ -452,6 +482,10 @@ export function GameTable({
   const tableLabel = state.lastPlayedCombo ? describeCombo(state.lastPlayedCombo, state.twoDemoted) : null;
   if (notice) {
     hint = { tone: 'info', text: notice };
+  } else if (autoPassing) {
+    hint = null; // the auto-pass panel over the hand explains it
+  } else if (noPlayableCombo) {
+    hint = { tone: 'info', text: `Tidak ada kartu yang bisa mengalahkan ${tableLabel ?? 'meja'} — pilih Pass` };
   } else if (selectedCards.length > 0 && isPlaying && !viewerFinished) {
     const label = evaluatedCombo ? describeCombo(evaluatedCombo, state.twoDemoted) : null;
     if (label && comboBeatsTable) {
@@ -589,6 +623,13 @@ export function GameTable({
             <Button3D size="sm" block active={soundOn} onClick={() => setSoundOn(!soundOn)}>
               {soundOn ? 'Efek suara: Nyala' : 'Efek suara: Mati'}
             </Button3D>
+            <p className={styles.popoverLabel}>Permainan</p>
+            <Button3D size="sm" block active={autoPassOn} onClick={() => setAutoPassOn(!autoPassOn)}>
+              {autoPassOn ? 'Pass otomatis: Nyala' : 'Pass otomatis: Mati'}
+            </Button3D>
+            <p className={styles.popoverHint}>
+              Jika tidak ada kartu yang bisa mengalahkan meja, giliran Anda otomatis Pass.
+            </p>
           </Popover>
         )}
       </header>
@@ -755,7 +796,13 @@ export function GameTable({
                 </span>
                 <span className={styles.selfMeta}>
                   {state.hand.length} kartu · Skor {viewerSeat?.cumulativeScore ?? 0}
-                  {viewerFinished && <span className={styles.rankBadgeInline}>Juara {viewerSeat?.finishRank}</span>}
+                  {viewerSeat?.bombRole === 'bombed' ? (
+                    <span className={styles.passBadgeInline}>Kena bom</span>
+                  ) : viewerSeat?.bombRole === 'bomber' ? (
+                    <span className={styles.rankBadgeInline}>Pengebom</span>
+                  ) : (
+                    viewerFinished && <span className={styles.rankBadgeInline}>Juara {viewerSeat?.finishRank}</span>
+                  )}
                   {!viewerFinished && viewerSeat?.passedThisTrick && (
                     <span className={styles.passBadgeInline}>PASS</span>
                   )}
@@ -771,8 +818,30 @@ export function GameTable({
               )}
             </div>
 
+            {autoPassing && (
+              <div className={styles.autoPass} role="status">
+                <div className={styles.autoPassCard}>
+                  <span className={styles.autoPassText}>
+                    Tidak ada kartu yang bisa mengalahkan <strong>{tableLabel ?? 'meja'}</strong>
+                    <span className={styles.autoPassSub}>Otomatis Pass…</span>
+                  </span>
+                  <span className={styles.autoPassBar} aria-hidden="true">
+                    <span style={{ animationDuration: `${AUTO_PASS_STAMP_MS}ms` }} />
+                  </span>
+                  <Button3D size="sm" onClick={() => setAutoPassCancelledKey(autoPassKey)}>
+                    Main sendiri
+                  </Button3D>
+                </div>
+              </div>
+            )}
+            {autoPassing && passStamp && (
+              <div className={styles.passStampWrap} aria-hidden="true">
+                <span className={styles.passStamp}>PASS</span>
+              </div>
+            )}
+
             <div
-              className={`${styles.hand} ${fanCards ? styles.handFan : ''}`}
+              className={`${styles.hand} ${fanCards ? styles.handFan : ''} ${autoPassing ? styles.handNoPlay : ''}`}
               aria-label="Kartu di tangan"
               style={{ '--count': handCount } as CSSProperties}
             >

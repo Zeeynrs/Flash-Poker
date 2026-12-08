@@ -475,10 +475,18 @@ describe('bot AI', () => {
 
         const summary = state.roundSummary!;
         const deltaSum = summary.results.reduce((sum, r) => sum + r.roundDelta, 0);
-        expect(deltaSum).toBe(2);
+        if (summary.bombEnd) {
+          // Round ended by a bomb: bombed -1, bomber at least +1, finished players keep their place.
+          const bombed = summary.results.find((r) => r.seatIndex === summary.bombEnd!.bombedSeat)!;
+          const bomber = summary.results.find((r) => r.seatIndex === summary.bombEnd!.bomberSeat)!;
+          expect(bombed.roundDelta).toBe(-1);
+          expect(bomber.roundDelta).toBeGreaterThanOrEqual(1);
+        } else {
+          expect(deltaSum).toBe(2);
+        }
 
         const totalScoreSum = summary.results.reduce((sum, r) => sum + r.cumulativeScore, 0);
-        expect(totalScoreSum).toBe((i + 1) * 2);
+        expect(totalScoreSum).toBe(scores.reduce((sum, v) => sum + v, 0) + deltaSum);
 
         scores = [
           summary.results[0]!.cumulativeScore,

@@ -608,67 +608,14 @@ describe('RoomManager', () => {
       manager.handleMessage('c0', { type: 'play_cards', cardIds: ['2S'] });
       // Seat 1 bombs with Four-of-a-Kind 4s
       manager.handleMessage('c1', { type: 'play_cards', cardIds: ['4D', '4C', '4H', '4S'] });
-      expect(harness.lastState('c1').roundHadBomb).toBe(true);
-
-      // Seats 2, 3, 0 pass -> Seat 1 regains free turn
-      manager.handleMessage('c2', { type: 'pass_turn' });
-      manager.handleMessage('c3', { type: 'pass_turn' });
-      manager.handleMessage('c0', { type: 'pass_turn' });
-
-      // Seat 1 clears remaining 9 cards in 3 Tris plays -> 1st place!
-      manager.handleMessage('c1', { type: 'play_cards', cardIds: ['QD', 'QC', 'QH'] });
-      manager.handleMessage('c2', { type: 'pass_turn' });
-      manager.handleMessage('c3', { type: 'pass_turn' });
-      manager.handleMessage('c0', { type: 'pass_turn' });
-
-      manager.handleMessage('c1', { type: 'play_cards', cardIds: ['KD', 'KC', 'KH'] });
-      manager.handleMessage('c2', { type: 'pass_turn' });
-      manager.handleMessage('c3', { type: 'pass_turn' });
-      manager.handleMessage('c0', { type: 'pass_turn' });
-
-      manager.handleMessage('c1', { type: 'play_cards', cardIds: ['AD', 'AC', 'AH'] });
-      expect(harness.lastState('c0').roomPhase).toBe('playing');
-      expect(harness.lastState('c2').currentTurnSeat).toBe(2);
-
-      // Seat 2 finishes 2nd (Beruntun 9-10-J♥ + Pair 2, SF 10S-AS, Tris 9)
-      manager.handleMessage('c2', {
-        type: 'play_cards',
-        cardIds: ['9H', '10H', 'JH', '2C', '2D'],
-      });
-      manager.handleMessage('c3', { type: 'pass_turn' });
-      manager.handleMessage('c0', { type: 'pass_turn' });
-
-      manager.handleMessage('c2', {
-        type: 'play_cards',
-        cardIds: ['10S', 'JS', 'QS', 'KS', 'AS'],
-      });
-      manager.handleMessage('c3', { type: 'pass_turn' });
-      manager.handleMessage('c0', { type: 'pass_turn' });
-
-      manager.handleMessage('c2', { type: 'play_cards', cardIds: ['9D', '9C', '9S'] });
-      expect(harness.lastState('c0').roomPhase).toBe('playing');
-      expect(harness.lastState('c3').currentTurnSeat).toBe(3);
-
-      // Seat 3 plays 5S; Seat 0 beats with 8S, then clears FH 5 and FH 6 to finish 3rd -> round_end!
-      manager.handleMessage('c3', { type: 'play_cards', cardIds: ['5S'] });
-      manager.handleMessage('c0', { type: 'play_cards', cardIds: ['8S'] });
-      manager.handleMessage('c3', { type: 'pass_turn' });
-
-      manager.handleMessage('c0', {
-        type: 'play_cards',
-        cardIds: ['5D', '5C', '5H', '7D', '7C'],
-      });
-      manager.handleMessage('c3', { type: 'pass_turn' });
-
-      manager.handleMessage('c0', {
-        type: 'play_cards',
-        cardIds: ['6D', '6C', '6H', '8D', '8C'],
-      });
-
+      // Bombing a single 2 ends the round on the spot: Seat 0 (bombed) -1, Seat 1 (bomber) +1.
       const roundEnd = harness.lastState('c0');
       expect(roundEnd.roomPhase).toBe('round_end');
       expect(roundEnd.roundHadBomb).toBe(true);
-      expect(roundEnd.winnerSeat).toBe(1);
+      expect(roundEnd.roundSummary?.bombEnd).toEqual({ bomberSeat: 1, bombedSeat: 0 });
+      expect(roundEnd.seats[0]?.bombRole).toBe('bombed');
+      expect(roundEnd.seats[1]?.bombRole).toBe('bomber');
+      expect(roundEnd.seats.map((s) => s.cumulativeScore)).toEqual([-1, 1, 0, 0]);
 
       // Host calls next_round -> Collect-3 MUST be active again because Round 1 had a Bomb!
       manager.handleMessage('c0', { type: 'next_round' });

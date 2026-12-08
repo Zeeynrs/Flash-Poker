@@ -75,17 +75,27 @@ export function RoundSummaryModal({
     );
   }
 
-  const ordered = [...summary.results].sort((a, b) => (a.finishRank ?? 4) - (b.finishRank ?? 4));
+  const bombEnd = summary.bombEnd ?? null;
+  // Sort: places 1–3, then the bomber, then players without a place (fewest cards first), loser last.
+  const sortKey = (r: (typeof summary.results)[number]) => {
+    if (r.bombRole === 'bombed' || r.finishRank === 4) return 100;
+    if (r.finishRank !== null) return r.finishRank;
+    if (r.bombRole === 'bomber') return 10;
+    return 20 + r.remainingCount;
+  };
+  const ordered = [...summary.results].sort((a, b) => sortKey(a) - sortKey(b));
   const viewerResult = summary.results.find((r) => r.seatIndex === state.viewerSeatIndex);
   const viewerRank = viewerResult?.finishRank ?? null;
-  const headline =
-    viewerRank === 1
-      ? 'Selamat, Anda juara 1!'
-      : viewerRank === 4
-        ? 'Yah, Anda kalah ronde ini'
-        : viewerRank !== null
-          ? `Anda juara ${viewerRank}`
-          : `Pemenang: ${summary.winnerName}`;
+  const bomberName = bombEnd ? (summary.results.find((r) => r.seatIndex === bombEnd.bomberSeat)?.name ?? 'Pemain') : '';
+  const bombedName = bombEnd ? (summary.results.find((r) => r.seatIndex === bombEnd.bombedSeat)?.name ?? 'Pemain') : '';
+  let headline: string;
+  if (bombEnd && viewerResult?.bombRole === 'bombed') headline = `Anda kena bom ${bomberName}!`;
+  else if (bombEnd && viewerResult?.bombRole === 'bomber') headline = `Bom Anda mengenai ${bombedName}!`;
+  else if (bombEnd) headline = `${bomberName} mengebom ${bombedName}!`;
+  else if (viewerRank === 1) headline = 'Selamat, Anda juara 1!';
+  else if (viewerRank === 4) headline = 'Yah, Anda kalah ronde ini';
+  else if (viewerRank !== null) headline = `Anda juara ${viewerRank}`;
+  else headline = `Pemenang: ${summary.winnerName}`;
 
   return (
     <div className={styles.backdrop} role="dialog" aria-modal="true" aria-labelledby="round-summary-title">
@@ -96,8 +106,14 @@ export function RoundSummaryModal({
             <h2 className={styles.winnerTitle} id="round-summary-title">
               {headline}
             </h2>
-            {summary.roundHadBomb && (
-              <span className={styles.bombNote}>Ada Bom — ronde berikutnya kumpul kartu 3 lagi</span>
+            {bombEnd ? (
+              <span className={styles.bombNote}>
+                Kartu 2 dipotong bom — ronde langsung selesai. Ronde berikutnya kumpul kartu 3 lagi.
+              </span>
+            ) : (
+              summary.roundHadBomb && (
+                <span className={styles.bombNote}>Ada Bom — ronde berikutnya kumpul kartu 3 lagi</span>
+              )
             )}
           </div>
           <Button3D
@@ -113,9 +129,28 @@ export function RoundSummaryModal({
 
         <ol className={styles.resultsList}>
           {ordered.map((result) => {
-            const finishRank = result.finishRank ?? (result.seatIndex === summary.winnerSeat ? 1 : 4);
+            const finishRank = bombEnd
+              ? result.finishRank
+              : (result.finishRank ?? (result.seatIndex === summary.winnerSeat ? 1 : 4));
             const isSelf = result.seatIndex === state.viewerSeatIndex;
-            const rankBadge = getRankBadgeInfo(finishRank);
+            const rankBadge =
+              result.bombRole === 'bombed'
+                ? { label: 'Kena bom', className: styles.badgeMult3 ?? '' }
+                : result.bombRole === 'bomber' && finishRank === null
+                  ? { label: 'Pengebom', className: styles.badgeWinner ?? '' }
+                  : finishRank !== null
+                    ? getRankBadgeInfo(finishRank)
+                    : { label: 'Aman', className: styles.badgeMult1 ?? '' };
+            const medalClass =
+              result.bombRole === 'bombed'
+                ? styles.medal4
+                : result.bombRole === 'bomber' && finishRank === null
+                  ? styles.medal1
+                  : finishRank !== null
+                    ? styles[`medal${finishRank}`]
+                    : styles.medalNone;
+            const medalText =
+              result.bombRole === 'bombed' ? '×' : result.bombRole === 'bomber' && finishRank === null ? 'B' : (finishRank ?? '–');
             const formattedDelta = result.roundDelta > 0 ? `+${result.roundDelta}` : String(result.roundDelta);
             const deltaClass =
               result.roundDelta > 0
@@ -127,12 +162,14 @@ export function RoundSummaryModal({
             return (
               <li
                 key={result.seatIndex}
-                className={`${styles.resultCard} ${finishRank === 1 ? styles.resultCardWinner : ''} ${
+                className={`${styles.resultCard} ${
+                  finishRank === 1 || (bombEnd && result.bombRole === 'bomber') ? styles.resultCardWinner : ''
+                } ${
                   isSelf ? styles.resultCardSelf : ''
                 }`}
               >
-                <span className={`${styles.medal} ${styles[`medal${finishRank}`] ?? ''}`} aria-hidden="true">
-                  {finishRank}
+                <span className={`${styles.medal} ${medalClass ?? ''}`} aria-hidden="true">
+                  {medalText}
                 </span>
                 <div className={styles.resultBody}>
                   <div className={styles.resultTop}>

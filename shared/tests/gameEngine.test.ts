@@ -4,6 +4,7 @@ import type { Card, Rank, Suit } from '../src/types';
 import {
   applyPass,
   applyPlay,
+  calculateBombPenalties,
   calculateRoundPenalties,
   createRoundState,
   toClientGameState,
@@ -292,6 +293,66 @@ describe('gameEngine deterministic round state machine', () => {
       // Original state remains untouched (immutability check)
       expect(state.currentTurnSeat).toBe(0);
       expect(state.lastPlayedCombo).toBeNull();
+    });
+  });
+
+  describe('Bomb ends the round', () => {
+    function bombSetup(scores: [number, number, number, number] = [0, 0, 0, 0]) {
+      const fixedDeck = buildFixedDeckFromHands([
+        [card(15, 'D'), card(4, 'D'), card(5, 'D')],
+        [card(8, 'D'), card(8, 'C'), card(8, 'H'), card(8, 'S'), card(6, 'C')],
+        [card(9, 'H'), card(10, 'H')],
+        [card(5, 'C'), card(6, 'S'), card(7, 'S')],
+      ]);
+      return createRoundState({
+        roundNumber: 2,
+        suitMode: 'ranked',
+        seatConfigs: makeSeats(scores),
+        shouldCollectThrees: false,
+        forcedStarterSeat: 0,
+        fixedDeck,
+      });
+    }
+
+    it('ends immediately: bombed -1, bomber +1, everyone else 0', () => {
+      const state0 = bombSetup([3, 0, 1, 0]);
+      const two = applyPlay(state0, 0, ['2D']);
+      if (!two.ok) throw new Error(two.error);
+      const bomb = applyPlay(two.state, 1, ['8D', '8C', '8H', '8S']);
+      if (!bomb.ok) throw new Error(bomb.error);
+      expect(bomb.bombed).toBe(true);
+      const s = bomb.state;
+      expect(s.phase).toBe('round_end');
+      expect(s.roundHadBomb).toBe(true);
+      const summary = s.roundSummary!;
+      expect(summary.bombEnd).toEqual({ bomberSeat: 1, bombedSeat: 0 });
+      const bySeat = new Map(summary.results.map((r) => [r.seatIndex, r]));
+      expect(bySeat.get(0)).toMatchObject({ bombRole: 'bombed', finishRank: 4, roundDelta: -1, cumulativeScore: 2 });
+      expect(bySeat.get(1)).toMatchObject({ bombRole: 'bomber', finishRank: null, roundDelta: 1, cumulativeScore: 1 });
+      expect(bySeat.get(2)).toMatchObject({ bombRole: null, finishRank: null, roundDelta: 0, cumulativeScore: 1 });
+      expect(bySeat.get(3)).toMatchObject({ bombRole: null, finishRank: null, roundDelta: 0 });
+      expect(s.seats[0]!.cumulativeScore).toBe(2);
+      expect(s.seats[1]!.cumulativeScore).toBe(1);
+
+      const client = toClientGameState(s, 2, { roomCode: null, roomPhase: 'round_end', hostSeat: 0, mode: 'solo' });
+      expect(client.seats[0]!.bombRole).toBe('bombed');
+      expect(client.seats[1]!.bombRole).toBe('bomber');
+      expect(client.seats[2]!.finishRank).toBeNull();
+    });
+
+    it('players who already finished keep their place and score', () => {
+      const seats = bombSetup().seats;
+      const summary = calculateBombPenalties(seats, [2], 1, 0, { roundNumber: 2 });
+      const bySeat = new Map(summary.results.map((r) => [r.seatIndex, r]));
+      expect(bySeat.get(2)).toMatchObject({ finishRank: 1, roundDelta: 2 });
+      expect(bySeat.get(1)).toMatchObject({ bombRole: 'bomber', roundDelta: 1 });
+      expect(bySeat.get(0)).toMatchObject({ bombRole: 'bombed', roundDelta: -1 });
+      expect(bySeat.get(3)).toMatchObject({ finishRank: null, roundDelta: 0 });
+      expect(summary.winnerSeat).toBe(2);
+
+      // A bomb that also empties the bomber's hand scores the better of +1 and their place.
+      const finishingBomb = calculateBombPenalties(seats, [1], 1, 0);
+      expect(finishingBomb.results.find((r) => r.seatIndex === 1)).toMatchObject({ finishRank: 1, roundDelta: 2 });
     });
   });
 

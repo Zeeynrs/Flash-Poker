@@ -293,6 +293,65 @@ export function calculateRoundPenalties(
   };
 }
 
+/** Score change for the player who bombed a single 2 (the round ends right away). */
+export const BOMBER_SCORE = 1;
+/** Score change for the player whose single 2 was bombed. */
+export const BOMBED_SCORE = -1;
+
+/**
+ * Scores for a round that ended because a single 2 was bombed: the bombed player loses (-1), the
+ * bomber gains (+1), players who already finished keep their place score, everyone else gets 0.
+ */
+export function calculateBombPenalties(
+  seats: readonly RoundSeatInternal[],
+  finishOrder: readonly number[],
+  bomberSeat: number,
+  bombedSeat: number,
+  meta?: { roundNumber?: number; twoDemoted?: boolean },
+): RoundEndSummary {
+  const rankOf = (seatIndex: number): 1 | 2 | 3 | 4 | null => {
+    const idx = finishOrder.indexOf(seatIndex);
+    return idx === -1 ? null : ((idx + 1) as 1 | 2 | 3 | 4);
+  };
+
+  const results: RoundEndPlayerResult[] = seats.map((seat) => {
+    let finishRank = rankOf(seat.seatIndex);
+    let bombRole: RoundEndPlayerResult['bombRole'] = null;
+    let roundDelta = finishRank !== null ? RANK_SCORE_DELTAS[finishRank] : 0;
+    if (seat.seatIndex === bomberSeat) {
+      bombRole = 'bomber';
+      roundDelta = Math.max(BOMBER_SCORE, roundDelta);
+    } else if (seat.seatIndex === bombedSeat) {
+      bombRole = 'bombed';
+      finishRank = 4;
+      roundDelta = BOMBED_SCORE;
+    }
+    const remainingCards = sortCardsByRank(seat.hand, meta?.twoDemoted ?? false).map(cloneCard);
+    return {
+      seatIndex: seat.seatIndex,
+      name: seat.name,
+      isBot: seat.isBot,
+      finishRank,
+      bombRole,
+      remainingCards,
+      remainingCount: remainingCards.length,
+      multiplier: 0,
+      roundDelta,
+      cumulativeScore: seat.cumulativeScore + roundDelta,
+    };
+  });
+
+  const winnerSeat = finishOrder[0] ?? bomberSeat;
+  return {
+    roundNumber: meta?.roundNumber ?? 1,
+    winnerSeat,
+    winnerName: seats[winnerSeat]?.name ?? 'Pemain',
+    roundHadBomb: true,
+    bombEnd: { bomberSeat, bombedSeat },
+    results,
+  };
+}
+
 function validateActiveTurnSeat(
   state: RoundState,
   seatIndex: number,
@@ -379,6 +438,40 @@ export function applyPlay(
         }
       : { ...s, hand };
   });
+
+  // Bombing a single 2 ends the round on the spot: the bombed player loses.
+  if (bombed && state.lastPlayedSeat !== null) {
+    const bombedSeat = state.lastPlayedSeat;
+    const finishOrder = nextHand.length === 0 ? [...state.finishOrder, seatIndex] : [...state.finishOrder];
+    const roundSummary = calculateBombPenalties(updatedSeats, finishOrder, seatIndex, bombedSeat, {
+      roundNumber: state.roundNumber,
+      twoDemoted: nextTwoDemoted,
+    });
+    const scoreBySeat = new Map<number, number>(
+      roundSummary.results.map((r) => [r.seatIndex, r.cumulativeScore]),
+    );
+    const bombedName = state.seats[bombedSeat]?.name ?? 'Pemain';
+    return {
+      ok: true,
+      bombed,
+      state: {
+        ...state,
+        phase: 'round_end',
+        seats: updatedSeats.map((s) => ({
+          ...s,
+          cumulativeScore: scoreBySeat.get(s.seatIndex) ?? s.cumulativeScore,
+        })),
+        lastPlayedSeat: seatIndex,
+        lastPlayedCombo: combo,
+        roundHadBomb: true,
+        twoDemoted: nextTwoDemoted,
+        finishOrder,
+        winnerSeat: roundSummary.winnerSeat,
+        lastActionLabel: `${seat.name} mengebom 2 milik ${bombedName}! Ronde selesai`,
+        roundSummary,
+      },
+    };
+  }
 
   if (nextHand.length === 0) {
     const nextFinishOrder = [...state.finishOrder, seatIndex];
@@ -531,10 +624,13 @@ export function toClientGameState(
 ): ClientGameState {
   const viewerSeat = state.seats[viewerSeatIndex];
 
+  const bombEnd = state.roundSummary?.bombEnd ?? null;
   const seats: SeatSnapshot[] = state.seats.map((seat) => {
     const finishIdx = state.finishOrder.indexOf(seat.seatIndex);
-    const finishRank: 1 | 2 | 3 | 4 | null =
-      finishIdx !== -1
+    const bombResult = bombEnd ? state.roundSummary?.results.find((r) => r.seatIndex === seat.seatIndex) : undefined;
+    const finishRank: 1 | 2 | 3 | 4 | null = bombEnd
+      ? (bombResult?.finishRank ?? null)
+      : finishIdx !== -1
         ? ((finishIdx + 1) as 1 | 2 | 3 | 4)
         : state.phase === 'round_end'
           ? 4
@@ -549,6 +645,7 @@ export function toClientGameState(
       passedThisTrick: seat.passedThisTrick,
       cumulativeScore: seat.cumulativeScore,
       finishRank,
+      bombRole: bombResult?.bombRole ?? null,
     };
   });
 

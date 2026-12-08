@@ -77,6 +77,7 @@ Bagikan URL `https://*.trycloudflare.com` yang dihasilkan kepada teman untuk ber
 - **Aturan `2` Turun (Sambungan 5 Kartu `2–3`):**
   - Begitu seseorang memainkan **Straight Flush 5 kartu yang menyambungkan `2` dengan `3`** (`A-2-3-4-5`, `2-3-4-5-6`, `Q-K-A-2-3`, atau `K-A-2-3-4`), untuk sisa ronde tersebut angka **`2` turun menjadi angka terkecil** (`2 < 3 < 4 < ... < A`).
   - Setelah `2` turun, **Bom tidak berlaku lagi** (Four of a Kind dan Straight Flush 5 kartu menjadi kombinasi biasa yang hanya melawan sesamanya). Pada ronde baru berikutnya, `2` kembali menjadi kartu tertinggi.
+- **Kena Bom = Ronde Langsung Selesai:** Begitu kartu `2` satuan seseorang dipotong Bom (Four of a Kind / Straight Flush), ronde langsung berakhir. Yang kena bom **Kalah (`-1`)**, pengebom **`+1`**, pemain lain **`0`**; pemain yang sudah habis kartu sebelumnya tetap mendapat skor juaranya. Ronde berikutnya kumpul kartu `3` lagi.
 - **Kumpul `3` & Pembuka `3♠`:**
   - Berlaku pada **ronde pertama** dan **ronde setelah terjadinya Bom** (pemotongan `2` satuan menggunakan Four of a Kind atau Straight Flush).
   - Seluruh kartu berangka `3` di tangan pemain dikumpulkan sebelum ronde dimulai, lalu pemegang `3♠` menjadi pembuka pertama.

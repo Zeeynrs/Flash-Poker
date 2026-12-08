@@ -170,6 +170,11 @@
   color: #3a210a;
 }
 
+.medalNone {
+  background: var(--chip-bg);
+  color: var(--fg-muted);
+}
+
 .medal4 {
   background: var(--dan-face);
   color: var(--dan-ink);

@@ -136,6 +136,12 @@
   color: var(--fg-muted);
 }
 
+.popoverHint {
+  margin: 6px 0 0;
+  font-size: 0.78rem;
+  color: var(--fg-muted);
+}
+
 .popoverLabel:first-of-type {
   margin-top: 0;
 }
@@ -852,6 +858,172 @@
   min-height: 52px;
 }
 
+/* ---- Auto-pass: "no play" shake, countdown panel and PASS stamp ---- */
+
+.autoPass {
+  position: relative;
+  z-index: 20;
+  grid-area: hint;
+  align-self: stretch;
+  justify-self: stretch;
+  pointer-events: none;
+}
+
+/* Out of the layout flow so the hand does not jump when the panel appears. */
+.autoPassCard {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(640px, calc(100vw - 20px));
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 12px 10px 16px;
+  border-radius: var(--r-lg);
+  border: max(2px, var(--outline-w)) solid var(--accent);
+  background: var(--panel);
+  box-shadow: var(--shadow-panel);
+  pointer-events: auto;
+  animation: popIn 0.25s cubic-bezier(0.3, 0.7, 0.4, 1.5) both;
+}
+
+.autoPassText {
+  display: flex;
+  flex-direction: column;
+  font-size: 0.9rem;
+  line-height: 1.3;
+}
+
+.autoPassText strong {
+  color: var(--accent);
+}
+
+:global([data-theme='cerah']) .autoPassText strong {
+  color: inherit;
+}
+
+.autoPassSub {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--fg-muted);
+}
+
+.autoPassBar {
+  display: block;
+  width: 110px;
+  height: 8px;
+  flex: none;
+  overflow: hidden;
+  border-radius: 4px;
+  background: rgba(127, 127, 127, 0.3);
+}
+
+.autoPassBar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left center;
+  animation: drain linear forwards;
+}
+
+@keyframes drain {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+.passStampWrap {
+  position: relative;
+  z-index: 21;
+  grid-area: hand;
+  align-self: center;
+  justify-self: center;
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.passStamp {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  padding: 0 22px;
+  border-radius: 14px;
+  border: 6px solid var(--warn);
+  background: color-mix(in srgb, var(--bg) 70%, transparent);
+  color: var(--warn);
+  font-family: var(--font-display);
+  font-size: 3.4rem;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  line-height: 1.2;
+  pointer-events: none;
+  transform: translate(-50%, -50%) rotate(-12deg);
+  animation: stamp 0.38s cubic-bezier(0.2, 0.9, 0.3, 1.35) both;
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-20deg) scale(2.6);
+  }
+  60% {
+    opacity: 1;
+  }
+}
+
+.handNoPlay {
+  animation: shakeNo 0.5s ease-in-out 2;
+}
+
+.handNoPlay > * {
+  filter: grayscale(0.55) brightness(0.8);
+  transition: filter 0.4s ease;
+}
+
+@keyframes shakeNo {
+  0%,
+  100% {
+    translate: 0;
+  }
+  20% {
+    translate: -9px;
+  }
+  40% {
+    translate: 9px;
+  }
+  60% {
+    translate: -5px;
+  }
+  80% {
+    translate: 5px;
+  }
+}
+
+@media (max-width: 720px) {
+  .autoPassCard {
+    gap: 8px;
+    max-width: calc(100vw - 20px);
+    padding: 6px 8px 6px 12px;
+  }
+  .autoPassBar {
+    width: 56px;
+  }
+  .autoPassText {
+    font-size: 0.8rem;
+    text-align: center;
+  }
+  .passStamp {
+    font-size: 2.4rem;
+    border-width: 5px;
+  }
+}
+
 /* ============ Side panel (Kasino Malam, wide screens) ============ */
 
 .sidePanel {
@@ -1232,6 +1404,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .handNoPlay,
+  .passStamp,
+  .autoPassCard,
   .thrownTop,
   .bubble,
   .lowBadge,

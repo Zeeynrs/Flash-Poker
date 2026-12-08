@@ -52,13 +52,19 @@ export interface SeatSnapshot {
   cumulativeScore: number;
   isEmpty?: boolean;
   finishRank?: 1 | 2 | 3 | 4 | null;
+  /** Set when the round ended because a single 2 was bombed. */
+  bombRole?: BombRole | null;
 }
+
+export type BombRole = 'bomber' | 'bombed';
 
 export interface RoundEndPlayerResult {
   seatIndex: number;
   name: string;
   isBot: boolean;
-  finishRank: 1 | 2 | 3 | 4;
+  /** Finishing place; null for players without a place in a round that ended by a bomb. */
+  finishRank: 1 | 2 | 3 | 4 | null;
+  bombRole?: BombRole | null;
   remainingCards: Card[];
   remainingCount: number;
   multiplier: 0 | 1 | 2 | 3;
@@ -71,6 +77,8 @@ export interface RoundEndSummary {
   winnerSeat: number;
   winnerName: string;
   roundHadBomb: boolean;
+  /** Present when the round ended immediately because `bombedSeat`'s single 2 was bombed. */
+  bombEnd?: { bomberSeat: number; bombedSeat: number } | null;
   results: RoundEndPlayerResult[];
 }
 
