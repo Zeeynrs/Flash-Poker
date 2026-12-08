@@ -14,6 +14,7 @@ import type { ConnectionStatus } from '../transport/types';
 import { playSound, useSoundEnabled } from '../audio/sound';
 import { useTheme } from '../theme/themes';
 import { AUTO_PASS_DELAY_MS, AUTO_PASS_STAMP_MS, mustPass, useAutoPassEnabled } from './autoPass';
+import { BOMB_BLAST_MS, BombBlast } from './BombBlast';
 import { Button3D } from './Button3D';
 import { CollectThreesIntro } from './CollectThreesIntro';
 import {
@@ -104,6 +105,8 @@ interface OpponentSeatProps {
   bubble: HistoryEvent | undefined;
   isHost: boolean;
   isMultiplayer: boolean;
+  /** Role in the bomb blast that is playing right now, if any. */
+  blast: 'bomber' | 'bombed' | null;
   onReplaceDisconnectedWithBot: (seatIndex: number) => void;
 }
 
@@ -115,6 +118,7 @@ function OpponentSeat({
   bubble,
   isHost,
   isMultiplayer,
+  blast,
   onReplaceDisconnectedWithBot,
 }: OpponentSeatProps) {
   const isDisconnectedHuman = !seat.isBot && !seat.connected;
@@ -132,7 +136,9 @@ function OpponentSeat({
         styles[`seat_${position}`],
         isTurn ? styles.seatTurn : '',
         passed ? styles.seatPassed : '',
-        finishRank !== null ? styles.seatDone : '',
+        finishRank !== null && !blast ? styles.seatDone : '',
+        blast === 'bombed' ? styles.seatBombed : '',
+        blast === 'bomber' ? styles.seatBomber : '',
       ]
         .filter(Boolean)
         .join(' ')}
@@ -342,6 +348,27 @@ export function GameTable({
     }
   }, [state]);
   const showIntro = introRound === state.roundNumber;
+
+  // Bomb blast: plays on every player's screen when the shared state says the round ended by a bomb.
+  const bombEnd = state.roomPhase === 'round_end' ? (state.roundSummary?.bombEnd ?? null) : null;
+  const [blastRound, setBlastRound] = useState<number | null>(null);
+  const blastSeenRef = useRef<number | null>(null);
+  useEffect(() => {
+    if (!bombEnd || blastSeenRef.current === state.roundNumber) return;
+    blastSeenRef.current = state.roundNumber;
+    setBlastRound(state.roundNumber);
+    const timer = window.setTimeout(() => setBlastRound(null), BOMB_BLAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [bombEnd, state.roundNumber]);
+  const blasting = bombEnd !== null && blastRound === state.roundNumber;
+  const blastRoleOf = (seatIndex: number): 'bomber' | 'bombed' | null =>
+    !blasting || !bombEnd
+      ? null
+      : seatIndex === bombEnd.bomberSeat
+        ? 'bomber'
+        : seatIndex === bombEnd.bombedSeat
+          ? 'bombed'
+          : null;
 
   const showCollectBanner = state.collectThreesApplied && dismissedCollectRound !== state.roundNumber;
   useEffect(() => {
@@ -679,8 +706,15 @@ export function GameTable({
 
       <div className={styles.body}>
         <main className={styles.arena}>
-          <section className={styles.tableZone} aria-label="Meja">
+          <section className={`${styles.tableZone} ${blasting ? styles.tableShake : ''}`} aria-label="Meja">
             <div className={styles.felt} aria-hidden="true" />
+            {blasting && bombEnd && (
+              <BombBlast
+                bomberName={state.seats[bombEnd.bomberSeat]?.name ?? 'Pemain'}
+                bombedName={state.seats[bombEnd.bombedSeat]?.name ?? 'Pemain'}
+                viewerRole={blastRoleOf(viewerSeatIndex)}
+              />
+            )}
 
             {(
               [
@@ -699,6 +733,7 @@ export function GameTable({
                   bubble={bubbles.get(seat.seatIndex)}
                   isHost={isHost}
                   isMultiplayer={isMultiplayer}
+                  blast={blastRoleOf(seat.seatIndex)}
                   onReplaceDisconnectedWithBot={onReplaceDisconnectedWithBot}
                 />
               ) : null,
@@ -708,7 +743,9 @@ export function GameTable({
               <CollectThreesIntro key={state.roundNumber} state={state} onDone={() => setIntroRound(null)} />
             )}
 
-            <div className={`${styles.center} ${showIntro ? styles.centerDimmed : ''}`}>
+            <div
+              className={`${styles.center} ${showIntro ? styles.centerDimmed : ''} ${blasting ? styles.centerBlast : ''}`}
+            >
               <div className={styles.trickStage}>
                 {displayPile.length > 0 ? (
                   displayPile.map((layer, layerIndex) => {
@@ -788,7 +825,15 @@ export function GameTable({
           </section>
 
           <footer className={styles.dock}>
-            <div className={styles.selfPanel}>
+            <div
+              className={`${styles.selfPanel} ${
+                blastRoleOf(viewerSeatIndex) === 'bombed'
+                  ? styles.seatBombed
+                  : blastRoleOf(viewerSeatIndex) === 'bomber'
+                    ? styles.seatBomber
+                    : ''
+              }`}
+            >
               {viewerSeat && <Avatar seat={viewerSeat} countdown={countdown} active={isViewerTurn} size="sm" />}
               <div className={styles.selfText}>
                 <span className={styles.selfName}>

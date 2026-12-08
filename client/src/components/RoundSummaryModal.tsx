@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ClientGameState, RoundEndSummary } from '@capsa/shared';
+import { BOMB_BLAST_MS } from './BombBlast';
 import { Button3D } from './Button3D';
 import { PlayingCard } from './PlayingCard';
 import styles from './RoundSummaryModal.module.css';
@@ -35,6 +36,17 @@ export function RoundSummaryModal({
   onLeaveRoom,
 }: RoundSummaryModalProps) {
   const [collapsed, setCollapsed] = useState(false);
+  // When the round ended by a bomb, let the blast play on the table before the summary pops up.
+  const [blastDone, setBlastDone] = useState(() => !summary.bombEnd);
+  useEffect(() => {
+    if (!summary.bombEnd) {
+      setBlastDone(true);
+      return;
+    }
+    setBlastDone(false);
+    const timer = window.setTimeout(() => setBlastDone(true), BOMB_BLAST_MS);
+    return () => window.clearTimeout(timer);
+  }, [summary.bombEnd, summary.roundNumber]);
   const [confirmingReset, setConfirmingReset] = useState(false);
 
   useEffect(() => {
@@ -61,6 +73,8 @@ export function RoundSummaryModal({
     setConfirmingReset(false);
     onResetScores();
   };
+
+  if (!blastDone) return null;
 
   if (collapsed) {
     return (
