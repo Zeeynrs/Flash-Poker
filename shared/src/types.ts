@@ -51,12 +51,14 @@ export interface SeatSnapshot {
   passedThisTrick: boolean;
   cumulativeScore: number;
   isEmpty?: boolean;
+  finishRank?: 1 | 2 | 3 | 4 | null;
 }
 
 export interface RoundEndPlayerResult {
   seatIndex: number;
   name: string;
   isBot: boolean;
+  finishRank: 1 | 2 | 3 | 4;
   remainingCards: Card[];
   remainingCount: number;
   multiplier: 0 | 1 | 2 | 3;
@@ -92,6 +94,7 @@ export interface ClientGameState {
   starterSeat: number;
   roundHadBomb: boolean;
   twoDemoted: boolean;
+  finishOrder: number[];
   winnerSeat: number | null;
   lastActionLabel: string | null;
   roundSummary: RoundEndSummary | null;

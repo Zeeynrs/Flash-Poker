@@ -442,8 +442,8 @@ describe('gameEngine deterministic round state machine', () => {
     });
   });
 
-  describe('Penalty calculation and round completion', () => {
-    it('calculates 1x / 2x / 3x penalties accurately with collected 3s and updates cumulativeScore', () => {
+  describe('Finish order continuation & rank scoring (+2, +1, 0, -1)', () => {
+    it('calculates rank scores (+2, +1, 0, -1) for finishOrder [0, 2, 1, 3]', () => {
       const deck = createDeck();
       const seat0: RoundSeatInternal = {
         seatIndex: 0,
@@ -461,10 +461,9 @@ describe('gameEngine deterministic round state machine', () => {
         name: 'Bot 1',
         isBot: true,
         connected: true,
-        // Started with 11 cards (2 threes collected), never played -> 11 * 3 = 33
-        hand: deck.slice(0, 11),
+        hand: [],
         initialHandCount: 11,
-        hasPlayedAnyCard: false,
+        hasPlayedAnyCard: true,
         passedThisTrick: false,
         cumulativeScore: 50,
       };
@@ -473,8 +472,7 @@ describe('gameEngine deterministic round state machine', () => {
         name: 'Bot 2',
         isBot: true,
         connected: true,
-        // Played once, has 10 cards left -> 10 * 2 = 20
-        hand: deck.slice(11, 21),
+        hand: [],
         initialHandCount: 13,
         hasPlayedAnyCard: true,
         passedThisTrick: false,
@@ -485,7 +483,6 @@ describe('gameEngine deterministic round state machine', () => {
         name: 'Bot 3',
         isBot: true,
         connected: true,
-        // Played, has 5 cards left -> 5 * 1 = 5
         hand: deck.slice(21, 26),
         initialHandCount: 12,
         hasPlayedAnyCard: true,
@@ -493,47 +490,47 @@ describe('gameEngine deterministic round state machine', () => {
         cumulativeScore: -10,
       };
 
-      const summary = calculateRoundPenalties([seat0, seat1, seat2, seat3], 0);
+      const summary = calculateRoundPenalties([seat0, seat1, seat2, seat3], [0, 2, 1, 3]);
       expect(summary.winnerSeat).toBe(0);
       expect(summary.winnerName).toBe('Andi');
 
       const [r0, r1, r2, r3] = summary.results;
       expect(r0).toMatchObject({
         seatIndex: 0,
+        finishRank: 1,
         remainingCount: 0,
-        multiplier: 0,
-        roundDelta: 58,
-        cumulativeScore: 158,
+        roundDelta: 2,
+        cumulativeScore: 102,
       });
       expect(r1).toMatchObject({
         seatIndex: 1,
-        remainingCount: 11,
-        multiplier: 3,
-        roundDelta: -33,
-        cumulativeScore: 17,
+        finishRank: 3,
+        remainingCount: 0,
+        roundDelta: 0,
+        cumulativeScore: 50,
       });
       expect(r2).toMatchObject({
         seatIndex: 2,
-        remainingCount: 10,
-        multiplier: 2,
-        roundDelta: -20,
-        cumulativeScore: -20,
+        finishRank: 2,
+        remainingCount: 0,
+        roundDelta: 1,
+        cumulativeScore: 1,
       });
       expect(r3).toMatchObject({
         seatIndex: 3,
+        finishRank: 4,
         remainingCount: 5,
-        multiplier: 1,
-        roundDelta: -5,
-        cumulativeScore: -15,
+        roundDelta: -1,
+        cumulativeScore: -11,
       });
     });
 
-    it('transitions to round_end when a player empties their hand via applyPlay', () => {
+    it('continues playing after 1st & 2nd finish with free turn on next active player until 1 loser remains', () => {
       const fixedDeck = buildFixedDeckFromHands([
         [card(15, 'S')],
-        [card(4, 'D')],
-        [card(5, 'D')],
-        [card(6, 'D')],
+        [card(4, 'D'), card(8, 'D')],
+        [card(5, 'D'), card(7, 'D')],
+        [card(6, 'D'), card(9, 'D')],
       ]);
 
       const state = createRoundState({
@@ -545,32 +542,68 @@ describe('gameEngine deterministic round state machine', () => {
         fixedDeck,
       });
 
-      // Reduce seat 0 hand to a single card via direct play simulation:
-      // Actually play 12 cards? Let's test winning directly from a 1-card remaining state
-      // by slicing state.seats[0].hand to 1 card for a clean end-of-round transition test.
       const almostWonState = {
         ...state,
-        seats: state.seats.map((s) =>
-          s.seatIndex === 0 ? { ...s, hand: [card(15, 'S')] } : s,
-        ),
+        seats: state.seats.map((s) => {
+          if (s.seatIndex === 0) return { ...s, hand: [card(15, 'S')] };
+          if (s.seatIndex === 1) return { ...s, hand: [card(4, 'D'), card(8, 'D')] };
+          if (s.seatIndex === 2) return { ...s, hand: [card(5, 'D'), card(7, 'D')] };
+          return { ...s, hand: [card(6, 'D'), card(9, 'D')] };
+        }),
       };
 
-      const winResult = applyPlay(almostWonState, 0, ['2S']);
-      expect(winResult.ok).toBe(true);
-      if (!winResult.ok) return;
+      // Seat 0 empties hand with 2♠ -> 1st place! Game continues; trick resets so Seat 1 can play anything (4♦)!
+      const win1 = applyPlay(almostWonState, 0, ['2S']);
+      expect(win1.ok).toBe(true);
+      if (!win1.ok) return;
 
-      expect(winResult.state.phase).toBe('round_end');
-      expect(winResult.state.winnerSeat).toBe(0);
-      expect(winResult.state.roundSummary).not.toBeNull();
-      expect(winResult.state.roundSummary?.roundNumber).toBe(3);
-      expect(winResult.state.roundSummary?.winnerSeat).toBe(0);
-      // Seats 1, 2, 3 each never played and have 13 cards -> 13 * 3 = 39 each -> +117 for winner
-      expect(winResult.state.seats[0]?.cumulativeScore).toBe(10 + 117);
-      expect(winResult.state.seats[1]?.cumulativeScore).toBe(20 - 39);
+      expect(win1.state.phase).toBe('playing');
+      expect(win1.state.finishOrder).toEqual([0]);
+      expect(win1.state.lastPlayedCombo).toBeNull();
+      expect(win1.state.lastPlayedSeat).toBeNull();
+      expect(win1.state.currentTurnSeat).toBe(1);
+
+      // Seat 1 plays 4♦ (free turn even though Seat 0 closed with 2♠!), Seat 2 plays 5♦, Seat 3 plays 6♦ -> wraps to Seat 1 (skips finished Seat 0!)
+      const p1 = applyPlay(win1.state, 1, ['4D']);
+      expect(p1.ok).toBe(true);
+      if (!p1.ok) return;
+      const p2 = applyPlay(p1.state, 2, ['5D']);
+      expect(p2.ok).toBe(true);
+      if (!p2.ok) return;
+      const p3 = applyPlay(p2.state, 3, ['6D']);
+      expect(p3.ok).toBe(true);
+      if (!p3.ok) return;
+      // Seat 0 is skipped -> back to Seat 1
+      expect(p3.state.currentTurnSeat).toBe(1);
+
+      // Seat 1 empties hand with 8♦ -> 2nd place! Game continues between Seat 2 & Seat 3; Seat 2 gets free turn!
+      const win2 = applyPlay(p3.state, 1, ['8D']);
+      expect(win2.ok).toBe(true);
+      if (!win2.ok) return;
+      expect(win2.state.phase).toBe('playing');
+      expect(win2.state.finishOrder).toEqual([0, 1]);
+      expect(win2.state.lastPlayedCombo).toBeNull();
+      expect(win2.state.currentTurnSeat).toBe(2);
+
+      // Seat 2 empties hand with 7♦ (even though Seat 1 closed with 8♦!) -> 3rd place! Only Seat 3 remains -> round_end!
+      const win3 = applyPlay(win2.state, 2, ['7D']);
+      expect(win3.ok).toBe(true);
+      if (!win3.ok) return;
+
+      expect(win3.state.phase).toBe('round_end');
+      expect(win3.state.winnerSeat).toBe(0);
+      expect(win3.state.finishOrder).toEqual([0, 1, 2]);
+      expect(win3.state.roundSummary).not.toBeNull();
+      expect(win3.state.roundSummary?.roundNumber).toBe(3);
+      expect(win3.state.roundSummary?.winnerSeat).toBe(0);
+      expect(win3.state.seats[0]?.cumulativeScore).toBe(10 + 2);
+      expect(win3.state.seats[1]?.cumulativeScore).toBe(20 + 1);
+      expect(win3.state.seats[2]?.cumulativeScore).toBe(30 + 0);
+      expect(win3.state.seats[3]?.cumulativeScore).toBe(40 - 1);
 
       // Cannot play or pass after round_end
-      expect(applyPlay(winResult.state, 1, ['4D']).ok).toBe(false);
-      expect(applyPass(winResult.state, 1).ok).toBe(false);
+      expect(applyPlay(win3.state, 3, ['9D']).ok).toBe(false);
+      expect(applyPass(win3.state, 3).ok).toBe(false);
     });
   });
 

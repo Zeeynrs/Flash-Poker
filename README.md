@@ -84,12 +84,10 @@ Bagikan URL `https://*.trycloudflare.com` yang dihasilkan kepada teman untuk ber
 - **Mode Kembang (dapat dipilih di Lobi / Ruang Tunggu):**
   - **Pakai Urutan Kembang (`♠ > ♥ > ♣ > ♦`):** kembang menentukan pemenang saat angka kombinasi sama kuat (Single, Pair, Beruntun 3, Beruntun+Pair, Straight Flush 5 kartu).
   - **Tanpa Urutan Kembang:** hanya kekuatan angka yang dibandingkan; kartu dengan angka sama kuat tidak dapat saling mengalahkan.
-- **Sistem Skor Penalti (`×1 / ×2 / ×3`):**
-  - Saat ada pemain yang menghabiskan kartunya, pemain lain terkena penalti `sisa kartu × pengali`:
-    - `×1` jika sisa kartu `< 10` (dan sudah pernah bermain).
-    - `×2` jika sisa kartu `>= 10` (dan sudah pernah bermain).
-    - `×3` jika belum pernah memainkan kartu sama sekali dalam ronde tersebut.
-  - Pemenang ronde menerima jumlah seluruh poin penalti dari ketiga pemain lainnya.
+- **Lanjut Main Sampai 1 Orang Kalah & Sistem Skor:**
+  - Ketika satu pemain menghabiskan kartunya, putaran meja langsung reset sehingga pemain aktif berikutnya bebas mengeluarkan kombinasi apa saja (kartu penutup pemenang tidak mengikat pemain berikutnya).
+  - Permainan berlanjut sampai 3 pemain habis kartu dan menyisakan 1 pemain yang kalah.
+  - **Skor urutan selesai:** Juara 1 **`+2`**, Juara 2 **`+1`**, Juara 3 **`+0`**, Juara 4 (Kalah) **`-1`**. Juara 1 membuka ronde berikutnya jika tidak terjadi Bom.
 
 ## Skrip Workspace
 

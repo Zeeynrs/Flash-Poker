@@ -42,6 +42,7 @@ function makeState(overrides: Partial<ClientGameState>): ClientGameState {
     starterSeat: 0,
     roundHadBomb: false,
     twoDemoted: false,
+    finishOrder: [],
     winnerSeat: null,
     lastActionLabel: null,
     roundSummary: null,

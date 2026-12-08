@@ -50,6 +50,7 @@ export interface RoundState {
   starterSeat: number;
   roundHadBomb: boolean;
   twoDemoted: boolean;
+  finishOrder: number[];
   winnerSeat: number | null;
   lastActionLabel: string | null;
   roundSummary: RoundEndSummary | null;
@@ -101,7 +102,7 @@ function findNextActiveSeat(seats: readonly RoundSeatInternal[], fromSeat: numbe
   for (let offset = 1; offset <= seats.length; offset++) {
     const candidateIndex = (fromSeat + offset) % seats.length;
     const candidateSeat = seats[candidateIndex];
-    if (candidateSeat && !candidateSeat.passedThisTrick) {
+    if (candidateSeat && candidateSeat.hand.length > 0 && !candidateSeat.passedThisTrick) {
       return candidateIndex;
     }
   }
@@ -225,75 +226,62 @@ export function createRoundState(params: CreateRoundParams): RoundState {
     starterSeat,
     roundHadBomb: false,
     twoDemoted: false,
+    finishOrder: [],
     winnerSeat: null,
     lastActionLabel: null,
     roundSummary: null,
   };
 }
 
+const RANK_SCORE_DELTAS: Record<1 | 2 | 3 | 4, number> = {
+  1: 2,
+  2: 1,
+  3: 0,
+  4: -1,
+};
+
 /**
- * Compute end-of-round penalties (1x / 2x / 3x) and cumulative score updates.
+ * Compute end-of-round finish rankings and fixed rank scores (+2, +1, 0, -1).
  */
 export function calculateRoundPenalties(
   seats: readonly RoundSeatInternal[],
-  winnerSeat: number,
-  meta?: { roundNumber?: number; roundHadBomb?: boolean },
+  finishOrder: readonly number[],
+  meta?: { roundNumber?: number; roundHadBomb?: boolean; twoDemoted?: boolean },
 ): RoundEndSummary {
-  const winner = seats[winnerSeat];
-  if (!winner) {
-    throw new Error(`Invalid winnerSeat: ${winnerSeat}.`);
+  const winnerSeat = finishOrder[0];
+  const winner = winnerSeat !== undefined ? seats[winnerSeat] : undefined;
+  if (winnerSeat === undefined || !winner) {
+    throw new Error(`Invalid finishOrder: ${finishOrder.join(',')}.`);
   }
 
-  let winnerGain = 0;
-  const losingResults = new Map<number, RoundEndPlayerResult>();
-
-  for (const seat of seats) {
-    if (seat.seatIndex === winnerSeat) {
-      continue;
+  const rankBySeat = new Map<number, 1 | 2 | 3 | 4>();
+  finishOrder.forEach((seatIndex, idx) => {
+    const rank = (idx + 1) as 1 | 2 | 3 | 4;
+    if (rank >= 1 && rank <= 4) {
+      rankBySeat.set(seatIndex, rank);
     }
-
-    const remainingCards = sortCardsByRank(seat.hand).map(cloneCard);
-    const remainingCount = remainingCards.length;
-    const multiplier: 1 | 2 | 3 = !seat.hasPlayedAnyCard
-      ? 3
-      : remainingCount >= 10
-        ? 2
-        : 1;
-    const penalty = remainingCount * multiplier;
-    const roundDelta = -penalty;
-    winnerGain += penalty;
-
-    losingResults.set(seat.seatIndex, {
-      seatIndex: seat.seatIndex,
-      name: seat.name,
-      isBot: seat.isBot,
-      remainingCards,
-      remainingCount,
-      multiplier,
-      roundDelta,
-      cumulativeScore: seat.cumulativeScore + roundDelta,
-    });
+  });
+  for (const seat of seats) {
+    if (!rankBySeat.has(seat.seatIndex)) {
+      rankBySeat.set(seat.seatIndex, 4);
+    }
   }
 
   const results: RoundEndPlayerResult[] = seats.map((seat) => {
-    if (seat.seatIndex === winnerSeat) {
-      return {
-        seatIndex: seat.seatIndex,
-        name: seat.name,
-        isBot: seat.isBot,
-        remainingCards: [],
-        remainingCount: 0,
-        multiplier: 0,
-        roundDelta: winnerGain,
-        cumulativeScore: seat.cumulativeScore + winnerGain,
-      };
-    }
-
-    const result = losingResults.get(seat.seatIndex);
-    if (!result) {
-      throw new Error(`Missing penalty result for seat ${seat.seatIndex}.`);
-    }
-    return result;
+    const finishRank = rankBySeat.get(seat.seatIndex) ?? 4;
+    const roundDelta = RANK_SCORE_DELTAS[finishRank];
+    const remainingCards = sortCardsByRank(seat.hand, meta?.twoDemoted ?? false).map(cloneCard);
+    return {
+      seatIndex: seat.seatIndex,
+      name: seat.name,
+      isBot: seat.isBot,
+      finishRank,
+      remainingCards,
+      remainingCount: remainingCards.length,
+      multiplier: 0,
+      roundDelta,
+      cumulativeScore: seat.cumulativeScore + roundDelta,
+    };
   });
 
   return {
@@ -316,6 +304,10 @@ function validateActiveTurnSeat(
   const seat = state.seats[seatIndex];
   if (!seat) {
     return { ok: false, error: 'Kursi tidak valid.' };
+  }
+
+  if (seat.hand.length === 0) {
+    return { ok: false, error: 'Pemain sudah selesai di ronde ini.' };
   }
 
   if (seatIndex !== state.currentTurnSeat) {
@@ -389,32 +381,67 @@ export function applyPlay(
   });
 
   if (nextHand.length === 0) {
-    const roundSummary = calculateRoundPenalties(updatedSeats, seatIndex, {
-      roundNumber: state.roundNumber,
-      roundHadBomb: nextRoundHadBomb,
-    });
-    const scoreBySeat = new Map<number, number>(
-      roundSummary.results.map((r) => [r.seatIndex, r.cumulativeScore]),
-    );
-    const finalizedSeats = updatedSeats.map((s) => ({
+    const nextFinishOrder = [...state.finishOrder, seatIndex];
+    const remainingActiveSeats = updatedSeats.filter((s) => s.hand.length > 0);
+
+    if (remainingActiveSeats.length <= 1) {
+      const fullOrder = [
+        ...nextFinishOrder,
+        ...remainingActiveSeats.map((s) => s.seatIndex),
+      ];
+      const roundSummary = calculateRoundPenalties(updatedSeats, fullOrder, {
+        roundNumber: state.roundNumber,
+        roundHadBomb: nextRoundHadBomb,
+        twoDemoted: nextTwoDemoted,
+      });
+      const scoreBySeat = new Map<number, number>(
+        roundSummary.results.map((r) => [r.seatIndex, r.cumulativeScore]),
+      );
+      const finalizedSeats = updatedSeats.map((s) => ({
+        ...s,
+        cumulativeScore: scoreBySeat.get(s.seatIndex) ?? s.cumulativeScore,
+      }));
+
+      return {
+        ok: true,
+        bombed,
+        state: {
+          ...state,
+          phase: 'round_end',
+          seats: finalizedSeats,
+          lastPlayedSeat: seatIndex,
+          lastPlayedCombo: combo,
+          roundHadBomb: nextRoundHadBomb,
+          twoDemoted: nextTwoDemoted,
+          finishOrder: nextFinishOrder,
+          winnerSeat: fullOrder[0] ?? seatIndex,
+          lastActionLabel: actionLabel,
+          roundSummary,
+        },
+      };
+    }
+
+    // Finisher's closing play ends the trick immediately so the next active seat clockwise plays freely
+    const resetSeats = updatedSeats.map((s) => ({
       ...s,
-      cumulativeScore: scoreBySeat.get(s.seatIndex) ?? s.cumulativeScore,
+      passedThisTrick: false,
     }));
+    const nextTurnSeat = findNextActiveSeat(resetSeats, seatIndex);
+    const nextTurnName = resetSeats[nextTurnSeat]?.name ?? 'Pemain';
 
     return {
       ok: true,
       bombed,
       state: {
         ...state,
-        phase: 'round_end',
-        seats: finalizedSeats,
-        lastPlayedSeat: seatIndex,
-        lastPlayedCombo: combo,
+        seats: resetSeats,
+        currentTurnSeat: nextTurnSeat,
+        lastPlayedSeat: null,
+        lastPlayedCombo: null,
         roundHadBomb: nextRoundHadBomb,
         twoDemoted: nextTwoDemoted,
-        winnerSeat: seatIndex,
-        lastActionLabel: actionLabel,
-        roundSummary,
+        finishOrder: nextFinishOrder,
+        lastActionLabel: `${seat.name} Juara ${nextFinishOrder.length}! Giliran bebas ${nextTurnName}`,
       },
     };
   }
@@ -503,16 +530,26 @@ export function toClientGameState(
 ): ClientGameState {
   const viewerSeat = state.seats[viewerSeatIndex];
 
-  const seats: SeatSnapshot[] = state.seats.map((seat) => ({
-    seatIndex: seat.seatIndex,
-    name: seat.name,
-    isBot: seat.isBot,
-    temporaryBot: seat.temporaryBot ?? false,
-    connected: seat.connected,
-    cardCount: seat.hand.length,
-    passedThisTrick: seat.passedThisTrick,
-    cumulativeScore: seat.cumulativeScore,
-  }));
+  const seats: SeatSnapshot[] = state.seats.map((seat) => {
+    const finishIdx = state.finishOrder.indexOf(seat.seatIndex);
+    const finishRank: 1 | 2 | 3 | 4 | null =
+      finishIdx !== -1
+        ? ((finishIdx + 1) as 1 | 2 | 3 | 4)
+        : state.phase === 'round_end'
+          ? 4
+          : null;
+    return {
+      seatIndex: seat.seatIndex,
+      name: seat.name,
+      isBot: seat.isBot,
+      temporaryBot: seat.temporaryBot ?? false,
+      connected: seat.connected,
+      cardCount: seat.hand.length,
+      passedThisTrick: seat.passedThisTrick,
+      cumulativeScore: seat.cumulativeScore,
+      finishRank,
+    };
+  });
 
   return {
     mode: extra.mode,
@@ -537,6 +574,7 @@ export function toClientGameState(
     starterSeat: state.starterSeat,
     roundHadBomb: state.roundHadBomb,
     twoDemoted: state.twoDemoted,
+    finishOrder: [...state.finishOrder],
     winnerSeat: state.winnerSeat,
     lastActionLabel: state.lastActionLabel,
     roundSummary: state.roundSummary

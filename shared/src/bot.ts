@@ -564,7 +564,7 @@ export function chooseBotAction(state: RoundState, seatIndex: number): BotAction
   }
 
   const opponentCounts = state.seats
-    .filter((s) => s.seatIndex !== seatIndex)
+    .filter((s) => s.seatIndex !== seatIndex && s.hand.length > 0)
     .map((s) => s.hand.length);
   const minOpponentCards = opponentCounts.length > 0 ? Math.min(...opponentCounts) : 13;
 

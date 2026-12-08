@@ -363,6 +363,19 @@
   color: var(--text-secondary);
 }
 
+.badgeWinner {
+  background: var(--gold-accent);
+  color: var(--text-dark);
+}
+
+.finishedWaitingNote {
+  margin: 12px 0;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--gold-accent-hover);
+  text-align: center;
+}
+
 .badgePass {
   background: rgba(245, 158, 11, 0.22);
   border: 1px solid rgba(245, 158, 11, 0.55);

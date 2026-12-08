@@ -384,7 +384,37 @@ describe('RoomManager', () => {
         card(13, 'H'),
         card(13, 'C'),
       ];
-      const deck = buildFixedDeckFromHands([seat0, [], [], []]);
+      const seat1 = [
+        card(10, 'C'),
+        card(10, 'H'),
+        card(10, 'S'),
+        card(9, 'C'),
+        card(9, 'H'),
+        card(11, 'C'),
+        card(11, 'H'),
+        card(11, 'S'),
+        card(8, 'C'),
+        card(8, 'H'),
+        card(12, 'C'),
+        card(12, 'H'),
+        card(12, 'S'),
+      ];
+      const seat2 = [
+        card(4, 'D'),
+        card(5, 'D'),
+        card(6, 'D'),
+        card(7, 'D'),
+        card(8, 'D'),
+        card(9, 'D'),
+        card(10, 'D'),
+        card(11, 'D'),
+        card(12, 'D'),
+        card(13, 'D'),
+        card(4, 'C'),
+        card(4, 'H'),
+        card(4, 'S'),
+      ];
+      const deck = buildFixedDeckFromHands([seat0, seat1, seat2, []]);
       harness = new MessageHarness({
         gracePeriodMs: 60_000,
         botDelayMs: 100,
@@ -400,8 +430,6 @@ describe('RoomManager', () => {
       manager.handleMessage('c0', { type: 'start_game' });
 
       // Round 1: Collect-3 strips all four 3s from Seat 0, leaving 9 cards (3x 2, 3x A, 3x K).
-      // Seat 0 opens by playing 3x K, then others pass (since nobody else has a higher tris),
-      // or let's finish Seat 0's hand cleanly:
       const s0 = harness.lastState('c0');
       expect(s0.collectThreesApplied).toBe(true);
       expect(s0.currentTurnSeat).toBe(0);
@@ -419,8 +447,46 @@ describe('RoomManager', () => {
       manager.handleMessage('c2', { type: 'pass_turn' });
       vi.advanceTimersByTime(100); // Bot 3 passes -> Seat 0 regains control
 
-      // Close out with Tris 2
+      // Seat 0 closes out 1st place with Tris 2 -> game continues, Seat 1 gets a free turn!
       manager.handleMessage('c0', { type: 'play_cards', cardIds: ['2C', '2H', '2S'] });
+      expect(harness.lastState('c0').roomPhase).toBe('playing');
+      expect(harness.lastState('c0').finishOrder).toEqual([0]);
+      expect(harness.lastState('c1').currentTurnSeat).toBe(1);
+
+      // Seat 1 clears 13 cards (Full House 10, Full House J, Tris Q) -> 2nd place
+      manager.handleMessage('c1', {
+        type: 'play_cards',
+        cardIds: ['10C', '10H', '10S', '9C', '9H'],
+      });
+      manager.handleMessage('c2', { type: 'pass_turn' });
+      vi.advanceTimersByTime(100); // Bot 3 passes -> Seat 1 regains control
+
+      manager.handleMessage('c1', {
+        type: 'play_cards',
+        cardIds: ['JC', 'JH', 'JS', '8C', '8H'],
+      });
+      manager.handleMessage('c2', { type: 'pass_turn' });
+      vi.advanceTimersByTime(100); // Bot 3 passes -> Seat 1 regains control
+
+      manager.handleMessage('c1', { type: 'play_cards', cardIds: ['QC', 'QH', 'QS'] });
+      expect(harness.lastState('c0').roomPhase).toBe('playing');
+      expect(harness.lastState('c0').finishOrder).toEqual([0, 1]);
+      expect(harness.lastState('c2').currentTurnSeat).toBe(2);
+
+      // Seat 2 clears 13 cards (SF 4D-8D, SF 9D-KD, Tris 4) -> 3rd place -> round_end!
+      manager.handleMessage('c2', {
+        type: 'play_cards',
+        cardIds: ['4D', '5D', '6D', '7D', '8D'],
+      });
+      vi.advanceTimersByTime(100); // Bot 3 passes -> Seat 2 regains control
+
+      manager.handleMessage('c2', {
+        type: 'play_cards',
+        cardIds: ['9D', '10D', 'JD', 'QD', 'KD'],
+      });
+      vi.advanceTimersByTime(100); // Bot 3 passes -> Seat 2 regains control
+
+      manager.handleMessage('c2', { type: 'play_cards', cardIds: ['4C', '4H', '4S'] });
 
       const roundEndState = harness.lastState('c0');
       expect(roundEndState.roomPhase).toBe('round_end');
@@ -428,8 +494,10 @@ describe('RoomManager', () => {
       expect(roundEndState.roundHadBomb).toBe(false);
       const seat0Score = roundEndState.seats[0]!.cumulativeScore;
       const seat1Score = roundEndState.seats[1]!.cumulativeScore;
-      expect(seat0Score).toBeGreaterThan(0);
-      expect(seat1Score).toBeLessThan(0);
+      expect(seat0Score).toBe(2);
+      expect(seat1Score).toBe(1);
+      expect(roundEndState.seats[2]!.cumulativeScore).toBe(0);
+      expect(roundEndState.seats[3]!.cumulativeScore).toBe(-1);
 
       // Human seat 2 leaves between rounds -> converts to permanent Bot preserving score
       manager.handleMessage('c2', { type: 'leave_room' });
@@ -471,15 +539,15 @@ describe('RoomManager', () => {
         card(15, 'S'),
         card(5, 'D'),
         card(5, 'C'),
+        card(5, 'H'),
         card(6, 'D'),
         card(6, 'C'),
+        card(6, 'H'),
         card(7, 'D'),
         card(7, 'C'),
         card(8, 'D'),
         card(8, 'C'),
-        card(9, 'D'),
-        card(9, 'C'),
-        card(10, 'D'),
+        card(8, 'S'),
       ];
       const seat1 = [
         card(4, 'D'),
@@ -496,7 +564,23 @@ describe('RoomManager', () => {
         card(12, 'C'),
         card(12, 'H'),
       ];
-      const deck = buildFixedDeckFromHands([seat0, seat1, [], []]);
+      const seat2 = [
+        card(9, 'H'),
+        card(10, 'H'),
+        card(11, 'H'),
+        card(10, 'S'),
+        card(11, 'S'),
+        card(12, 'S'),
+        card(13, 'S'),
+        card(14, 'S'),
+        card(9, 'D'),
+        card(9, 'C'),
+        card(9, 'S'),
+        card(15, 'C'),
+        card(15, 'D'),
+      ];
+      const seat3 = [card(5, 'S')];
+      const deck = buildFixedDeckFromHands([seat0, seat1, seat2, seat3]);
       harness = new MessageHarness({
         gracePeriodMs: 60_000,
         botDelayMs: 50,
@@ -522,7 +606,7 @@ describe('RoomManager', () => {
       manager.handleMessage('c3', { type: 'pass_turn' });
       manager.handleMessage('c0', { type: 'pass_turn' });
 
-      // Seat 1 clears remaining 9 cards in 3 Tris plays
+      // Seat 1 clears remaining 9 cards in 3 Tris plays -> 1st place!
       manager.handleMessage('c1', { type: 'play_cards', cardIds: ['QD', 'QC', 'QH'] });
       manager.handleMessage('c2', { type: 'pass_turn' });
       manager.handleMessage('c3', { type: 'pass_turn' });
@@ -534,6 +618,43 @@ describe('RoomManager', () => {
       manager.handleMessage('c0', { type: 'pass_turn' });
 
       manager.handleMessage('c1', { type: 'play_cards', cardIds: ['AD', 'AC', 'AH'] });
+      expect(harness.lastState('c0').roomPhase).toBe('playing');
+      expect(harness.lastState('c2').currentTurnSeat).toBe(2);
+
+      // Seat 2 finishes 2nd (Beruntun 9-10-J♥ + Pair 2, SF 10S-AS, Tris 9)
+      manager.handleMessage('c2', {
+        type: 'play_cards',
+        cardIds: ['9H', '10H', 'JH', '2C', '2D'],
+      });
+      manager.handleMessage('c3', { type: 'pass_turn' });
+      manager.handleMessage('c0', { type: 'pass_turn' });
+
+      manager.handleMessage('c2', {
+        type: 'play_cards',
+        cardIds: ['10S', 'JS', 'QS', 'KS', 'AS'],
+      });
+      manager.handleMessage('c3', { type: 'pass_turn' });
+      manager.handleMessage('c0', { type: 'pass_turn' });
+
+      manager.handleMessage('c2', { type: 'play_cards', cardIds: ['9D', '9C', '9S'] });
+      expect(harness.lastState('c0').roomPhase).toBe('playing');
+      expect(harness.lastState('c3').currentTurnSeat).toBe(3);
+
+      // Seat 3 plays 5S; Seat 0 beats with 8S, then clears FH 5 and FH 6 to finish 3rd -> round_end!
+      manager.handleMessage('c3', { type: 'play_cards', cardIds: ['5S'] });
+      manager.handleMessage('c0', { type: 'play_cards', cardIds: ['8S'] });
+      manager.handleMessage('c3', { type: 'pass_turn' });
+
+      manager.handleMessage('c0', {
+        type: 'play_cards',
+        cardIds: ['5D', '5C', '5H', '7D', '7C'],
+      });
+      manager.handleMessage('c3', { type: 'pass_turn' });
+
+      manager.handleMessage('c0', {
+        type: 'play_cards',
+        cardIds: ['6D', '6C', '6H', '8D', '8C'],
+      });
 
       const roundEnd = harness.lastState('c0');
       expect(roundEnd.roomPhase).toBe('round_end');
@@ -664,8 +785,15 @@ describe('RoomManager', () => {
       vi.advanceTimersByTime(50);
 
       manager.handleMessage('c0', { type: 'play_cards', cardIds: ['2C', '2H', '2S'] });
+      // Seat 0 finished 1st; convert Seat 1 to Bot so the remaining 3 bots finish the round automatically
+      manager.handleMessage('c1', { type: 'leave_room' });
+      let guard = 0;
+      while (harness.lastState('c0').roomPhase !== 'round_end' && guard < 400) {
+        guard++;
+        vi.advanceTimersByTime(50);
+      }
       expect(harness.lastState('c0').roomPhase).toBe('round_end');
-      expect(harness.lastState('c0').seats[0]!.cumulativeScore).toBeGreaterThan(0);
+      expect(harness.lastState('c0').seats[0]!.cumulativeScore).toBe(2);
 
       manager.handleMessage('c0', { type: 'reset_scores' });
       const resetEnd = harness.lastState('c0');

@@ -69,6 +69,7 @@ function makeCustomRoundState(params: {
     starterSeat: params.currentTurnSeat,
     roundHadBomb: false,
     twoDemoted,
+    finishOrder: [],
     winnerSeat: null,
     lastActionLabel: null,
     roundSummary: null,
@@ -474,10 +475,10 @@ describe('bot AI', () => {
 
         const summary = state.roundSummary!;
         const deltaSum = summary.results.reduce((sum, r) => sum + r.roundDelta, 0);
-        expect(deltaSum).toBe(0);
+        expect(deltaSum).toBe(2);
 
         const totalScoreSum = summary.results.reduce((sum, r) => sum + r.cumulativeScore, 0);
-        expect(totalScoreSum).toBe(0);
+        expect(totalScoreSum).toBe((i + 1) * 2);
 
         scores = [
           summary.results[0]!.cumulativeScore,

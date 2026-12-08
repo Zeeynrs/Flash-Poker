@@ -209,6 +209,12 @@
   color: #4ade80;
 }
 
+.deltaNeutral {
+  font-size: 0.96rem;
+  font-weight: 800;
+  color: var(--text-secondary);
+}
+
 .deltaNegative {
   font-size: 0.96rem;
   font-weight: 800;

@@ -50,6 +50,7 @@ function OpponentSeat({
   onReplaceDisconnectedWithBot,
 }: OpponentSeatProps) {
   const isDisconnectedHuman = !seat.isBot && !seat.connected;
+  const finishRank = seat.finishRank ?? null;
 
   return (
     <div className={slotClassName}>
@@ -62,6 +63,9 @@ function OpponentSeat({
             {seat.name}
           </span>
           <div className={styles.badgeRow}>
+            {finishRank !== null && (
+              <span className={`${styles.badge} ${styles.badgeWinner}`}>Juara {finishRank}</span>
+            )}
             {seat.isBot ? (
               <span className={`${styles.badge} ${styles.badgeBot}`}>
                 {seat.temporaryBot ? 'Bot*' : 'Bot'}
@@ -69,7 +73,7 @@ function OpponentSeat({
             ) : (
               <span className={`${styles.badge} ${styles.badgeHuman}`}>Manusia</span>
             )}
-            {seat.passedThisTrick && (
+            {finishRank === null && seat.passedThisTrick && (
               <span className={`${styles.badge} ${styles.badgePass}`}>PASS</span>
             )}
             {isDisconnectedHuman && (
@@ -469,8 +473,13 @@ export function GameTable({
         <div className={styles.playerStatusRow}>
           <div className={styles.viewerIdentity}>
             <span className={styles.viewerName}>{viewerSeat?.name ?? 'Anda'}</span>
+            {viewerSeat?.finishRank != null && (
+              <span className={`${styles.badge} ${styles.badgeWinner}`}>
+                Juara {viewerSeat.finishRank}
+              </span>
+            )}
             {isViewerTurn && <span className={styles.viewerActiveBadge}>Giliran Anda</span>}
-            {viewerSeat?.passedThisTrick && (
+            {viewerSeat?.finishRank == null && viewerSeat?.passedThisTrick && (
               <span className={`${styles.badge} ${styles.badgePass}`}>PASS</span>
             )}
             <span className={styles.pill}>{state.hand.length} kartu</span>
@@ -480,16 +489,23 @@ export function GameTable({
         </div>
 
         <div className={styles.handArea} aria-label="Kartu di tangan">
-          {sortedHand.map((card) => (
-            <PlayingCard
-              key={card.id}
-              card={card}
-              size="hand"
-              selected={selectedIds.has(card.id)}
-              disabled={!isPlaying}
-              onClick={() => toggleCardSelection(card.id)}
-            />
-          ))}
+          {viewerSeat?.finishRank != null && isPlaying ? (
+            <p className={styles.finishedWaitingNote}>
+              Kartu Anda sudah habis (Juara {viewerSeat.finishRank}) — menunggu pemain lain
+              menyelesaikan ronde...
+            </p>
+          ) : (
+            sortedHand.map((card) => (
+              <PlayingCard
+                key={card.id}
+                card={card}
+                size="hand"
+                selected={selectedIds.has(card.id)}
+                disabled={!isPlaying}
+                onClick={() => toggleCardSelection(card.id)}
+              />
+            ))
+          )}
         </div>
 
         <div className={styles.actionBar}>
