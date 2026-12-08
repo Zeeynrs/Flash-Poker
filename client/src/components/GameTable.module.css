@@ -812,7 +812,7 @@
   position: relative;
   z-index: 10;
   display: grid;
-  grid-template-columns: 136px minmax(0, 1fr) 148px;
+  grid-template-columns: 168px minmax(0, 1fr) 148px;
   grid-template-areas:
     '. hint .'
     'self hand actions'
@@ -842,31 +842,39 @@
   line-height: 1.25;
 }
 
+/* The dock column is narrow, so a long name wraps (at most two lines) instead of being cut off. */
 .selfName {
+  display: -webkit-box;
   overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
   font-family: var(--font-display);
   font-size: 1rem;
   font-weight: 700;
-  white-space: nowrap;
-  text-overflow: ellipsis;
 }
 
-/* "(Anda)" sits on its own line so the narrow dock column never cuts the name short. */
+/* "(Anda)" stays beside the name and only moves to the next line as a whole. */
 .selfYou {
-  display: block;
+  white-space: nowrap;
   font-family: var(--font-ui);
   font-size: 0.8rem;
   font-weight: 500;
   color: var(--fg-muted);
 }
 
+/* Card count and score are whole pieces: they share a line when it fits, else stack cleanly. */
 .selfMeta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 0 8px;
   font-size: 0.82rem;
   color: var(--fg-muted);
+}
+
+.selfStat {
+  white-space: nowrap;
 }
 
 .rankBadgeInline,
@@ -1336,7 +1344,7 @@
   .dock {
     --hand-card-w: 72px;
     --hand-card-h: 104px;
-    grid-template-columns: 130px minmax(0, 1fr) 140px;
+    grid-template-columns: 156px minmax(0, 1fr) 140px;
     gap: 4px 14px;
   }
   .seat {
@@ -1375,11 +1383,6 @@
 /* ============ Phones ============ */
 
 @media (max-width: 720px) and (not ((orientation: landscape) and (max-height: 559px))) {
-  /* Phones give the name a full row, so "(Anda)" can stay inline. */
-  .selfYou {
-    display: inline;
-  }
-
   .hud {
     flex-wrap: wrap;
     gap: 5px 10px;
@@ -1632,7 +1635,7 @@
   .dock {
     --hand-card-w: 66px;
     --hand-card-h: 94px;
-    grid-template-columns: 150px minmax(0, 1fr) auto 140px;
+    grid-template-columns: 164px minmax(0, 1fr) auto 140px;
     grid-template-areas:
       'self hint tools actions'
       'hand hand hand actions';

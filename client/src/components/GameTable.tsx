@@ -869,7 +869,8 @@ export function GameTable({
                   {viewerSeat?.name ?? 'Anda'} <span className={styles.selfYou}>(Anda)</span>
                 </span>
                 <span className={styles.selfMeta}>
-                  {state.hand.length} kartu · Skor {viewerSeat?.cumulativeScore ?? 0}
+                  <span className={styles.selfStat}>{state.hand.length} kartu</span>
+                  <span className={styles.selfStat}>Skor {viewerSeat?.cumulativeScore ?? 0}</span>
                   {viewerSeat?.bombRole === 'bombed' ? (
                     <span className={styles.passBadgeInline}>Kena bom</span>
                   ) : viewerSeat?.bombRole === 'bomber' ? (
