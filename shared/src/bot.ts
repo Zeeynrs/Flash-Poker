@@ -1,8 +1,9 @@
-import { SUIT_STRENGTH_MAP, sortCardsByRank } from './cards';
+import { SUIT_STRENGTH_MAP, getEffectiveRankValue, sortCardsByRank } from './cards';
 import {
   canBeatCombo,
   evaluateCombo,
-  isConsecutiveSameSuit,
+  isConsecutiveSameSuitThree,
+  matchFiveCardStraightFlush,
   splitStraightFlushThreeAndPair,
 } from './combos';
 import type { RoundState } from './gameEngine';
@@ -10,12 +11,13 @@ import type { Card, Combo, Rank, Suit, SuitMode } from './types';
 
 export type BotAction = { type: 'play'; cardIds: string[] } | { type: 'pass' };
 
-function isBombCombo(combo: Combo): boolean {
-  return combo.type === 'four_kind' || combo.type === 'straight_flush';
+function isBombCombo(combo: Combo, twoDemoted: boolean): boolean {
+  return !twoDemoted && (combo.type === 'four_kind' || combo.type === 'straight_flush');
 }
 
-function comboHasTwo(combo: Combo): boolean {
-  return combo.cards.some((card) => card.rank === 15);
+function comboHasPowerCard(combo: Combo, twoDemoted: boolean): boolean {
+  const powerRank: Rank = twoDemoted ? 14 : 15;
+  return combo.cards.some((card) => card.rank === powerRank);
 }
 
 function isFiveCardNonBomb(type: Combo['type']): boolean {
@@ -53,7 +55,12 @@ function countBrokenSetPenalty(combo: Combo, rankCounts: ReadonlyMap<Rank, numbe
   return penalty;
 }
 
-function compareComboStrength(a: Combo, b: Combo, _suitMode: SuitMode): number {
+function compareComboStrength(
+  a: Combo,
+  b: Combo,
+  _suitMode: SuitMode,
+  twoDemoted: boolean,
+): number {
   if (a.cards.length !== b.cards.length) {
     return a.cards.length - b.cards.length;
   }
@@ -64,8 +71,26 @@ function compareComboStrength(a: Combo, b: Combo, _suitMode: SuitMode): number {
     return a.type.localeCompare(b.type);
   }
 
-  if (a.primaryRank !== b.primaryRank) {
-    return a.primaryRank - b.primaryRank;
+  if (a.type === 'straight_flush' && b.type === 'straight_flush') {
+    const orderDiff =
+      (a.sequenceOrder ?? a.primaryRank) - (b.sequenceOrder ?? b.primaryRank);
+    if (orderDiff !== 0) {
+      return orderDiff;
+    }
+    return SUIT_STRENGTH_MAP[a.primarySuit] - SUIT_STRENGTH_MAP[b.primarySuit];
+  }
+
+  const rankA =
+    a.type === 'straight_3' || a.type === 'straight_flush_pair'
+      ? a.primaryRank
+      : getEffectiveRankValue(a.primaryRank, twoDemoted);
+  const rankB =
+    b.type === 'straight_3' || b.type === 'straight_flush_pair'
+      ? b.primaryRank
+      : getEffectiveRankValue(b.primaryRank, twoDemoted);
+
+  if (rankA !== rankB) {
+    return rankA - rankB;
   }
 
   return SUIT_STRENGTH_MAP[a.primarySuit] - SUIT_STRENGTH_MAP[b.primarySuit];
@@ -84,9 +109,10 @@ function isValidFiveCardTuple(
   c2: Card,
   c3: Card,
   c4: Card,
+  twoDemoted: boolean,
 ): boolean {
   const tuple = [c0, c1, c2, c3, c4];
-  if (isConsecutiveSameSuit(tuple)) {
+  if (matchFiveCardStraightFlush(tuple) !== null) {
     return true;
   }
 
@@ -108,7 +134,7 @@ function isValidFiveCardTuple(
     return true;
   }
 
-  return splitStraightFlushThreeAndPair(tuple) !== null;
+  return splitStraightFlushThreeAndPair(tuple, twoDemoted) !== null;
 }
 
 /**
@@ -118,8 +144,9 @@ export function findAllPlayableCombos(
   hand: readonly Card[],
   tableCombo: Combo | null,
   suitMode: SuitMode,
+  twoDemoted = false,
 ): Combo[] {
-  const sorted = sortCardsByRank(hand);
+  const sorted = sortCardsByRank(hand, false);
   const uniqueHand: Card[] = [];
   const seenIds = new Set<string>();
   for (const card of sorted) {
@@ -131,11 +158,11 @@ export function findAllPlayableCombos(
 
   const combos: Combo[] = [];
   const pushIfPlayable = (cards: Card[]) => {
-    const combo = evaluateCombo(cards, suitMode);
+    const combo = evaluateCombo(cards, suitMode, twoDemoted);
     if (!combo) {
       return;
     }
-    if (tableCombo !== null && !canBeatCombo(combo, tableCombo, suitMode)) {
+    if (tableCombo !== null && !canBeatCombo(combo, tableCombo, suitMode, twoDemoted)) {
       return;
     }
     combos.push(combo);
@@ -204,7 +231,7 @@ export function findAllPlayableCombos(
       const a = suitGroup[i];
       const b = suitGroup[i + 1];
       const c = suitGroup[i + 2];
-      if (a && b && c && isConsecutiveSameSuit([a, b, c])) {
+      if (a && b && c && isConsecutiveSameSuitThree([a, b, c], twoDemoted)) {
         pushIfPlayable([a, b, c]);
       }
     }
@@ -228,7 +255,7 @@ export function findAllPlayableCombos(
             for (let i4 = i3 + 1; i4 < n; i4++) {
               const c4 = uniqueHand[i4];
               if (!c4) continue;
-              if (isValidFiveCardTuple(c0, c1, c2, c3, c4)) {
+              if (isValidFiveCardTuple(c0, c1, c2, c3, c4, twoDemoted)) {
                 pushIfPlayable([c0, c1, c2, c3, c4]);
               }
             }
@@ -245,12 +272,17 @@ function scoreFreeTurnCombo(
   combo: Combo,
   rankCounts: ReadonlyMap<Rank, number>,
   minOpponentCards: number,
+  twoDemoted: boolean,
 ): number {
-  const hasTwo = comboHasTwo(combo);
-  const isBomb = isBombCombo(combo);
+  const hasPower = comboHasPowerCard(combo, twoDemoted);
+  const isBomb = isBombCombo(combo, twoDemoted);
   const splitsFour = breaksFourOfAKind(combo, rankCounts);
   const brokenSets = countBrokenSetPenalty(combo, rankCounts);
   const suitScore = SUIT_STRENGTH_MAP[combo.primarySuit];
+  const effectiveRank =
+    combo.type === 'straight_3' || combo.type === 'straight_flush_pair'
+      ? combo.primaryRank
+      : getEffectiveRankValue(combo.primaryRank, twoDemoted);
 
   if (minOpponentCards <= 2) {
     let score = 0;
@@ -263,25 +295,25 @@ function scoreFreeTurnCombo(
 
     if (isFiveCardNonBomb(combo.type)) {
       score += 40_000;
-      if (hasTwo) {
+      if (hasPower) {
         score -= 3_000;
       }
-      score -= combo.primaryRank * 30 + brokenSets * 500;
+      score -= effectiveRank * 30 + brokenSets * 500;
     } else if (combo.type === 'tris' || combo.type === 'straight_3') {
-      score += hasTwo ? 12_000 : 35_000 - combo.primaryRank * 20 - brokenSets * 500;
+      score += hasPower ? 12_000 : 35_000 - effectiveRank * 20 - brokenSets * 500;
     } else if (combo.type === 'pair') {
-      if (hasTwo) {
+      if (hasPower) {
         score += 8_000;
       } else if (minOpponentCards === 1) {
         // 1-card opponent cannot beat any pair
-        score += 30_000 - combo.primaryRank * 20 - brokenSets * 500;
+        score += 30_000 - effectiveRank * 20 - brokenSets * 500;
       } else {
         // With 2 cards left, prefer multi-card pair over low single, higher pair is slightly safer
-        score += 25_000 + combo.primaryRank * 20 - brokenSets * 500;
+        score += 25_000 + effectiveRank * 20 - brokenSets * 500;
       }
     } else if (combo.type === 'single') {
       // Lead high single to block opponent with <= 2 cards from going out
-      score += 10_000 + combo.primaryRank * 200 + suitScore * 10 - brokenSets * 250;
+      score += 10_000 + effectiveRank * 200 + suitScore * 10 - brokenSets * 250;
     }
 
     return score;
@@ -293,7 +325,7 @@ function scoreFreeTurnCombo(
   }
   if (isBomb) {
     score -= 200_000;
-  } else if (hasTwo) {
+  } else if (hasPower) {
     score -= 100_000;
   }
 
@@ -307,7 +339,7 @@ function scoreFreeTurnCombo(
     score += 10_000 - brokenSets * 4_000;
   }
 
-  score -= combo.primaryRank * 50 + suitScore * 5;
+  score -= effectiveRank * 50 + suitScore * 5;
   return score;
 }
 
@@ -316,6 +348,7 @@ function chooseFreeTurnAction(
   hand: readonly Card[],
   rankCounts: ReadonlyMap<Rank, number>,
   minOpponentCards: number,
+  twoDemoted: boolean,
 ): BotAction {
   const closing = playable.find((combo) => combo.cards.length === hand.length);
   if (closing) {
@@ -326,7 +359,7 @@ function chooseFreeTurnAction(
   let bestScore = -Infinity;
 
   for (const combo of playable) {
-    const score = scoreFreeTurnCombo(combo, rankCounts, minOpponentCards);
+    const score = scoreFreeTurnCombo(combo, rankCounts, minOpponentCards, twoDemoted);
     if (score > bestScore) {
       bestScore = score;
       bestCombo = combo;
@@ -336,24 +369,29 @@ function chooseFreeTurnAction(
   return bestCombo ? toPlayAction(bestCombo) : { type: 'pass' };
 }
 
-function pickLowest(combos: readonly Combo[], suitMode: SuitMode): Combo | undefined {
+function pickLowest(combos: readonly Combo[], suitMode: SuitMode, twoDemoted: boolean): Combo | undefined {
   if (combos.length === 0) {
     return undefined;
   }
-  const sorted = [...combos].sort((a, b) => compareComboStrength(a, b, suitMode));
+  const sorted = [...combos].sort((a, b) => compareComboStrength(a, b, suitMode, twoDemoted));
   return sorted[0];
 }
 
-function shouldSpendTwoEarly(tableCombo: Combo, handLength: number): boolean {
+function shouldSpendPowerEarly(
+  tableCombo: Combo,
+  handLength: number,
+  twoDemoted: boolean,
+): boolean {
   if (handLength <= 4) {
     return true;
   }
+  const effRank = getEffectiveRankValue(tableCombo.primaryRank, twoDemoted);
   switch (tableCombo.type) {
     case 'single':
-      return tableCombo.primaryRank >= 12;
+      return effRank >= 12;
     case 'pair':
     case 'tris':
-      return tableCombo.primaryRank >= 11;
+      return effRank >= 11;
     case 'straight_3':
       return tableCombo.primaryRank >= 12;
     case 'full_house':
@@ -364,7 +402,14 @@ function shouldSpendTwoEarly(tableCombo: Combo, handLength: number): boolean {
   }
 }
 
-function shouldSpendBombEarly(tableCombo: Combo, handLength: number): boolean {
+function shouldSpendBombEarly(
+  tableCombo: Combo,
+  handLength: number,
+  twoDemoted: boolean,
+): boolean {
+  if (twoDemoted) {
+    return true;
+  }
   if (handLength <= 5) {
     return true;
   }
@@ -384,6 +429,7 @@ function chooseResponseAction(
   rankCounts: ReadonlyMap<Rank, number>,
   minOpponentCards: number,
   suitMode: SuitMode,
+  twoDemoted: boolean,
 ): BotAction {
   if (playable.length === 0) {
     return { type: 'pass' };
@@ -394,22 +440,28 @@ function chooseResponseAction(
     return toPlayAction(closing);
   }
 
-  const nonBombNoTwoClean = playable.filter(
-    (combo) => !isBombCombo(combo) && !comboHasTwo(combo) && !breaksFourOfAKind(combo, rankCounts),
+  const nonBombNoPowerClean = playable.filter(
+    (combo) =>
+      !isBombCombo(combo, twoDemoted) &&
+      !comboHasPowerCard(combo, twoDemoted) &&
+      !breaksFourOfAKind(combo, rankCounts),
   );
-  const twoClean = playable.filter(
-    (combo) => !isBombCombo(combo) && comboHasTwo(combo) && !breaksFourOfAKind(combo, rankCounts),
+  const powerClean = playable.filter(
+    (combo) =>
+      !isBombCombo(combo, twoDemoted) &&
+      comboHasPowerCard(combo, twoDemoted) &&
+      !breaksFourOfAKind(combo, rankCounts),
   );
-  const bombs = playable.filter((combo) => isBombCombo(combo));
+  const bombs = playable.filter((combo) => isBombCombo(combo, twoDemoted));
 
   // Defensive blocking on single response when an opponent has <= 2 cards
   if (minOpponentCards <= 2 && tableCombo.type === 'single') {
-    if (tableCombo.primaryRank === 15) {
-      const bombPick = pickLowest(bombs, suitMode);
+    if (!twoDemoted && tableCombo.primaryRank === 15) {
+      const bombPick = pickLowest(bombs, suitMode, twoDemoted);
       if (bombPick) {
         return toPlayAction(bombPick);
       }
-      const higherTwo = pickLowest(twoClean, suitMode);
+      const higherTwo = pickLowest(powerClean, suitMode, twoDemoted);
       if (higherTwo) {
         return toPlayAction(higherTwo);
       }
@@ -425,8 +477,11 @@ function chooseResponseAction(
           : playable.filter((combo) => combo.type === 'single');
       if (candidates.length > 0) {
         const highestSingle = [...candidates].sort((a, b) => {
-          if (b.primaryRank !== a.primaryRank) {
-            return b.primaryRank - a.primaryRank;
+          const effDiff =
+            getEffectiveRankValue(b.primaryRank, twoDemoted) -
+            getEffectiveRankValue(a.primaryRank, twoDemoted);
+          if (effDiff !== 0) {
+            return effDiff;
           }
           const brokenDiff =
             countBrokenSetPenalty(a, rankCounts) - countBrokenSetPenalty(b, rankCounts);
@@ -442,51 +497,51 @@ function chooseResponseAction(
     }
   }
 
-  // Normal response: prefer lowest clean non-2 non-bomb beating combo
-  const cleanPick = pickLowest(nonBombNoTwoClean, suitMode);
+  // Normal response: prefer lowest clean non-power non-bomb beating combo
+  const cleanPick = pickLowest(nonBombNoPowerClean, suitMode, twoDemoted);
   if (cleanPick) {
     return toPlayAction(cleanPick);
   }
 
-  // Table has a single 2: beat with higher 2 (if available) or bomb it
-  if (tableCombo.type === 'single' && tableCombo.primaryRank === 15) {
+  // Table has a single 2 while 2 is still active: beat with higher 2 or bomb it
+  if (!twoDemoted && tableCombo.type === 'single' && tableCombo.primaryRank === 15) {
     if (minOpponentCards <= 3) {
-      const bombPick = pickLowest(bombs, suitMode);
+      const bombPick = pickLowest(bombs, suitMode, twoDemoted);
       if (bombPick) {
         return toPlayAction(bombPick);
       }
     }
-    const twoPick = pickLowest(twoClean, suitMode);
+    const twoPick = pickLowest(powerClean, suitMode, twoDemoted);
     if (twoPick) {
       return toPlayAction(twoPick);
     }
-    const bombPick = pickLowest(bombs, suitMode);
+    const bombPick = pickLowest(bombs, suitMode, twoDemoted);
     if (bombPick) {
       return toPlayAction(bombPick);
     }
   }
 
-  // Only 2s, bombs, or 4-of-a-kind splits remain
+  // Only power cards, bombs, or 4-of-a-kind splits remain
   if (minOpponentCards <= 3) {
-    const twoPick = pickLowest(twoClean, suitMode);
-    if (twoPick) {
-      return toPlayAction(twoPick);
+    const powerPick = pickLowest(powerClean, suitMode, twoDemoted);
+    if (powerPick) {
+      return toPlayAction(powerPick);
     }
-    const bombPick = pickLowest(bombs, suitMode);
+    const bombPick = pickLowest(bombs, suitMode, twoDemoted);
     if (bombPick) {
       return toPlayAction(bombPick);
     }
   }
 
-  if (twoClean.length > 0 && shouldSpendTwoEarly(tableCombo, hand.length)) {
-    const twoPick = pickLowest(twoClean, suitMode);
-    if (twoPick) {
-      return toPlayAction(twoPick);
+  if (powerClean.length > 0 && shouldSpendPowerEarly(tableCombo, hand.length, twoDemoted)) {
+    const powerPick = pickLowest(powerClean, suitMode, twoDemoted);
+    if (powerPick) {
+      return toPlayAction(powerPick);
     }
   }
 
-  if (bombs.length > 0 && shouldSpendBombEarly(tableCombo, hand.length)) {
-    const bombPick = pickLowest(bombs, suitMode);
+  if (bombs.length > 0 && shouldSpendBombEarly(tableCombo, hand.length, twoDemoted)) {
+    const bombPick = pickLowest(bombs, suitMode, twoDemoted);
     if (bombPick) {
       return toPlayAction(bombPick);
     }
@@ -513,11 +568,17 @@ export function chooseBotAction(state: RoundState, seatIndex: number): BotAction
     .map((s) => s.hand.length);
   const minOpponentCards = opponentCounts.length > 0 ? Math.min(...opponentCounts) : 13;
 
+  const twoDemoted = state.twoDemoted ?? false;
   const rankCounts = buildRankCounts(seat.hand);
-  const playable = findAllPlayableCombos(seat.hand, state.lastPlayedCombo, state.suitMode);
+  const playable = findAllPlayableCombos(
+    seat.hand,
+    state.lastPlayedCombo,
+    state.suitMode,
+    twoDemoted,
+  );
 
   if (state.lastPlayedCombo === null) {
-    return chooseFreeTurnAction(playable, seat.hand, rankCounts, minOpponentCards);
+    return chooseFreeTurnAction(playable, seat.hand, rankCounts, minOpponentCards, twoDemoted);
   }
 
   return chooseResponseAction(
@@ -527,5 +588,6 @@ export function chooseBotAction(state: RoundState, seatIndex: number): BotAction
     rankCounts,
     minOpponentCards,
     state.suitMode,
+    twoDemoted,
   );
 }

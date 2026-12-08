@@ -153,6 +153,7 @@ function makeDummyState(roomPhase: 'waiting' | 'playing' = 'waiting'): ClientGam
     starterReason: '3S',
     starterSeat: 0,
     roundHadBomb: false,
+    twoDemoted: false,
     winnerSeat: null,
     lastActionLabel: null,
     roundSummary: null,

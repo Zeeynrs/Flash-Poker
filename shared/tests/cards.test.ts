@@ -24,6 +24,7 @@ describe('cards model', () => {
       { id: 'AC', rank: 14, suit: 'C' },
     ] as const;
     expect(sortCardsByRank([...unsorted]).map((c) => c.id)).toEqual(['3D', '3S', 'AC', '2D']);
+    expect(sortCardsByRank([...unsorted], true).map((c) => c.id)).toEqual(['2D', '3D', '3S', 'AC']);
   });
 
   it('sorts by suit (D<C<H<S) then rank ascending', () => {

@@ -109,11 +109,22 @@ export function shuffleDeck(deck: readonly Card[], rng: () => number = Math.rand
 }
 
 /**
- * Return a new array sorted by rank ascending (`3..A..2`), then suit (`D < C < H < S`).
+ * Effective comparison rank (`3..15` normally; `2` drops to `2` below `3` when `twoDemoted` is active).
  */
-export function sortCardsByRank(cards: readonly Card[]): Card[] {
+export function getEffectiveRankValue(rank: Rank, twoDemoted = false): number {
+  if (twoDemoted && rank === 15) {
+    return 2;
+  }
+  return RANK_VALUE_MAP[rank];
+}
+
+/**
+ * Return a new array sorted by rank ascending (`3..A..2`, or `2..3..A` when `twoDemoted`), then suit (`D < C < H < S`).
+ */
+export function sortCardsByRank(cards: readonly Card[], twoDemoted = false): Card[] {
   return [...cards].sort((a, b) => {
-    const rankDiff = RANK_VALUE_MAP[a.rank] - RANK_VALUE_MAP[b.rank];
+    const rankDiff =
+      getEffectiveRankValue(a.rank, twoDemoted) - getEffectiveRankValue(b.rank, twoDemoted);
     if (rankDiff !== 0) {
       return rankDiff;
     }
@@ -122,14 +133,16 @@ export function sortCardsByRank(cards: readonly Card[]): Card[] {
 }
 
 /**
- * Return a new array sorted by suit (`D < C < H < S`), then rank ascending (`3..A..2`).
+ * Return a new array sorted by suit (`D < C < H < S`), then rank ascending.
  */
-export function sortCardsBySuit(cards: readonly Card[]): Card[] {
+export function sortCardsBySuit(cards: readonly Card[], twoDemoted = false): Card[] {
   return [...cards].sort((a, b) => {
     const suitDiff = SUIT_STRENGTH_MAP[a.suit] - SUIT_STRENGTH_MAP[b.suit];
     if (suitDiff !== 0) {
       return suitDiff;
     }
-    return RANK_VALUE_MAP[a.rank] - RANK_VALUE_MAP[b.rank];
+    return (
+      getEffectiveRankValue(a.rank, twoDemoted) - getEffectiveRankValue(b.rank, twoDemoted)
+    );
   });
 }

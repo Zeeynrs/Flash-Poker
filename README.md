@@ -72,8 +72,11 @@ Bagikan URL `https://*.trycloudflare.com` yang dihasilkan kepada teman untuk ber
     - **Full House** (`Tris + Pair`) — hanya dilawan dengan sesama Full House.
     - **Beruntun + Pair / Bantalan** (`3 Beruntun kembang sama + Pair`) — hanya dilawan dengan sesama Beruntun + Pair.
   - **Kombinasi Bom:**
-    - **Four of a Kind:** kombinasi murni 4 kartu dengan angka sama (tanpa kartu tambahan). Hanya untuk **mengebom `2` satuan** atau mengalahkan sesama Four of a Kind yang lebih kecil.
-    - **Straight Flush (5 Kartu):** 5 kartu berurutan dengan kembang sama (`3-4-5-6-7` hingga `J-Q-K-A-2`). Hanya untuk **mengebom `2` satuan** atau mengalahkan sesama Straight Flush 5 kartu yang lebih kecil.
+    - **Four of a Kind:** kombinasi murni 4 kartu dengan angka sama (tanpa kartu tambahan). Selama `2` masih menjadi kartu tertinggi, hanya untuk **mengebom `2` satuan** atau mengalahkan sesama Four of a Kind yang lebih kecil.
+    - **Straight Flush (5 Kartu):** 5 kartu berurutan dengan kembang sama, termasuk sambungan melingkar `2` dengan `3` (`A-2-3-4-5 < 2-3-4-5-6 < 3-4-5-6-7 < ... < J-Q-K-A-2 < Q-K-A-2-3 < K-A-2-3-4`). Selama `2` belum turun, hanya untuk **mengebom `2` satuan** atau mengalahkan sesama Straight Flush 5 kartu yang lebih kecil.
+- **Aturan `2` Turun (Sambungan 5 Kartu `2–3`):**
+  - Begitu seseorang memainkan **Straight Flush 5 kartu yang menyambungkan `2` dengan `3`** (`A-2-3-4-5`, `2-3-4-5-6`, `Q-K-A-2-3`, atau `K-A-2-3-4`), untuk sisa ronde tersebut angka **`2` turun menjadi angka terkecil** (`2 < 3 < 4 < ... < A`).
+  - Setelah `2` turun, **Bom tidak berlaku lagi** (Four of a Kind dan Straight Flush 5 kartu menjadi kombinasi biasa yang hanya melawan sesamanya). Pada ronde baru berikutnya, `2` kembali menjadi kartu tertinggi.
 - **Kumpul `3` & Pembuka `3♠`:**
   - Berlaku pada **ronde pertama** dan **ronde setelah terjadinya Bom** (pemotongan `2` satuan menggunakan Four of a Kind atau Straight Flush).
   - Seluruh kartu berangka `3` di tangan pemain dikumpulkan sebelum ronde dimulai, lalu pemegang `3♠` menjadi pembuka pertama.

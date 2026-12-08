@@ -133,8 +133,10 @@ export function GameTable({
   }, [trickPile, state]);
 
   const sortedHand = useMemo(() => {
-    return sortMode === 'rank' ? sortCardsByRank(state.hand) : sortCardsBySuit(state.hand);
-  }, [state.hand, sortMode]);
+    return sortMode === 'rank'
+      ? sortCardsByRank(state.hand, state.twoDemoted)
+      : sortCardsBySuit(state.hand, state.twoDemoted);
+  }, [state.hand, state.twoDemoted, sortMode]);
 
   const selectedCards = useMemo(() => {
     return sortedHand.filter((card) => selectedIds.has(card.id));
@@ -144,8 +146,8 @@ export function GameTable({
     if (selectedCards.length === 0) {
       return null;
     }
-    return evaluateCombo(selectedCards, state.suitMode);
-  }, [selectedCards, state.suitMode]);
+    return evaluateCombo(selectedCards, state.suitMode, state.twoDemoted);
+  }, [selectedCards, state.suitMode, state.twoDemoted]);
 
   const viewerSeatIndex = state.viewerSeatIndex;
   const viewerSeat = state.seats[viewerSeatIndex];
@@ -161,8 +163,8 @@ export function GameTable({
     if (!state.lastPlayedCombo) {
       return true;
     }
-    return canBeatCombo(evaluatedCombo, state.lastPlayedCombo, state.suitMode);
-  }, [evaluatedCombo, state.lastPlayedCombo, state.suitMode]);
+    return canBeatCombo(evaluatedCombo, state.lastPlayedCombo, state.suitMode, state.twoDemoted);
+  }, [evaluatedCombo, state.lastPlayedCombo, state.suitMode, state.twoDemoted]);
 
   const canPlayCombo = isViewerTurn && evaluatedCombo !== null && comboBeatsTable;
   const canPass = isViewerTurn && state.lastPlayedCombo !== null;
@@ -210,11 +212,12 @@ export function GameTable({
   let comboHintClass = styles.comboHint;
   if (selectedCards.length > 0) {
     if (evaluatedCombo && comboBeatsTable) {
-      comboHintText = `Siap banting: ${describeCombo(evaluatedCombo)}`;
+      comboHintText = `Siap banting: ${describeCombo(evaluatedCombo, state.twoDemoted)}`;
       comboHintClass = `${styles.comboHint} ${styles.comboHintValid}`;
     } else if (evaluatedCombo && state.lastPlayedCombo) {
-      comboHintText = `${describeCombo(evaluatedCombo)} belum mengalahkan ${describeCombo(
+      comboHintText = `${describeCombo(evaluatedCombo, state.twoDemoted)} belum mengalahkan ${describeCombo(
         state.lastPlayedCombo,
+        state.twoDemoted,
       )}`;
       comboHintClass = `${styles.comboHint} ${styles.comboHintInvalid}`;
     } else {
@@ -241,6 +244,11 @@ export function GameTable({
             <span className={`${styles.pill} ${styles.pillRound}`}>
               Ronde {state.roundNumber}
             </span>
+            {state.twoDemoted && (
+              <span className={`${styles.pill} ${styles.pillDemoted}`}>
+                2 = Terkecil (No Bom)
+              </span>
+            )}
           </div>
 
           <div className={styles.hudGroup}>
@@ -447,7 +455,7 @@ export function GameTable({
               <>
                 {lastPlayedSeatObj?.name ?? 'Pemain'}:{' '}
                 <span className={styles.lastActionCombo}>
-                  {describeCombo(state.lastPlayedCombo)}
+                  {describeCombo(state.lastPlayedCombo, state.twoDemoted)}
                 </span>
               </>
             ) : (
@@ -519,7 +527,7 @@ export function GameTable({
             onClick={handlePlay}
             disabled={!canPlayCombo}
           >
-            {evaluatedCombo ? `Banting (${describeCombo(evaluatedCombo)})` : 'Banting'}
+            {evaluatedCombo ? `Banting (${describeCombo(evaluatedCombo, state.twoDemoted)})` : 'Banting'}
           </button>
         </div>
       </footer>

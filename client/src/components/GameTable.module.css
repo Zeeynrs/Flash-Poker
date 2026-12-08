@@ -59,6 +59,12 @@
   color: var(--text-primary);
 }
 
+.pillDemoted {
+  border-color: rgba(248, 113, 113, 0.55);
+  background: rgba(239, 68, 68, 0.18);
+  color: #fecaca;
+}
+
 .hudBtn {
   padding: 6px 12px;
   border-radius: var(--radius-sm);

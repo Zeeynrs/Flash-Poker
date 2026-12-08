@@ -895,6 +895,7 @@ export class RoomManager {
       starterReason: '3S',
       starterSeat: 0,
       roundHadBomb: false,
+      twoDemoted: false,
       winnerSeat: null,
       lastActionLabel: null,
       roundSummary: null,

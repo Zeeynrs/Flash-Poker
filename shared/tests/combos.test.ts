@@ -128,9 +128,11 @@ describe('combos evaluator & comparator', () => {
 
       // Mixed suits rejected
       expect(evaluateCombo([card(4, 'D'), card(5, 'S'), card(6, 'D')], 'ranked')).toBeNull();
-      // Wrap-arounds rejected
+      // 3-card wrap-arounds remain rejected
       expect(evaluateCombo([card(14, 'S'), card(15, 'S'), card(3, 'S')], 'ranked')).toBeNull();
       expect(evaluateCombo([card(15, 'S'), card(3, 'S'), card(4, 'S')], 'ranked')).toBeNull();
+      // When 2 is demoted, K-A-2 is no longer high
+      expect(evaluateCombo([card(13, 'S'), card(14, 'S'), card(15, 'S')], 'ranked', true)).toBeNull();
     });
 
     it('only compares against another straight_3 (cannot cross-beat tris) and respects suitMode', () => {
@@ -280,23 +282,53 @@ describe('combos evaluator & comparator', () => {
       const singleAS = evaluateCombo([card(14, 'S')], 'ranked')!;
       const pair2 = evaluateCombo([card(15, 'D'), card(15, 'S')], 'ranked')!;
 
+      const sfA5 = evaluateCombo(
+        [card(14, 'S'), card(15, 'S'), card(3, 'S'), card(4, 'S'), card(5, 'S')],
+        'ranked',
+      )!;
+      const sf26 = evaluateCombo(
+        [card(15, 'S'), card(3, 'S'), card(4, 'S'), card(5, 'S'), card(6, 'S')],
+        'ranked',
+      )!;
+      const sfQK3 = evaluateCombo(
+        [card(12, 'H'), card(13, 'H'), card(14, 'H'), card(15, 'H'), card(3, 'H')],
+        'ranked',
+      )!;
+      const sfKA4 = evaluateCombo(
+        [card(13, 'D'), card(14, 'D'), card(15, 'D'), card(3, 'D'), card(4, 'D')],
+        'ranked',
+      )!;
+
       expect(sfLowD.type).toBe('straight_flush');
       expect(sfHighest.type).toBe('straight_flush');
       expect(sfHighest.primaryRank).toBe(15);
+      expect(sfHighest.connectsTwoAndThree).toBe(false);
 
-      // Wrap-around 5-card straight flush rejected
-      expect(
-        evaluateCombo(
-          [card(14, 'S'), card(15, 'S'), card(3, 'S'), card(4, 'S'), card(5, 'S')],
-          'ranked',
-        ),
-      ).toBeNull();
+      // Circular 5-card 2-3 wrap-arounds are valid and ordered:
+      // A-2-3-4-5 < 2-3-4-5-6 < 3-4-5-6-7 < ... < J-Q-K-A-2 < Q-K-A-2-3 < K-A-2-3-4
+      expect(sfA5.type).toBe('straight_flush');
+      expect(sfA5.connectsTwoAndThree).toBe(true);
+      expect(sf26.type).toBe('straight_flush');
+      expect(sf26.connectsTwoAndThree).toBe(true);
+      expect(sfQK3.type).toBe('straight_flush');
+      expect(sfQK3.connectsTwoAndThree).toBe(true);
+      expect(sfKA4.type).toBe('straight_flush');
+      expect(sfKA4.connectsTwoAndThree).toBe(true);
 
-      // Beats smaller 5-card straight flush (suitMode respected) and bombs single 2
+      expect(canBeatCombo(sf26, sfA5, 'unranked')).toBe(true);
+      expect(canBeatCombo(sfLowD, sf26, 'unranked')).toBe(true);
+      expect(canBeatCombo(sfQK3, sfHighest, 'unranked')).toBe(true);
+      expect(canBeatCombo(sfKA4, sfQK3, 'unranked')).toBe(true);
+      expect(canBeatCombo(sfA5, sfLowD, 'ranked')).toBe(false);
+
+      // Beats smaller 5-card straight flush (suitMode respected) and bombs single 2 when 2 is not demoted
       expect(canBeatCombo(sfHighest, sfLowS, 'unranked')).toBe(true);
       expect(canBeatCombo(sfLowS, sfLowD, 'ranked')).toBe(true);
       expect(canBeatCombo(sfLowS, sfLowD, 'unranked')).toBe(false);
-      expect(canBeatCombo(sfLowD, single2S, 'ranked')).toBe(true);
+      expect(canBeatCombo(sfLowD, single2S, 'ranked', false)).toBe(true);
+      // When twoDemoted is true, straight_flush can no longer bomb single 2
+      expect(canBeatCombo(sfLowD, single2S, 'ranked', true)).toBe(false);
+      expect(isBombCut(sfLowD, single2S, true)).toBe(false);
 
       // Bomb-only: CANNOT beat full_house, straight_flush_pair, four_kind, pair 2, or single A
       expect(canBeatCombo(sfHighest, fullHouse, 'ranked')).toBe(false);
@@ -304,6 +336,32 @@ describe('combos evaluator & comparator', () => {
       expect(canBeatCombo(sfHighest, fourK, 'ranked')).toBe(false);
       expect(canBeatCombo(sfHighest, pair2, 'ranked')).toBe(false);
       expect(canBeatCombo(sfHighest, singleAS, 'ranked')).toBe(false);
+    });
+
+    it('demotes rank 2 to smallest and disables four_kind bomb when twoDemoted is true', () => {
+      const single2S = evaluateCombo([card(15, 'S')], 'ranked', true)!;
+      const single3D = evaluateCombo([card(3, 'D')], 'ranked', true)!;
+      const pair2 = evaluateCombo([card(15, 'D'), card(15, 'S')], 'ranked', true)!;
+      const pair3 = evaluateCombo([card(3, 'D'), card(3, 'C')], 'ranked', true)!;
+      const four2 = evaluateCombo(
+        [card(15, 'D'), card(15, 'C'), card(15, 'H'), card(15, 'S')],
+        'ranked',
+        true,
+      )!;
+      const four3 = evaluateCombo(
+        [card(3, 'D'), card(3, 'C'), card(3, 'H'), card(3, 'S')],
+        'ranked',
+        true,
+      )!;
+
+      expect(canBeatCombo(single3D, single2S, 'unranked', true)).toBe(true);
+      expect(canBeatCombo(single2S, single3D, 'ranked', true)).toBe(false);
+      expect(canBeatCombo(pair3, pair2, 'unranked', true)).toBe(true);
+      expect(canBeatCombo(four3, four2, 'ranked', true)).toBe(true);
+
+      // Bombs disabled after 2 is demoted
+      expect(canBeatCombo(four3, single2S, 'ranked', true)).toBe(false);
+      expect(isBombCut(four3, single2S, true)).toBe(false);
     });
   });
 

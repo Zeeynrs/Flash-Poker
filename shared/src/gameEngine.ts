@@ -7,6 +7,7 @@ import {
 import {
   canBeatCombo,
   describeCombo,
+  doesPlayDemoteTwo,
   evaluateCombo,
   isBombCut,
 } from './combos';
@@ -48,6 +49,7 @@ export interface RoundState {
   starterReason: '3S' | 'prev_winner';
   starterSeat: number;
   roundHadBomb: boolean;
+  twoDemoted: boolean;
   winnerSeat: number | null;
   lastActionLabel: string | null;
   roundSummary: RoundEndSummary | null;
@@ -222,6 +224,7 @@ export function createRoundState(params: CreateRoundParams): RoundState {
     starterReason,
     starterSeat,
     roundHadBomb: false,
+    twoDemoted: false,
     winnerSeat: null,
     lastActionLabel: null,
     roundSummary: null,
@@ -349,36 +352,41 @@ export function applyPlay(
     return { ok: false, error: 'Kartu tidak valid atau tidak ada di tangan Anda.' };
   }
 
-  const combo = evaluateCombo(selectedCards, state.suitMode);
+  const combo = evaluateCombo(selectedCards, state.suitMode, state.twoDemoted);
   if (!combo) {
     return { ok: false, error: 'Kombinasi kartu tidak valid.' };
   }
 
   let bombed = false;
   if (state.lastPlayedCombo !== null) {
-    if (!canBeatCombo(combo, state.lastPlayedCombo, state.suitMode)) {
+    if (!canBeatCombo(combo, state.lastPlayedCombo, state.suitMode, state.twoDemoted)) {
       return {
         ok: false,
         error: 'Kombinasi tidak cukup kuat untuk mengalahkan kartu di meja.',
       };
     }
-    bombed = isBombCut(combo, state.lastPlayedCombo);
+    bombed = isBombCut(combo, state.lastPlayedCombo, state.twoDemoted);
   }
 
   const playedIdSet = new Set(cardIds);
   const nextHand = seat.hand.filter((card) => !playedIdSet.has(card.id));
   const nextRoundHadBomb = state.roundHadBomb || bombed;
-  const actionLabel = `${seat.name}: ${describeCombo(combo)}`;
+  const demotedNow = !state.twoDemoted && doesPlayDemoteTwo(combo);
+  const nextTwoDemoted = state.twoDemoted || demotedNow;
+  const baseLabel = `${seat.name}: ${describeCombo(combo, state.twoDemoted)}`;
+  const actionLabel = demotedNow ? `${baseLabel} · 2 turun jadi terkecil!` : baseLabel;
 
-  const updatedSeats: RoundSeatInternal[] = state.seats.map((s) =>
-    s.seatIndex === seatIndex
+  const updatedSeats: RoundSeatInternal[] = state.seats.map((s) => {
+    const rawHand = s.seatIndex === seatIndex ? nextHand : s.hand;
+    const hand = demotedNow ? sortCardsByRank(rawHand, true) : [...rawHand];
+    return s.seatIndex === seatIndex
       ? {
           ...s,
-          hand: nextHand,
+          hand,
           hasPlayedAnyCard: true,
         }
-      : { ...s },
-  );
+      : { ...s, hand };
+  });
 
   if (nextHand.length === 0) {
     const roundSummary = calculateRoundPenalties(updatedSeats, seatIndex, {
@@ -403,6 +411,7 @@ export function applyPlay(
         lastPlayedSeat: seatIndex,
         lastPlayedCombo: combo,
         roundHadBomb: nextRoundHadBomb,
+        twoDemoted: nextTwoDemoted,
         winnerSeat: seatIndex,
         lastActionLabel: actionLabel,
         roundSummary,
@@ -422,6 +431,7 @@ export function applyPlay(
       lastPlayedSeat: seatIndex,
       lastPlayedCombo: combo,
       roundHadBomb: nextRoundHadBomb,
+      twoDemoted: nextTwoDemoted,
       lastActionLabel: actionLabel,
     },
   };
@@ -526,6 +536,7 @@ export function toClientGameState(
     starterReason: state.starterReason,
     starterSeat: state.starterSeat,
     roundHadBomb: state.roundHadBomb,
+    twoDemoted: state.twoDemoted,
     winnerSeat: state.winnerSeat,
     lastActionLabel: state.lastActionLabel,
     roundSummary: state.roundSummary

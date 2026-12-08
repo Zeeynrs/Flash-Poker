@@ -374,6 +374,72 @@ describe('gameEngine deterministic round state machine', () => {
         expect(sfBomb.state.roundHadBomb).toBe(true);
       }
     });
+
+    it('demotes 2 to smallest and disables bombs when a 5-card 2-3 straight_flush is played', () => {
+      const seat0Hand = [
+        card(12, 'S'),
+        card(13, 'S'),
+        card(14, 'S'),
+        card(15, 'S'),
+        card(3, 'S'),
+        card(5, 'D'),
+      ];
+      const seat1Hand = [
+        card(15, 'D'),
+        card(3, 'D'),
+        card(4, 'D'),
+        card(4, 'C'),
+        card(4, 'H'),
+        card(4, 'S'),
+      ];
+      const seat2Hand = [card(3, 'C'), card(6, 'C')];
+      const fixedDeck = buildFixedDeckFromHands([seat0Hand, seat1Hand, seat2Hand, []]);
+
+      const start = createRoundState({
+        roundNumber: 2,
+        suitMode: 'ranked',
+        seatConfigs: makeSeats(),
+        shouldCollectThrees: false,
+        forcedStarterSeat: 0,
+        fixedDeck,
+      });
+
+      expect(start.twoDemoted).toBe(false);
+
+      // Seat 0 plays Q-K-A-2-3♠ -> triggers twoDemoted!
+      const afterWrap = applyPlay(start, 0, ['QS', 'KS', 'AS', '2S', '3S']);
+      expect(afterWrap.ok).toBe(true);
+      if (!afterWrap.ok) return;
+      expect(afterWrap.state.twoDemoted).toBe(true);
+      expect(afterWrap.state.roundHadBomb).toBe(false);
+      // Seat 1's hand is re-sorted so 2D is now smallest at index 0
+      expect(afterWrap.state.seats[1]?.hand[0]?.id).toBe('2D');
+
+      // Seat 1 plays 2D on a free turn, then Seat 1's 4x4 cannot bomb 2D anymore,
+      // while Seat 2 CAN beat 2D with 3C!
+      const play2DFree = applyPlay(
+        {
+          ...afterWrap.state,
+          currentTurnSeat: 1,
+          lastPlayedCombo: null,
+          lastPlayedSeat: null,
+        },
+        1,
+        ['2D'],
+      );
+      expect(play2DFree.ok).toBe(true);
+      if (!play2DFree.ok) return;
+
+      const bombAttempt = applyPlay(
+        { ...play2DFree.state, currentTurnSeat: 1 },
+        1,
+        ['4D', '4C', '4H', '4S'],
+      );
+      expect(bombAttempt.ok).toBe(false);
+
+      const threeBeatsTwo = applyPlay(play2DFree.state, 2, ['3C']);
+      expect(threeBeatsTwo.ok).toBe(true);
+    });
   });
 
   describe('Penalty calculation and round completion', () => {

@@ -31,6 +31,10 @@ export interface Combo {
   primaryRank: Rank;
   primarySuit: Suit;
   tieBreakerRanks: Rank[];
+  /** Relative sequence order for circular 5-card Straight Flush runs (5..17). */
+  sequenceOrder?: number;
+  /** True when a 5-card Straight Flush bridges rank `2` and rank `3`. */
+  connectsTwoAndThree?: boolean;
 }
 
 export type RoundPhase = 'playing' | 'round_end';
@@ -87,6 +91,7 @@ export interface ClientGameState {
   starterReason: '3S' | 'prev_winner';
   starterSeat: number;
   roundHadBomb: boolean;
+  twoDemoted: boolean;
   winnerSeat: number | null;
   lastActionLabel: string | null;
   roundSummary: RoundEndSummary | null;

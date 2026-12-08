@@ -34,11 +34,13 @@ function makeCustomRoundState(params: {
   lastPlayedCards?: Card[] | null;
   suitMode?: SuitMode;
   passedSeats?: number[];
+  twoDemoted?: boolean;
 }): RoundState {
   const suitMode = params.suitMode ?? 'ranked';
+  const twoDemoted = params.twoDemoted ?? false;
   const lastPlayedCombo =
     params.lastPlayedCards && params.lastPlayedCards.length > 0
-      ? evaluateCombo(params.lastPlayedCards, suitMode)
+      ? evaluateCombo(params.lastPlayedCards, suitMode, twoDemoted)
       : null;
 
   const passedSet = new Set(params.passedSeats ?? []);
@@ -66,6 +68,7 @@ function makeCustomRoundState(params: {
     starterReason: 'prev_winner',
     starterSeat: params.currentTurnSeat,
     roundHadBomb: false,
+    twoDemoted,
     winnerSeat: null,
     lastActionLabel: null,
     roundSummary: null,
@@ -396,6 +399,23 @@ describe('bot AI', () => {
 
       const action = chooseBotAction(state, 0);
       expect(action).toEqual({ type: 'play', cardIds: ['2D'] });
+    });
+
+    it('treats rank 2 as smallest and A as power card when twoDemoted is true', () => {
+      const state = makeCustomRoundState({
+        currentTurnSeat: 0,
+        twoDemoted: true,
+        hands: [
+          [card(15, 'S'), card(5, 'D'), card(14, 'C')],
+          [card(6, 'D'), card(7, 'C'), card(8, 'H'), card(9, 'S')],
+          [card(6, 'C'), card(7, 'D'), card(8, 'S'), card(9, 'H')],
+          [card(10, 'D'), card(11, 'C'), card(12, 'H'), card(13, 'S')],
+        ],
+      });
+
+      // With 2 demoted, bot sheds 2S first on a free turn (lowest rank) instead of 5D
+      const action = chooseBotAction(state, 0);
+      expect(action).toEqual({ type: 'play', cardIds: ['2S'] });
     });
   });
 
