@@ -1,0 +1,17 @@
+# Render Blueprint: one Node web service that serves the game client and the /ws WebSocket.
+services:
+  - type: web
+    name: flash-poker
+    runtime: node
+    plan: free
+    buildCommand: npm ci && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Password for the diamond test panel (open the site with ?admin). Render asks for it on
+      # first setup; it is never stored in the repository.
+      - key: ADMIN_PASSWORD
+        sync: false

@@ -9,6 +9,7 @@ import {
   type BlackjackServerMessage,
   type HoldemServerMessage,
 } from '@capsa/shared';
+import { createAdminAuth } from './admin';
 import { getLanUrls } from './network';
 import { BlackjackRoomManager } from './blackjackRoomManager';
 import { HoldemRoomManager } from './holdemRoomManager';
@@ -45,6 +46,8 @@ export interface AppServerOptions {
   botDelayMs?: number;
   roundIntroDelayMs?: number;
   heartbeatIntervalMs?: number;
+  /** Password for the diamond test panel; the panel stays locked when unset. */
+  adminPassword?: string;
 }
 
 export interface AppServer {
@@ -64,6 +67,44 @@ function sendJson(res: ServerResponse, statusCode: number, payload: unknown): vo
     'Content-Length': Buffer.byteLength(body),
   });
   res.end(body);
+}
+
+const MAX_JSON_BODY_BYTES = 2 * 1024;
+
+/** Read a small JSON request body; resolves null for anything too big or malformed. */
+function readJsonBody(req: IncomingMessage): Promise<Record<string, unknown> | null> {
+  return new Promise((resolve) => {
+    let size = 0;
+    const chunks: Buffer[] = [];
+    req.on('data', (chunk: Buffer) => {
+      size += chunk.length;
+      if (size > MAX_JSON_BODY_BYTES) {
+        resolve(null);
+        req.destroy();
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      try {
+        const parsed = JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
+        resolve(typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null);
+      } catch {
+        resolve(null);
+      }
+    });
+    req.on('error', () => resolve(null));
+  });
+}
+
+/**
+ * Who is asking, for rate limiting. Behind a proxy (Render) the last X-Forwarded-For entry is the
+ * address the proxy itself saw, which the client cannot forge.
+ */
+function clientKeyOf(req: IncomingMessage): string {
+  const forwarded = req.headers['x-forwarded-for'];
+  const list = (Array.isArray(forwarded) ? forwarded.join(',') : (forwarded ?? '')).split(',').map((s) => s.trim()).filter(Boolean);
+  return list.at(-1) ?? req.socket.remoteAddress ?? 'unknown';
 }
 
 function sendFile(res: ServerResponse, filePath: string, method: string | undefined): void {
@@ -124,6 +165,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
   const resolvedStaticDir = path.resolve(options.staticDir ?? getDefaultStaticDir());
 
   const clients = new Map<string, WebSocket>();
+  const adminAuth = createAdminAuth(options.adminPassword);
 
   const sendToClient = (
     clientId: string,
@@ -187,6 +229,32 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
     if (pathname === '/api/network-info' && req.method === 'GET') {
       const port = getBoundPort();
       sendJson(res, 200, { port, lanUrls: getLanUrls(port) });
+      return;
+    }
+
+    if (pathname === '/api/admin/status' && req.method === 'GET') {
+      sendJson(res, 200, { enabled: adminAuth.enabled });
+      return;
+    }
+
+    if ((pathname === '/api/admin/login' || pathname === '/api/admin/verify') && req.method === 'POST') {
+      void readJsonBody(req).then((body) => {
+        if (!body) {
+          sendJson(res, 400, { error: 'Permintaan tidak valid.' });
+          return;
+        }
+        if (pathname === '/api/admin/verify') {
+          sendJson(res, 200, { ok: adminAuth.verify(body.token) });
+          return;
+        }
+        const result = adminAuth.login(body.password, clientKeyOf(req));
+        if (result.ok) {
+          sendJson(res, 200, { token: result.token });
+          return;
+        }
+        if (result.retryAfterSec) res.setHeader('Retry-After', String(result.retryAfterSec));
+        sendJson(res, result.status, { error: result.error });
+      });
       return;
     }
 
@@ -434,7 +502,12 @@ function isMainModule(): boolean {
 
 if (isMainModule()) {
   const port = Number(process.env.PORT) || DEFAULT_PORT;
-  const app = createAppServer({ port, host: DEFAULT_HOST, roundIntroDelayMs: COLLECT_THREES_INTRO_MS });
+  const app = createAppServer({
+    port,
+    host: DEFAULT_HOST,
+    roundIntroDelayMs: COLLECT_THREES_INTRO_MS,
+    ...(process.env.ADMIN_PASSWORD ? { adminPassword: process.env.ADMIN_PASSWORD } : {}),
+  });
   app
     .start()
     .then(({ port: boundPort, lanUrls }) => {
@@ -442,6 +515,11 @@ if (isMainModule()) {
       for (const url of lanUrls) {
         console.log(`  LAN: ${url}`);
       }
+      console.log(
+        process.env.ADMIN_PASSWORD && process.env.ADMIN_PASSWORD.trim().length >= 8
+          ? 'Panel admin: aktif (kata sandi dari ADMIN_PASSWORD).'
+          : 'Panel admin: terkunci. Atur ADMIN_PASSWORD (minimal 8 karakter) untuk mengaktifkannya.',
+      );
     })
     .catch((err) => {
       console.error('Gagal menjalankan server:', err);

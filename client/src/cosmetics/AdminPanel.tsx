@@ -9,29 +9,162 @@ import {
 } from './store';
 import styles from './AdminPanel.module.css';
 
-const ADMIN_KEY = 'flash_poker_admin';
+const TOKEN_KEY = 'flash_poker_admin_token';
+
+function readToken(): string | null {
+  try {
+    return window.localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function writeToken(token: string | null): void {
+  try {
+    if (token) window.localStorage.setItem(TOKEN_KEY, token);
+    else window.localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Storage unavailable: the login lasts for this visit only.
+  }
+}
+
+async function postJson(path: string, body: unknown): Promise<{ status: number; data: Record<string, unknown> }> {
+  const res = await fetch(path, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = (await res.json().catch(() => ({}))) as Record<string, unknown>;
+  return { status: res.status, data };
+}
+
+type GateState = 'hidden' | 'checking' | 'login' | 'open';
 
 /**
- * The test panel shows in development, or after opening the site once with `?admin` in the URL
- * (remembered on this device; `?admin=off` hides it again).
+ * The diamond test panel. In development it is always available. On the hosted site it stays
+ * hidden until someone opens the page with `?admin` and enters the password the server holds
+ * (`ADMIN_PASSWORD`); the token the server returns keeps this device logged in. `?admin=off` logs out.
  */
-export function isAdminEnabled(): boolean {
-  if (typeof window === 'undefined') return false;
-  try {
+export function AdminGate() {
+  const [justLoggedIn, setJustLoggedIn] = useState(false);
+  const [state, setState] = useState<GateState>(() => {
+    if (import.meta.env.DEV) return 'open';
     const param = new URLSearchParams(window.location.search).get('admin');
-    if (param === 'off' || param === '0') window.localStorage.removeItem(ADMIN_KEY);
-    else if (param !== null) window.localStorage.setItem(ADMIN_KEY, '1');
-    return import.meta.env.DEV || window.localStorage.getItem(ADMIN_KEY) === '1';
-  } catch {
-    return import.meta.env.DEV;
+    if (param === 'off' || param === '0') {
+      writeToken(null);
+      return 'hidden';
+    }
+    if (readToken()) return 'checking';
+    return param !== null ? 'login' : 'hidden';
+  });
+
+  useEffect(() => {
+    if (state !== 'checking') return;
+    let cancelled = false;
+    postJson('/api/admin/verify', { token: readToken() })
+      .then(({ data }) => {
+        if (cancelled) return;
+        if (data.ok === true) setState('open');
+        else {
+          writeToken(null);
+          setState(new URLSearchParams(window.location.search).has('admin') ? 'login' : 'hidden');
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setState('hidden');
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [state]);
+
+  if (state === 'open') {
+    return (
+      <AdminPanel
+        startOpen={justLoggedIn}
+        onLogout={
+          import.meta.env.DEV
+            ? undefined
+            : () => {
+                writeToken(null);
+                setState('hidden');
+              }
+        }
+      />
+    );
   }
+  if (state === 'login') {
+    return (
+      <AdminLogin
+        onDone={(ok) => {
+          setJustLoggedIn(ok);
+          setState(ok ? 'open' : 'hidden');
+        }}
+      />
+    );
+  }
+  return null;
+}
+
+function AdminLogin({ onDone }: { onDone: (ok: boolean) => void }) {
+  const [password, setPassword] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const submit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!password || busy) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const { status, data } = await postJson('/api/admin/login', { password });
+      if (status === 200 && typeof data.token === 'string') {
+        writeToken(data.token);
+        onDone(true);
+        return;
+      }
+      setError(typeof data.error === 'string' ? data.error : 'Gagal masuk.');
+    } catch {
+      setError('Tidak bisa menghubungi server.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <form className={styles.panel} onSubmit={submit} aria-label="Masuk panel admin">
+      <header className={styles.head}>
+        <strong>Masuk Admin</strong>
+        <span className={styles.badge}>tes</span>
+        <button type="button" className={styles.close} onClick={() => onDone(false)} aria-label="Tutup">
+          ×
+        </button>
+      </header>
+      <input
+        className={styles.input}
+        type="password"
+        autoComplete="current-password"
+        placeholder="Kata sandi admin"
+        aria-label="Kata sandi admin"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        autoFocus
+      />
+      <button type="submit" className={`${styles.btn} ${styles.primary}`} disabled={!password || busy}>
+        {busy ? 'Memeriksa…' : 'Masuk'}
+      </button>
+      <p className={styles.note} role="status">
+        {error ?? 'Kata sandi diatur di server (ADMIN_PASSWORD).'}
+      </p>
+    </form>
+  );
 }
 
 const QUICK_AMOUNTS = [5, 50, 100, 500];
 
-export function AdminPanel() {
+function AdminPanel({ onLogout, startOpen = false }: { onLogout?: (() => void) | undefined; startOpen?: boolean }) {
   const { diamonds } = useCosmetics();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startOpen);
   const [amount, setAmount] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -153,6 +286,12 @@ export function AdminPanel() {
           Reset item toko
         </button>
       </div>
+
+      {onLogout && (
+        <button type="button" className={styles.btn} onClick={onLogout}>
+          Keluar dari admin
+        </button>
+      )}
 
       <p className={styles.note} role="status">
         {notice ?? 'Hanya mengubah data di perangkat ini. Ctrl+Shift+A untuk buka/tutup.'}
