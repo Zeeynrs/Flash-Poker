@@ -100,7 +100,7 @@ button.pill:hover {
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .pill {
     gap: 4px;
     padding: 4px 6px;

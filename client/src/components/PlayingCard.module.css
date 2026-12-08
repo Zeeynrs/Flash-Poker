@@ -142,7 +142,7 @@
 }
 
 /* Compact hand cards on phones: one corner + suit bottom-right. */
-@media (max-width: 720px) {
+@media (max-width: 720px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .sizeHand .cornerBottom {
     display: none;
   }
@@ -189,7 +189,7 @@
   box-shadow: 0 0 0 2px var(--card-black), var(--thick), var(--card-drop);
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .selected {
     --lift: -12px;
     --tilt: 0deg;

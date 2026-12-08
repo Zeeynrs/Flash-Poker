@@ -8,7 +8,7 @@
   margin-inline: auto;
   display: grid;
   gap: 14px;
-  padding: clamp(18px, 3.2vw, 42px) var(--gutter) 30px;
+  padding: clamp(18px, calc(3.2 * var(--vw)), 42px) var(--gutter) 30px;
 }
 
 .hero {
@@ -16,7 +16,7 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: clamp(14px, 3.6vw, 40px);
+  padding: clamp(14px, calc(3.6 * var(--vw)), 40px);
   border: max(1px, var(--outline-w)) solid var(--panel-border);
   border-radius: var(--r-lg);
   background: var(--panel-surface);
@@ -26,7 +26,7 @@
 .title {
   margin: 0;
   color: var(--fg);
-  font: 600 clamp(2rem, 4.8vw, 4.1rem)/0.99 var(--font-heading);
+  font: 600 clamp(2rem, calc(4.8 * var(--vw)), 4.1rem)/0.99 var(--font-heading);
   letter-spacing: -0.045em;
 }
 
@@ -34,7 +34,7 @@
   max-width: 530px;
   margin: 9px 0 0;
   color: var(--fg-muted);
-  font-size: clamp(0.8rem, 1.5vw, 1rem);
+  font-size: clamp(0.8rem, calc(1.5 * var(--vw)), 1rem);
 }
 
 .balance {
@@ -60,7 +60,7 @@
 }
 
 .balance strong {
-  font: 700 clamp(1.1rem, 3vw, 1.55rem) var(--font-mono);
+  font: 700 clamp(1.1rem, calc(3 * var(--vw)), 1.55rem) var(--font-mono);
 }
 
 .tabs {
@@ -90,7 +90,7 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 218px), 1fr));
   align-items: stretch;
-  gap: clamp(9px, 1.5vw, 17px);
+  gap: clamp(9px, calc(1.5 * var(--vw)), 17px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -113,7 +113,7 @@
 }
 
 .preview {
-  --table-card-w: clamp(38px, 5vw, 66px);
+  --table-card-w: clamp(38px, calc(5 * var(--vw)), 66px);
   --table-card-h: calc(var(--table-card-w) * 1.42);
   position: relative;
   display: flex;
@@ -185,7 +185,7 @@
   flex: 1 1 auto;
   margin: 0;
   overflow-wrap: anywhere;
-  font: 700 clamp(1.05rem, 1.7vw, 1.27rem)/1.1 var(--font-heading);
+  font: 700 clamp(1.05rem, calc(1.7 * var(--vw)), 1.27rem)/1.1 var(--font-heading);
 }
 
 .desc {
@@ -219,7 +219,7 @@
   color: var(--ok-fg);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 600px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .main {
     gap: 10px;
   }
@@ -244,7 +244,7 @@
   }
 
   .preview {
-    --table-card-w: clamp(37px, 10.9vw, 55px);
+    --table-card-w: clamp(37px, calc(10.9 * var(--vw)), 55px);
     min-height: 106px;
   }
 

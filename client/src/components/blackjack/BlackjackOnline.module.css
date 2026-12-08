@@ -282,7 +282,7 @@
   text-align: center;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .table {
     --table-card-w: 38px;
     --table-card-h: 54px;
@@ -318,7 +318,7 @@
   overflow-wrap: anywhere;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .spotHands {
     min-height: calc(var(--table-card-h) + 20px);
   }

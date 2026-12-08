@@ -13,7 +13,7 @@
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
   --content-w: 1200px;
-  --gutter: clamp(14px, 3.2vw, 40px);
+  --gutter: clamp(14px, calc(3.2 * var(--vw)), 40px);
   --focus: #f9d988;
   --accent-text: #f2cc80;
   --ambient: #1a392c;

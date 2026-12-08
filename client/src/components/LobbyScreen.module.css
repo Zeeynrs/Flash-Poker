@@ -9,7 +9,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: clamp(18px, 6vw, 76px) var(--gutter);
+  padding: clamp(18px, calc(6 * var(--vw)), 76px) var(--gutter);
   background: var(--page-bg);
 }
 
@@ -19,7 +19,7 @@
   gap: 20px;
   width: 100%;
   max-width: 800px;
-  padding: clamp(15px, 3.6vw, 42px);
+  padding: clamp(15px, calc(3.6 * var(--vw)), 42px);
   border-radius: var(--r-lg);
   border: max(1px, var(--outline-w)) solid var(--panel-border);
   background: var(--panel-surface);
@@ -53,7 +53,7 @@
 .title {
   margin: 0;
   color: var(--fg);
-  font: 600 clamp(2.15rem, 5vw, 3.5rem)/1.03 var(--font-heading);
+  font: 600 clamp(2.15rem, calc(5 * var(--vw)), 3.5rem)/1.03 var(--font-heading);
   letter-spacing: -0.045em;
 }
 
@@ -211,7 +211,7 @@
 .formGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(16px, 3.2vw, 34px);
+  gap: clamp(16px, calc(3.2 * var(--vw)), 34px);
 }
 
 .setup,
@@ -223,11 +223,11 @@
 }
 
 .play {
-  padding-left: clamp(16px, 3.2vw, 34px);
+  padding-left: clamp(16px, calc(3.2 * var(--vw)), 34px);
   border-left: 1px solid var(--panel-border);
 }
 
-@media (max-width: 600px) {
+@media (max-width: 600px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .panel {
     gap: 14px;
   }

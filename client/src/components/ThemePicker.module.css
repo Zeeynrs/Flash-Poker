@@ -182,7 +182,7 @@
   flex: none;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 520px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .list:not(.compact) {
     grid-template-columns: 1fr;
   }

@@ -1,6 +1,16 @@
 @import './tokens.css';
 @import './felts.css';
 
+/*
+ * Viewport units that survive the large-screen zoom (see uiScale.ts). Use `calc(N * var(--vw))`
+ * and `calc(N * var(--vh))` instead of raw vw / vh / dvh anywhere in the app.
+ */
+:root {
+  --vu-div: 1;
+  --vw: calc(1vw / var(--vu-div));
+  --vh: calc(1dvh / var(--vu-div));
+}
+
 *,
 *::before,
 *::after {
@@ -11,7 +21,7 @@ html,
 body {
   margin: 0;
   padding: 0;
-  min-height: 100dvh;
+  min-height: calc(100 * var(--vh));
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-ui);
@@ -26,7 +36,7 @@ body {
 }
 
 #root {
-  min-height: 100dvh;
+  min-height: calc(100 * var(--vh));
   display: flex;
   flex-direction: column;
 }
@@ -265,7 +275,7 @@ button:disabled {
 .casino-felt::before {
   content: '';
   position: absolute;
-  inset: clamp(7px, 1.4vw, 18px);
+  inset: clamp(7px, calc(1.4 * var(--vw)), 18px);
   border: 1px solid var(--felt-line);
   border-radius: inherit;
   pointer-events: none;

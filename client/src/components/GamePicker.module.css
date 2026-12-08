@@ -6,7 +6,7 @@
 .main {
   width: min(100%, calc(var(--content-w) + 2 * var(--gutter)));
   margin-inline: auto;
-  padding: clamp(18px, 3.2vw, 42px) var(--gutter) 28px;
+  padding: clamp(18px, calc(3.2 * var(--vw)), 42px) var(--gutter) 28px;
 }
 
 .hero {
@@ -16,7 +16,7 @@
   grid-template-columns: minmax(0, 1fr) minmax(240px, 38%);
   min-height: 228px;
   overflow: hidden;
-  margin-bottom: clamp(16px, 2.5vw, 32px);
+  margin-bottom: clamp(16px, calc(2.5 * var(--vw)), 32px);
   border: 1px solid var(--panel-border);
   border-radius: var(--r-lg);
   background: var(--panel-surface);
@@ -26,7 +26,7 @@
 .heroCopy {
   z-index: 1;
   align-self: center;
-  padding: clamp(22px, 4vw, 48px);
+  padding: clamp(22px, calc(4 * var(--vw)), 48px);
 }
 
 .greeting {
@@ -39,7 +39,7 @@
 
 .title {
   margin: 0;
-  font: 600 clamp(2.6rem, 5.6vw, 5.15rem)/1 var(--font-heading);
+  font: 600 clamp(2.6rem, calc(5.6 * var(--vw)), 5.15rem)/1 var(--font-heading);
   letter-spacing: -0.055em;
   text-wrap: balance;
 }
@@ -47,11 +47,11 @@
 .intro {
   margin: 10px 0 14px;
   color: var(--fg-muted);
-  font-size: clamp(0.87rem, 1.5vw, 1.03rem);
+  font-size: clamp(0.87rem, calc(1.5 * var(--vw)), 1.03rem);
 }
 
 .heroArt {
-  --table-card-w: clamp(54px, 6.9vw, 94px);
+  --table-card-w: clamp(54px, calc(6.9 * var(--vw)), 94px);
   --table-card-h: calc(var(--table-card-w) * 1.42);
   position: relative;
   display: grid;
@@ -80,7 +80,7 @@
   top: 4%;
   color: var(--accent-text);
   opacity: 0.65;
-  font-size: clamp(1rem, 3vw, 2.125rem);
+  font-size: clamp(1rem, calc(3 * var(--vw)), 2.125rem);
 }
 
 .heroFan {
@@ -96,7 +96,7 @@
 .grid {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(12px, 2vw, 22px);
+  gap: clamp(12px, calc(2 * var(--vw)), 22px);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -131,7 +131,7 @@
 .videopoker { --art-a: #735637; --art-b: #49331f; }
 
 .art {
-  --table-card-w: clamp(40px, 3.9vw, 56px);
+  --table-card-w: clamp(40px, calc(3.9 * var(--vw)), 56px);
   --table-card-h: calc(var(--table-card-w) * 1.42);
   position: relative;
   isolation: isolate;
@@ -188,7 +188,7 @@
 
 .name {
   margin: 0;
-  font: 700 clamp(1.25rem, 2vw, 1.55rem)/1.08 var(--font-heading);
+  font: 700 clamp(1.25rem, calc(2 * var(--vw)), 1.55rem)/1.08 var(--font-heading);
   letter-spacing: -0.025em;
 }
 
@@ -222,13 +222,13 @@
   font-size: 0.8rem;
 }
 
-@media (max-width: 980px) {
+@media (max-width: 980px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (max-width: 580px) {
+@media (max-width: 580px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .hero {
     min-height: 175px;
     grid-template-columns: minmax(0, 1fr) 34%;
@@ -239,7 +239,7 @@
   }
 
   .title {
-    font-size: clamp(2rem, 8vw, 2.65rem);
+    font-size: clamp(2rem, calc(8 * var(--vw)), 2.65rem);
   }
 
   .intro {
@@ -247,7 +247,7 @@
   }
 
   .heroArt {
-    --table-card-w: clamp(34px, 10.6vw, 53px);
+    --table-card-w: clamp(34px, calc(10.6 * var(--vw)), 53px);
     translate: -3px;
   }
 
@@ -261,7 +261,7 @@
   }
 
   .art {
-    --table-card-w: clamp(29px, 8vw, 40px);
+    --table-card-w: clamp(29px, calc(8 * var(--vw)), 40px);
     min-height: 86px;
     padding-top: 15px;
   }

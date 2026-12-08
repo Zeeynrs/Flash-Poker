@@ -233,12 +233,12 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .caption {
     font-size: 0.82rem;
     white-space: normal;
     text-align: center;
-    max-width: 86vw;
+    max-width: calc(86 * var(--vw));
   }
   .core {
     left: -50px;

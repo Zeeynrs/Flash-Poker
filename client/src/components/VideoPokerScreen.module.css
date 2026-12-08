@@ -6,7 +6,7 @@
 .main {
   width: min(100%, calc(var(--content-w) + 2 * var(--gutter)));
   margin-inline: auto;
-  padding: clamp(14px, 3vw, 36px) var(--gutter);
+  padding: clamp(14px, calc(3 * var(--vw)), 36px) var(--gutter);
 }
 
 .machine {
@@ -17,7 +17,7 @@
 }
 
 .playArea {
-  --table-card-w: clamp(60px, 7.2vw, 102px);
+  --table-card-w: clamp(60px, calc(7.2 * var(--vw)), 102px);
   --table-card-h: calc(var(--table-card-w) * 1.42);
   position: relative;
   isolation: isolate;
@@ -25,10 +25,10 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: clamp(11px, 3vw, 32px);
+  gap: clamp(11px, calc(3 * var(--vw)), 32px);
   min-width: 0;
   min-height: 415px;
-  padding: clamp(12px, 2.5vw, 26px);
+  padding: clamp(12px, calc(2.5 * var(--vw)), 26px);
 }
 
 .felt {
@@ -121,7 +121,7 @@
   border-radius: var(--r-md);
   background: var(--pill-on-felt);
   color: var(--pill-on-felt-fg);
-  font-size: clamp(0.84rem, 1.42vw, 1rem);
+  font-size: clamp(0.84rem, calc(1.42 * var(--vw)), 1rem);
   font-weight: 700;
   text-align: center;
 }
@@ -147,7 +147,7 @@
 
 .cards {
   display: flex;
-  gap: clamp(4px, 1vw, 13px);
+  gap: clamp(4px, calc(1 * var(--vw)), 13px);
   padding: 5px 0;
 }
 
@@ -246,7 +246,7 @@
   font-size: 1rem;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 960px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .machine {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;
@@ -255,13 +255,13 @@
   }
 }
 
-@media (max-width: 580px) {
+@media (max-width: 580px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .main {
     padding: 10px 8px 16px;
   }
 
   .playArea {
-    --table-card-w: min(68px, calc((100vw - 66px) / 5));
+    --table-card-w: min(68px, calc((calc(100 * var(--vw)) - 66px) / 5));
     min-height: 0;
     padding: 14px 12px;
   }

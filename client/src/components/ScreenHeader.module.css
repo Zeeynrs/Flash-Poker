@@ -46,7 +46,7 @@
 
 .title {
   margin: 0;
-  font: 700 clamp(1.05rem, 2vw, 1.42rem)/1.08 var(--font-heading);
+  font: 700 clamp(1.05rem, calc(2 * var(--vw)), 1.42rem)/1.08 var(--font-heading);
   color: var(--fg);
   overflow-wrap: anywhere;
 }
@@ -128,7 +128,7 @@
   color: var(--fg);
 }
 
-@media (min-width: 800px) {
+@media (min-width: 800px), (orientation: landscape) and (max-height: 559px) {
   .left {
     flex: 0 1 auto;
   }
@@ -144,7 +144,7 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .inner {
     gap: 4px 8px;
     padding: 5px 8px 7px;

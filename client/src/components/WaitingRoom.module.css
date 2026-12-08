@@ -3,7 +3,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: clamp(16px, 4vw, 48px) var(--gutter);
+  padding: clamp(16px, calc(4 * var(--vw)), 48px) var(--gutter);
   background: var(--page-bg);
 }
 
@@ -36,7 +36,7 @@
 
 .title {
   margin: 0;
-  font: 600 clamp(1.65rem, 4vw, 2.9rem)/1.08 var(--font-heading);
+  font: 600 clamp(1.65rem, calc(4 * var(--vw)), 2.9rem)/1.08 var(--font-heading);
   color: var(--fg);
 }
 
@@ -276,7 +276,7 @@
 
 .roomCodeValue {
   font-family: var(--font-mono);
-  font-size: clamp(1.3rem, 3.5vw, 2rem);
+  font-size: clamp(1.3rem, calc(3.5 * var(--vw)), 2rem);
   font-weight: 700;
   letter-spacing: 0.14em;
   color: var(--accent-text);
@@ -390,7 +390,7 @@
   color: inherit;
 }
 
-@media (max-width: 760px) {
+@media (max-width: 760px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .container {
     align-items: flex-start;
     padding: 12px 10px;

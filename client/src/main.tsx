@@ -5,6 +5,10 @@ import './styles/global.css';
 import { App } from './App';
 import { AdminGate } from './cosmetics/AdminPanel';
 import { DiamondToasts } from './cosmetics/Diamond';
+import { installUiScale } from './uiScale';
+
+// Scale the whole UI to the window before the first render (large screens only).
+installUiScale();
 
 const rootElement = document.getElementById('root');
 

@@ -556,14 +556,14 @@
   min-height: 70px;
 }
 
-@media (min-width: 721px) {
+@media (min-width: 721px), (orientation: landscape) and (max-height: 559px) {
   .tableMain {
     justify-content: center;
   }
 
   .tableMain > .table,
   .tableMain > .dock {
-    max-width: clamp(1040px, 70vw, var(--content-w));
+    max-width: clamp(1040px, calc(70 * var(--vw)), var(--content-w));
   }
 
   .table {
@@ -614,7 +614,7 @@
   }
 }
 
-@media (max-width: 900px) {
+@media (max-width: 900px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .selfRow {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     grid-template-areas:
@@ -632,12 +632,12 @@
   }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .main {
     padding: 6px 8px 14px;
   }
   .table {
-    --table-card-w: clamp(38px, 12vw, 49px);
+    --table-card-w: clamp(38px, calc(12 * var(--vw)), 49px);
     --table-card-h: calc(var(--table-card-w) * 1.42);
     grid-template-columns: repeat(6, minmax(0, 1fr));
     grid-template-rows: minmax(80px, auto) auto minmax(80px, auto);
@@ -744,7 +744,7 @@
   padding-inline: 4px;
 }
 
-@media (max-width: 720px) {
+@media (max-width: 720px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .dock {
     padding: 8px;
   }
@@ -758,5 +758,50 @@
 @media (prefers-reduced-motion: reduce) {
   .seat {
     transition: none;
+  }
+}
+
+/* ============ Short landscape (phones on their side) ============
+ * Even after uiScale.ts zooms out, the table plus the stacked dock is taller than a sideways
+ * phone, so the dock moves to a column beside the table and stacks its own content. */
+@media (orientation: landscape) and (max-height: 559px) {
+  .main {
+    padding: 6px var(--gutter) 10px;
+  }
+
+  .tableMain {
+    flex-direction: row;
+    align-items: stretch;
+  }
+
+  .tableMain > .table {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .tableMain > .dock {
+    flex: 0 0 340px;
+    justify-content: center;
+  }
+
+  .selfRow {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'info cards'
+      'actions actions';
+    gap: 10px;
+  }
+  .selfInfo {
+    grid-area: info;
+  }
+  .myCards {
+    grid-area: cards;
+  }
+  .actions {
+    grid-area: actions;
+  }
+  .buttons {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

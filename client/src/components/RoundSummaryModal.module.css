@@ -1,7 +1,7 @@
 .dialog {
   width: min(700px, calc(100% - 24px));
   max-width: none;
-  max-height: calc(100dvh - 24px);
+  max-height: calc(calc(100 * var(--vh)) - 24px);
   padding: 0;
   overflow: auto;
   border: max(1px, var(--outline-w)) solid var(--accent-edge);
@@ -26,7 +26,7 @@
   flex-direction: column;
   gap: 16px;
   width: 100%;
-  max-height: calc(100dvh - 26px);
+  max-height: calc(calc(100 * var(--vh)) - 26px);
   padding: 22px 22px 20px;
   animation: modalIn 0.22s ease-out;
 }
@@ -61,7 +61,7 @@
 
 .winnerTitle {
   margin: 0;
-  font: 700 clamp(1.5rem, 4vw, 2.4rem)/1.1 var(--font-heading);
+  font: 700 clamp(1.5rem, calc(4 * var(--vw)), 2.4rem)/1.1 var(--font-heading);
   color: var(--fg);
   overflow-wrap: anywhere;
 }
@@ -342,7 +342,7 @@
   font-size: 0.9rem;
 }
 
-@media (max-width: 520px) {
+@media (max-width: 520px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .modal {
     padding: 16px 14px;
   }
