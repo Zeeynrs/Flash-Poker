@@ -2,7 +2,9 @@ import {
   applyPass,
   applyPlay,
   chooseBotAction,
+  chooseTimeoutAction,
   createRoundState,
+  DEFAULT_TURN_TIME_LIMIT_MS,
   toClientGameState,
   type RoundState,
   type SuitMode,
@@ -11,6 +13,10 @@ import type { GameTransport, TransportSnapshot } from './types';
 
 export interface LocalTransportOptions {
   botDelayMs?: number;
+  /** Per-turn limit for the human seat in ms; `0` disables the turn timer. */
+  turnTimeLimitMs?: number;
+  /** Extra wait on the opening turn of a round that collected the 3s (intro animation). */
+  roundIntroDelayMs?: number;
   rng?: () => number;
 }
 
@@ -22,6 +28,9 @@ const HUMAN_SEAT = 0;
  */
 export class LocalTransport implements GameTransport {
   private readonly botDelayMs: number;
+  private readonly turnTimeLimitMs: number;
+  private readonly roundIntroDelayMs: number;
+  private pendingIntroMs = 0;
   private readonly rng?: () => number;
   private readonly listeners = new Set<(snapshot: TransportSnapshot) => void>();
 
@@ -31,6 +40,8 @@ export class LocalTransport implements GameTransport {
   private lastWinnerSeat: number | null = null;
   private lastRoundHadBomb = false;
   private botTimer: ReturnType<typeof setTimeout> | null = null;
+  private turnTimer: ReturnType<typeof setTimeout> | null = null;
+  private turnDeadline: number | null = null;
   private disposed = false;
 
   private snapshot: TransportSnapshot = {
@@ -41,6 +52,8 @@ export class LocalTransport implements GameTransport {
 
   constructor(options: LocalTransportOptions = {}) {
     this.botDelayMs = options.botDelayMs ?? DEFAULT_BOT_DELAY_MS;
+    this.turnTimeLimitMs = Math.max(0, options.turnTimeLimitMs ?? DEFAULT_TURN_TIME_LIMIT_MS);
+    this.roundIntroDelayMs = Math.max(0, options.roundIntroDelayMs ?? 0);
     this.rng = options.rng;
   }
 
@@ -58,6 +71,7 @@ export class LocalTransport implements GameTransport {
   dispose(): void {
     this.disposed = true;
     this.clearBotTimer();
+    this.clearTurnTimer();
     this.roundState = null;
     this.lastWinnerSeat = null;
     this.lastRoundHadBomb = false;
@@ -75,6 +89,7 @@ export class LocalTransport implements GameTransport {
     }
 
     this.clearBotTimer();
+    this.clearTurnTimer();
     this.playerName = playerName.trim() || 'Pemain';
     this.suitMode = suitMode;
     this.lastWinnerSeat = null;
@@ -93,6 +108,7 @@ export class LocalTransport implements GameTransport {
       ...(this.rng ? { rng: this.rng } : {}),
     });
 
+    this.pendingIntroMs = this.roundState.collectThreesApplied ? this.roundIntroDelayMs : 0;
     this.updateSnapshot(null);
     this.scheduleBotTurnIfNeeded();
   }
@@ -158,6 +174,7 @@ export class LocalTransport implements GameTransport {
     }
 
     this.clearBotTimer();
+    this.clearTurnTimer();
     const nextRoundNumber = this.roundState.roundNumber + 1;
     const shouldCollectThrees = this.lastRoundHadBomb;
     const forcedStarterSeat = this.lastWinnerSeat ?? HUMAN_SEAT;
@@ -176,6 +193,7 @@ export class LocalTransport implements GameTransport {
       ...(this.rng ? { rng: this.rng } : {}),
     });
 
+    this.pendingIntroMs = this.roundState.collectThreesApplied ? this.roundIntroDelayMs : 0;
     this.updateSnapshot(null);
     this.scheduleBotTurnIfNeeded();
   }
@@ -215,6 +233,7 @@ export class LocalTransport implements GameTransport {
 
   leaveRoom(): void {
     this.clearBotTimer();
+    this.clearTurnTimer();
     this.roundState = null;
     this.lastWinnerSeat = null;
     this.lastRoundHadBomb = false;
@@ -239,6 +258,8 @@ export class LocalTransport implements GameTransport {
 
   private applyUpdatedRoundState(nextState: RoundState): void {
     this.roundState = nextState;
+    // Every applied action starts a fresh turn, even when control returns to the human.
+    this.clearTurnTimer();
 
     if (nextState.phase === 'round_end') {
       this.clearBotTimer();
@@ -264,10 +285,12 @@ export class LocalTransport implements GameTransport {
     }
 
     this.clearBotTimer();
+    const introMs = this.pendingIntroMs;
+    this.pendingIntroMs = 0;
     this.botTimer = setTimeout(() => {
       this.botTimer = null;
       this.executeBotTurn(turnSeat);
-    }, this.botDelayMs);
+    }, this.botDelayMs + introMs);
   }
 
   private executeBotTurn(seatIndex: number): void {
@@ -300,6 +323,62 @@ export class LocalTransport implements GameTransport {
     }
   }
 
+  private syncTurnTimer(): void {
+    const round = this.roundState;
+    const needsTimer =
+      !this.disposed &&
+      this.turnTimeLimitMs > 0 &&
+      round !== null &&
+      round.phase === 'playing' &&
+      round.currentTurnSeat === HUMAN_SEAT;
+    if (!needsTimer) {
+      this.clearTurnTimer();
+      return;
+    }
+    if (this.turnTimer !== null) {
+      return;
+    }
+    const durationMs = this.turnTimeLimitMs + this.pendingIntroMs;
+    this.pendingIntroMs = 0;
+    this.turnDeadline = Date.now() + durationMs;
+    this.turnTimer = setTimeout(() => {
+      this.turnTimer = null;
+      this.turnDeadline = null;
+      this.executeTimeout();
+    }, durationMs);
+  }
+
+  private executeTimeout(): void {
+    if (
+      this.disposed ||
+      !this.roundState ||
+      this.roundState.phase !== 'playing' ||
+      this.roundState.currentTurnSeat !== HUMAN_SEAT
+    ) {
+      return;
+    }
+    const action = chooseTimeoutAction(this.roundState, HUMAN_SEAT);
+    if (action.type === 'play') {
+      const playResult = applyPlay(this.roundState, HUMAN_SEAT, action.cardIds);
+      if (playResult.ok) {
+        this.applyUpdatedRoundState(playResult.state);
+        return;
+      }
+    }
+    const passResult = applyPass(this.roundState, HUMAN_SEAT);
+    if (passResult.ok) {
+      this.applyUpdatedRoundState(passResult.state);
+    }
+  }
+
+  private clearTurnTimer(): void {
+    if (this.turnTimer !== null) {
+      clearTimeout(this.turnTimer);
+      this.turnTimer = null;
+    }
+    this.turnDeadline = null;
+  }
+
   private clearBotTimer(): void {
     if (this.botTimer !== null) {
       clearTimeout(this.botTimer);
@@ -308,12 +387,17 @@ export class LocalTransport implements GameTransport {
   }
 
   private updateSnapshot(error: string | null): void {
+    this.syncTurnTimer();
     const clientState = this.roundState
       ? toClientGameState(this.roundState, HUMAN_SEAT, {
           mode: 'solo',
           roomCode: null,
           roomPhase: this.roundState.phase === 'round_end' ? 'round_end' : 'playing',
           hostSeat: HUMAN_SEAT,
+          turnTimer:
+            this.turnDeadline !== null
+              ? { limitMs: this.turnTimeLimitMs, remainingMs: this.turnDeadline - Date.now() }
+              : null,
         })
       : null;
 

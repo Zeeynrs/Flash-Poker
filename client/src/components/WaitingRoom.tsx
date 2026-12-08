@@ -1,8 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type CSSProperties } from 'react';
 import QRCode from 'qrcode';
 import type { ClientGameState, SuitMode } from '@capsa/shared';
 import type { ConnectionStatus } from '../transport/types';
+import { Button3D } from './Button3D';
+import { CloseIcon } from './Icons';
 import styles from './WaitingRoom.module.css';
+
+const SEAT_COLORS = ['#d08a2e', '#3b6fb6', '#c2416a', '#7a5bc0'];
 
 export interface WaitingRoomProps {
   state: ClientGameState;
@@ -265,18 +269,16 @@ export function WaitingRoom({
         <header className={styles.topBar}>
           <div className={styles.titleGroup}>
             <h1 className={styles.title}>Ruang Tunggu</h1>
-            <p className={styles.subtitle}>
-              Kursi terisi: {filledSeats}/4 pemain
-            </p>
+            <p className={styles.subtitle}>Kursi terisi {filledSeats}/4 pemain</p>
           </div>
-          <button type="button" className={styles.leaveBtn} onClick={onLeaveRoom}>
+          <Button3D size="sm" variant="danger" onClick={onLeaveRoom}>
             Keluar Meja
-          </button>
+          </Button3D>
         </header>
 
         {connectionStatus === 'reconnecting' && (
           <div className={styles.reconnectingBanner} role="status">
-            Koneksi terputus. Sedang menyambung ulang...
+            Koneksi terputus. Sedang menyambung ulang…
           </div>
         )}
 
@@ -289,167 +291,143 @@ export function WaitingRoom({
               onClick={() => onClearError?.()}
               aria-label="Tutup pesan kesalahan"
             >
-              ✕
+              <CloseIcon size={16} />
             </button>
           </div>
         )}
 
         <div className={styles.grid}>
-          <div>
-            <h2 className={styles.sectionTitle}>Daftar Kursi</h2>
-            <div className={styles.seatList}>
+          <div className={styles.column}>
+            <h2 className={styles.sectionTitle}>Kursi di meja</h2>
+            <ol className={styles.seatList}>
               {state.seats.map((seat) => {
                 const isEmpty = Boolean(seat.isEmpty);
                 const isSelf = !isEmpty && seat.seatIndex === state.viewerSeatIndex;
                 const isSeatHost = !isEmpty && seat.seatIndex === state.hostSeat;
 
                 return (
-                  <div
+                  <li
                     key={seat.seatIndex}
-                    className={`${styles.seatCard} ${isEmpty ? styles.seatCardEmpty : ''}`}
+                    className={`${styles.seatCard} ${isEmpty ? styles.seatCardEmpty : ''} ${
+                      isSelf ? styles.seatCardSelf : ''
+                    }`}
                   >
+                    <span
+                      className={styles.seatAvatar}
+                      style={{ '--avatar-bg': SEAT_COLORS[seat.seatIndex % SEAT_COLORS.length] } as CSSProperties}
+                      aria-hidden="true"
+                    >
+                      {isEmpty ? seat.seatIndex + 1 : seat.name.trim().charAt(0).toUpperCase()}
+                    </span>
                     <div className={styles.seatInfo}>
                       <div className={styles.seatHeader}>
                         <span className={isEmpty ? styles.seatNameEmpty : styles.seatName}>
-                          {isEmpty ? 'Kursi Kosong' : seat.name}
+                          {isEmpty ? 'Kursi kosong' : seat.name}
                         </span>
-                        {isSeatHost && (
-                          <span className={`${styles.badge} ${styles.badgeHost}`}>Host</span>
-                        )}
-                        {isSelf && (
-                          <span className={`${styles.badge} ${styles.badgeSelf}`}>Anda</span>
-                        )}
-                        {!isEmpty && seat.isBot && (
-                          <span className={`${styles.badge} ${styles.badgeBot}`}>Bot</span>
-                        )}
+                        {isSeatHost && <span className={`${styles.badge} ${styles.badgeHost}`}>Host</span>}
+                        {isSelf && <span className={`${styles.badge} ${styles.badgeSelf}`}>Anda</span>}
+                        {!isEmpty && seat.isBot && <span className={`${styles.badge} ${styles.badgeBot}`}>Bot</span>}
                         {!isEmpty && !seat.isBot && !seat.connected && (
                           <span className={`${styles.badge} ${styles.badgeOffline}`}>Terputus</span>
                         )}
                       </div>
-                      <span className={styles.seatMeta}>Kursi {seat.seatIndex + 1}</span>
+                      <span className={styles.seatMeta}>
+                        Kursi {seat.seatIndex + 1}
+                        {!isEmpty && seat.cumulativeScore !== 0 ? ` · Skor ${seat.cumulativeScore}` : ''}
+                      </span>
                     </div>
 
                     {isHost && isEmpty && (
-                      <button
-                        type="button"
-                        className={styles.seatActionBtn}
-                        onClick={() => onAddBot(seat.seatIndex)}
-                      >
+                      <Button3D size="sm" onClick={() => onAddBot(seat.seatIndex)}>
                         + Bot
-                      </button>
+                      </Button3D>
                     )}
-
                     {isHost && !isEmpty && seat.isBot && (
-                      <button
-                        type="button"
-                        className={`${styles.seatActionBtn} ${styles.seatActionDanger}`}
-                        onClick={() => onRemoveBot(seat.seatIndex)}
-                      >
-                        Hapus Bot
-                      </button>
+                      <Button3D size="sm" variant="danger" onClick={() => onRemoveBot(seat.seatIndex)}>
+                        Hapus
+                      </Button3D>
                     )}
-                  </div>
+                  </li>
                 );
               })}
-            </div>
+            </ol>
 
             <div className={styles.controlsBlock}>
-              <div className={styles.modeRow}>
-                <span className={styles.modeLabel}>Mode Kembang</span>
-                {isHost ? (
-                  <div className={styles.toggleGroup} role="radiogroup" aria-label="Mode Kembang">
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={state.suitMode === 'ranked'}
-                      className={`${styles.toggleBtn} ${
-                        state.suitMode === 'ranked' ? styles.toggleBtnActive : ''
-                      }`}
-                      onClick={() => onSetSuitMode('ranked')}
-                    >
-                      Pakai Urutan Kembang
-                    </button>
-                    <button
-                      type="button"
-                      role="radio"
-                      aria-checked={state.suitMode === 'unranked'}
-                      className={`${styles.toggleBtn} ${
-                        state.suitMode === 'unranked' ? styles.toggleBtnActive : ''
-                      }`}
-                      onClick={() => onSetSuitMode('unranked')}
-                    >
-                      Tanpa Urutan Kembang
-                    </button>
-                  </div>
-                ) : (
-                  <div className={styles.modeReadonly}>
-                    {state.suitMode === 'ranked'
-                      ? 'Pakai Urutan Kembang (♠ > ♥ > ♣ > ♦)'
-                      : 'Tanpa Urutan Kembang'}
-                  </div>
-                )}
-              </div>
+              <span className={styles.modeLabel} id="waiting-suit-mode">
+                Aturan Kembang
+              </span>
+              {isHost ? (
+                <div className={styles.toggleGroup} role="radiogroup" aria-labelledby="waiting-suit-mode">
+                  <Button3D
+                    size="sm"
+                    role="radio"
+                    aria-checked={state.suitMode === 'ranked'}
+                    active={state.suitMode === 'ranked'}
+                    onClick={() => onSetSuitMode('ranked')}
+                  >
+                    Pakai Urutan Kembang
+                  </Button3D>
+                  <Button3D
+                    size="sm"
+                    role="radio"
+                    aria-checked={state.suitMode === 'unranked'}
+                    active={state.suitMode === 'unranked'}
+                    onClick={() => onSetSuitMode('unranked')}
+                  >
+                    Tanpa Urutan Kembang
+                  </Button3D>
+                </div>
+              ) : (
+                <div className={styles.modeReadonly}>
+                  {state.suitMode === 'ranked' ? 'Pakai Urutan Kembang (♠ > ♥ > ♣ > ♦)' : 'Tanpa Urutan Kembang'}
+                </div>
+              )}
 
               {isHost ? (
                 <div className={styles.hostButtonRow}>
                   {hasEmptySeat && (
-                    <button
-                      type="button"
-                      className={styles.addBotQuickBtn}
-                      onClick={() => onAddBot()}
-                    >
-                      + Tambah Bot
-                    </button>
+                    <Button3D onClick={() => onAddBot()}>+ Isi dengan Bot</Button3D>
                   )}
-                  <button
-                    type="button"
+                  <Button3D
+                    variant="primary"
+                    size="lg"
                     className={styles.startBtn}
                     disabled={!allSeatsReady}
                     onClick={onStartGame}
                   >
-                    {allSeatsReady
-                      ? 'Mulai Permainan'
-                      : `Menunggu Pemain (${filledSeats}/4)`}
-                  </button>
+                    {allSeatsReady ? 'Mulai Permainan' : `Menunggu Pemain (${filledSeats}/4)`}
+                  </Button3D>
                 </div>
               ) : (
-                <p className={styles.waitingNote}>
-                  Menunggu host memulai permainan...
-                </p>
+                <p className={styles.waitingNote}>Menunggu host memulai permainan…</p>
               )}
             </div>
           </div>
 
-          <aside>
+          <aside className={styles.column}>
             <h2 className={styles.sectionTitle}>Undang Teman</h2>
             <div className={styles.shareCard}>
               <div className={styles.roomCodeBox}>
-                <div>
-                  <span className={styles.roomCodeLabel}>Kode Meja</span>
+                <div className={styles.roomCodeText}>
+                  <span className={styles.smallLabel}>Kode Meja</span>
                   <span className={styles.roomCodeValue}>{roomCode || '-'}</span>
                 </div>
-                <button type="button" className={styles.copyBtn} onClick={handleCopyCode}>
+                <Button3D size="sm" onClick={handleCopyCode}>
                   {copiedTarget === 'code' ? 'Tersalin!' : 'Salin Kode'}
-                </button>
+                </Button3D>
               </div>
 
               {qrDataUrl && (
                 <div className={styles.qrWrapper}>
-                  <img
-                    src={qrDataUrl}
-                    alt={`Kode QR untuk gabung meja ${roomCode}`}
-                    className={styles.qrImage}
-                  />
-                  <p className={styles.qrHint}>
-                    Scan QR dari ponsel di WiFi yang sama untuk langsung gabung
-                  </p>
+                  <img src={qrDataUrl} alt={`Kode QR untuk gabung meja ${roomCode}`} className={styles.qrImage} />
+                  <p className={styles.qrHint}>Scan dari kamera HP di Wi-Fi yang sama untuk langsung gabung</p>
                 </div>
               )}
 
               <div className={styles.urlBox}>
                 {availableLanUrls.length > 1 && (
                   <div className={styles.lanSwitchRow}>
-                    <label htmlFor="lan-origin-select" className={styles.roomCodeLabel}>
+                    <label htmlFor="lan-origin-select" className={styles.smallLabel}>
                       Pilih Alamat Jaringan
                     </label>
                     <select
@@ -466,14 +444,14 @@ export function WaitingRoom({
                     </select>
                   </div>
                 )}
-                <span className={styles.roomCodeLabel}>Tautan Gabung</span>
+                <span className={styles.smallLabel}>Tautan Gabung</span>
                 <div className={styles.urlRow}>
                   <span className={styles.urlText} title={shareUrl}>
                     {shareUrl}
                   </span>
-                  <button type="button" className={styles.copyBtn} onClick={handleCopyUrl}>
+                  <Button3D size="sm" onClick={handleCopyUrl}>
                     {copiedTarget === 'url' ? 'Tersalin!' : 'Salin'}
-                  </button>
+                  </Button3D>
                 </div>
               </div>
             </div>

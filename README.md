@@ -1,4 +1,4 @@
-# Capsa Banting (Big Two)
+# Flash Poker — Capsa Banting, Blackjack, Texas Hold'em & Video Poker
 
 Permainan kartu **Capsa Banting** untuk 4 pemain (bisa dimainkan **Solo Offline melawan Bot AI** maupun **Multiplayer Online / LAN** lewat browser PC, tablet, dan HP).
 
@@ -88,6 +88,30 @@ Bagikan URL `https://*.trycloudflare.com` yang dihasilkan kepada teman untuk ber
   - Ketika satu pemain menghabiskan kartunya, putaran meja langsung reset sehingga pemain aktif berikutnya bebas mengeluarkan kombinasi apa saja (kartu penutup pemenang tidak mengikat pemain berikutnya).
   - Permainan berlanjut sampai 3 pemain habis kartu dan menyisakan 1 pemain yang kalah.
   - **Skor urutan selesai:** Juara 1 **`+2`**, Juara 2 **`+1`**, Juara 3 **`+0`**, Juara 4 (Kalah) **`-1`**. Juara 1 membuka ronde berikutnya jika tidak terjadi Bom.
+
+- **Batas Waktu Giliran:** Setiap pemain manusia punya **30 detik** per giliran (berlaku di Solo maupun Multiplayer, dihitung oleh server). Jika waktu habis: otomatis **Pass** bila ada kombinasi di meja, atau otomatis membuang **1 kartu terkecil** saat giliran bebas.
+
+## 5. Tampilan & Fitur Meja
+
+- **3 Tema yang bisa dipilih pemain:** *Felt Klasik* (bawaan), *Kasino Malam*, dan *Santai Cerah*. Pilih di Lobi atau lewat menu ⚙ saat bermain; pilihan tersimpan di perangkat masing-masing.
+- **Tombol & kartu 3D:** tombol terangkat dan tertekan saat diketuk; kartu terpilih terangkat dengan bayangan tebal (desktop: sedikit miring saat disorot).
+- **Bantuan bermain:** tombol **Saran** memilih kombinasi sah terkecil (ketuk lagi untuk alternatif lain), peringatan **"Tinggal N!"** saat lawan sisa ≤3 kartu, **riwayat langkah** per putaran, hitung mundur giliran di avatar pemain, serta **efek suara** dengan tombol mute.
+
+## 6. Game Lain di Flash Poker
+
+Layar awal sekarang adalah **menu pilih game**. Capsa Banting menjadi salah satu game di dalamnya; tautan undangan (`?room=KODE`) tetap langsung membuka lobi Capsa.
+
+- **Chip virtual:** saldo chip mainan disimpan di perangkat (mulai 1.000). Tidak bisa dibeli atau diuangkan; jika saldo di bawah 50, tersedia tombol **+1.000 gratis**.
+- **Video Poker (Jacks or Better, solo):** taruhan 10–50 chip, tahan kartu lalu tukar sekali. Pembayaran sesuai tabel; Royal Flush pada taruhan maksimal dibayar 40.000. Keyboard: `1`–`5` menahan kartu, `Enter` membagikan/menukar.
+- **Blackjack (solo melawan bandar):** shoe 6 dek (dikocok ulang saat tersisa < 60 kartu), Blackjack dibayar 3:2, bandar berhenti di semua 17, Double pada dua kartu pertama, Split hingga 4 tangan (split As hanya dapat satu kartu), tanpa insurance. Tersedia saran langkah berdasarkan strategi dasar.
+- **Blackjack online (2–4 pemain + bot):** di menu Blackjack pilih **Buat Meja Online**, bagikan kode / tautan `?bj=KODE` / QR. Host bisa menambah bot. Semua pemain mulai dengan **modal meja 1.000 chip** yang dihitung server (terpisah dari saldo pribadi); modal habis bisa diisi ulang (tercatat di meja).
+  - Alur ronde: taruhan 15 detik (langsung dibagikan jika semua sudah bertaruh) → giliran tiap pemain 20 detik (otomatis **Cukup** jika habis) → bandar → hasil 5 detik → ronde berikutnya.
+  - Kartu tertutup bandar tidak dikirim ke browser sebelum dibuka. Pemain yang refresh/terputus kembali ke kursinya (masa tenggang 60 detik).
+- **Texas Hold'em (no-limit, blind 10/20, maks. 6 pemain):**
+  - **Solo vs 5 bot:** buy-in hingga 1.000 dari saldo pribadi; sisa chip kembali ke saldo saat keluar meja (jika tab tertutup di tengah permainan, chip dikembalikan saat menu Hold'em dibuka lagi). Isi ulang mengambil 1.000 dari saldo.
+  - **Online:** **Buat Meja Online** di menu Hold'em, bagikan kode / tautan `?he=KODE` / QR, host bisa menambah bot lalu menekan **Mulai**. Semua pemain mulai dengan modal meja 1.000 yang dihitung server.
+  - Aturan: tombol dealer berputar, heads-up mengikuti aturan standar (button = small blind), raise minimal sebesar raise sebelumnya, side pot untuk all-in, pot dibagi rata jika seri (chip ganjil ke pemain kiri dealer). Kartu lawan tidak pernah dikirim ke browser kecuali dibuka saat showdown.
+  - Giliran 25 detik (30 detik di solo); jika habis otomatis Check atau Fold. Bot menilai kekuatan tangan, draw, dan pot odds.
 
 ## Skrip Workspace
 

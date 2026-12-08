@@ -1,49 +1,223 @@
-:root {
-  /* Classic Green Felt Palette */
-  --felt-radial: radial-gradient(circle at center, #1f6b47 0%, #12422b 75%, #0c2c1d 100%);
-  --felt-base: #12422b;
-  --felt-deep: #0c2c1d;
-  --wood-rim: #5c3a21;
-  --wood-rim-dark: #3e2514;
-  --gold-accent: #eab308;
-  --gold-accent-hover: #facc15;
-  --gold-accent-soft: rgba(234, 179, 8, 0.16);
+/*
+ * Theme tokens. The active theme is set on <html data-theme="…"> (see theme/themes.ts).
+ * Every component reads only these semantic variables, so a theme is just a value set.
+ */
 
-  /* Playing Card Tokens */
-  --card-bg: #ffffff;
-  --card-border: #d1d5db;
-  --card-red: #dc2626;
-  --card-black: #111827;
-  --card-back: #1e3a5f;
+:root,
+[data-theme='klasik'] {
+  color-scheme: dark;
 
-  /* UI Surface & Text Tokens */
-  --surface-glass: rgba(9, 31, 20, 0.78);
-  --surface-elevated: rgba(14, 46, 31, 0.92);
-  --surface-subtle: rgba(255, 255, 255, 0.08);
-  --surface-subtle-hover: rgba(255, 255, 255, 0.14);
-  --border-subtle: rgba(255, 255, 255, 0.14);
-  --border-gold: rgba(234, 179, 8, 0.48);
+  --font-ui: 'Rubik', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Rubik', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
-  --text-primary: #f8fafc;
-  --text-secondary: #cbd5e1;
-  --text-muted: #94a3b8;
-  --text-dark: #111827;
+  --bg: #0a1f15;
+  --bg-bar: #071610;
+  --bar-border: #3a2a18;
+  --panel: #102a1d;
+  --panel-2: #12261b;
+  --panel-border: #2e4437;
+  --chip-bg: #1b2f24;
+  --chip-border: #2e4437;
+  --pill-on-felt: rgba(7, 22, 16, 0.86);
+  --pill-on-felt-fg: #f5efe0;
 
-  /* Semantic Status Colors */
-  --status-success: #22c55e;
-  --status-warning: #f59e0b;
-  --status-danger: #ef4444;
-  --status-danger-soft: rgba(239, 68, 68, 0.18);
+  --fg: #f5efe0;
+  --fg-muted: #c9c2ae;
+  --fg-soft: #a9c7b4;
 
-  /* Typography & Radii */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Fira Code', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --accent: #f2c94c;
+  --accent-strong: #ffe08a;
+  --accent-ink: #1b1b1f;
+  --accent-edge: #a67f1c;
+  --sec-face: #2a4a37;
+  --sec-edge: #132a1d;
+  --sec-ink: #f5efe0;
+  --dan-face: #8a3328;
+  --dan-edge: #4a1810;
+  --dan-ink: #ffe3dc;
+  --btn-highlight: inset 0 2px 0 rgba(255, 255, 255, 0.28);
 
-  --radius-sm: 8px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-pill: 9999px;
+  --ok-bg: #163d27;
+  --ok-border: #3fa66b;
+  --ok-fg: #bff0d1;
+  --bad-bg: #3a1a12;
+  --bad-border: #b4533c;
+  --bad-fg: #ffd2c4;
+  --warn: #e5484d;
+  --warn-ink: #ffffff;
+  --info-bg: #2a2410;
+  --info-border: #8a6d1c;
+  --info-fg: #fbe7a6;
 
-  --shadow-card: 0 4px 12px rgba(0, 0, 0, 0.32);
-  --shadow-panel: 0 20px 44px rgba(0, 0, 0, 0.45);
+  --felt: radial-gradient(ellipse at 50% 45%, #2a8a5a 0%, #1d6a44 55%, #134a30 100%);
+  --felt-rim: #6b4423;
+  --felt-rim-w: 16px;
+  --felt-shadow: 0 0 0 3px #3e2514, inset 0 0 40px rgba(0, 0, 0, 0.45), 0 24px 50px rgba(0, 0, 0, 0.55);
+  --table-radius: 50%;
+  --table-radius-mobile: 44px;
+
+  --outline-w: 0px;
+  --outline: transparent;
+
+  --card-face: #fffdf7;
+  --card-border: #d9d2c1;
+  --card-red: #c3262c;
+  --card-black: #1b1b1f;
+  --card-edge: #cfc6b0;
+  --card-drop: 0 6px 12px rgba(0, 0, 0, 0.38);
+  --back-a: #7a1f2b;
+  --back-b: #93303d;
+  --back-frame: #f5efe0;
+  --sel: #f2c94c;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-btn: 12px;
+  --r-pill: 999px;
+  --shadow-panel: 0 18px 40px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='malam'] {
+  color-scheme: dark;
+
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+
+  --bg: #0c0f14;
+  --bg-bar: #0c0f14;
+  --bar-border: #1f2630;
+  --panel: #141922;
+  --panel-2: #161b23;
+  --panel-border: #262e3a;
+  --chip-bg: #161b23;
+  --chip-border: #262e3a;
+  --pill-on-felt: #121821;
+  --pill-on-felt-fg: #e6e9ef;
+
+  --fg: #e6e9ef;
+  --fg-muted: #a3adbb;
+  --fg-soft: #a7d8cf;
+
+  --accent: #ffb547;
+  --accent-strong: #ffd08a;
+  --accent-ink: #14161b;
+  --accent-edge: #b5741c;
+  --sec-face: #2e3846;
+  --sec-edge: #171c24;
+  --sec-ink: #e6e9ef;
+  --dan-face: #6b2a30;
+  --dan-edge: #361417;
+  --dan-ink: #ffd6d6;
+  --btn-highlight: inset 0 2px 0 rgba(255, 255, 255, 0.22);
+
+  --ok-bg: #10261f;
+  --ok-border: #2f8f6f;
+  --ok-fg: #9ff0cf;
+  --bad-bg: #2a1417;
+  --bad-border: #a2444c;
+  --bad-fg: #ffc9c9;
+  --warn: #ff6b6b;
+  --warn-ink: #14161b;
+  --info-bg: #2a2212;
+  --info-border: #8a6a2c;
+  --info-fg: #ffe0a8;
+
+  --felt: #0f3b36;
+  --felt-rim: #0d332f;
+  --felt-rim-w: 10px;
+  --felt-shadow: inset 0 0 0 1px #1f6f64, 0 20px 44px rgba(0, 0, 0, 0.5);
+  --table-radius: 28px;
+  --table-radius-mobile: 24px;
+
+  --card-face: #ffffff;
+  --card-border: #d5d9e0;
+  --card-red: #d92d3a;
+  --card-black: #14161b;
+  --card-edge: #b9c0cc;
+  --card-drop: 0 6px 14px rgba(0, 0, 0, 0.5);
+  --back-a: #1d2a44;
+  --back-b: #2a3c62;
+  --back-frame: #e6e9ef;
+  --sel: #ffb547;
+
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+  --r-btn: 10px;
+  --shadow-panel: 0 18px 44px rgba(0, 0, 0, 0.55);
+}
+
+[data-theme='cerah'] {
+  color-scheme: light;
+
+  --font-ui: 'Fredoka', 'Nunito', system-ui, sans-serif;
+  --font-display: 'Fredoka', system-ui, sans-serif;
+
+  --bg: #dff0ea;
+  --bg-bar: #ffffff;
+  --bar-border: #1d3b2f;
+  --panel: #ffffff;
+  --panel-2: #f2faf6;
+  --panel-border: #1d3b2f;
+  --chip-bg: #e6f2ef;
+  --chip-border: #1d3b2f;
+  --pill-on-felt: #ffffff;
+  --pill-on-felt-fg: #1d3b2f;
+
+  --fg: #1d3b2f;
+  --fg-muted: #40584e;
+  --fg-soft: #1d3b2f;
+
+  --accent: #ff7a45;
+  --accent-strong: #ff9466;
+  --accent-ink: #1d1208;
+  --accent-edge: #1d3b2f;
+  --sec-face: #ffffff;
+  --sec-edge: #1d3b2f;
+  --sec-ink: #1d3b2f;
+  --dan-face: #ffd9d0;
+  --dan-edge: #1d3b2f;
+  --dan-ink: #8a1f12;
+  --btn-highlight: none;
+
+  --ok-bg: #c9f2d9;
+  --ok-border: #1d3b2f;
+  --ok-fg: #1d3b2f;
+  --bad-bg: #ffe1dc;
+  --bad-border: #1d3b2f;
+  --bad-fg: #8a1f12;
+  --warn: #ff5a4e;
+  --warn-ink: #1d1208;
+  --info-bg: #fff3c4;
+  --info-border: #1d3b2f;
+  --info-fg: #1d3b2f;
+
+  --felt: #2fa36b;
+  --felt-rim: #1d3b2f;
+  --felt-rim-w: 4px;
+  --felt-shadow: 0 8px 0 #1d3b2f, inset 0 0 0 14px #2a9461;
+  --table-radius: 56px;
+  --table-radius-mobile: 40px;
+
+  --outline-w: 3px;
+  --outline: #1d3b2f;
+
+  --card-face: #ffffff;
+  --card-border: #1d3b2f;
+  --card-red: #e23b3b;
+  --card-black: #1d3b2f;
+  --card-edge: #1d3b2f;
+  --card-drop: 0 2px 0 rgba(29, 59, 47, 0.25);
+  --back-a: #ff7a45;
+  --back-b: #ff9466;
+  --back-frame: #ffffff;
+  --sel: #ffd23f;
+
+  --r-sm: 10px;
+  --r-md: 16px;
+  --r-lg: 22px;
+  --r-btn: 16px;
+  --shadow-panel: 0 6px 0 #1d3b2f;
 }

@@ -1,5 +1,12 @@
 import { randomInt, randomUUID } from 'node:crypto';
-import type { ClientGameState, SuitMode } from '@capsa/shared';
+import type {
+  BlackjackAction,
+  BlackjackClientMessage,
+  HoldemAction,
+  HoldemClientMessage,
+  ClientGameState,
+  SuitMode,
+} from '@capsa/shared';
 
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const MAX_PLAYER_NAME_LENGTH = 24;
@@ -177,7 +184,7 @@ export function parseClientMessage(raw: string): ClientToServerMessage | null {
 /**
  * Generate a human-friendly room code excluding ambiguous characters (`0`, `O`, `1`, `I`).
  */
-export function generateRoomCode(existing: ReadonlySet<string>, length = 5): string {
+export function generateRoomCode(existing: { has(code: string): boolean }, length = 5): string {
   if (!Number.isInteger(length) || length < 1) {
     throw new Error(`Invalid room code length: ${length}`);
   }
@@ -202,4 +209,120 @@ export function generateRoomCode(existing: ReadonlySet<string>, length = 5): str
  */
 export function generatePlayerToken(): string {
   return randomUUID();
+}
+
+const BLACKJACK_ACTIONS = new Set(['hit', 'stand', 'double', 'split']);
+
+/**
+ * Parse an online Blackjack message (`bj_*`). Returns null for anything malformed.
+ */
+export function parseBlackjackMessage(raw: string): BlackjackClientMessage | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isPlainRecord(parsed) || typeof parsed.type !== 'string') return null;
+
+  switch (parsed.type) {
+    case 'bj_create': {
+      if (typeof parsed.playerName !== 'string') return null;
+      const playerName = normalizePlayerName(parsed.playerName);
+      return playerName ? { type: 'bj_create', playerName } : null;
+    }
+    case 'bj_join': {
+      if (typeof parsed.roomCode !== 'string' || typeof parsed.playerName !== 'string') return null;
+      const playerName = normalizePlayerName(parsed.playerName);
+      return playerName ? { type: 'bj_join', roomCode: parsed.roomCode, playerName } : null;
+    }
+    case 'bj_reconnect':
+      if (typeof parsed.roomCode !== 'string' || typeof parsed.playerToken !== 'string') return null;
+      return { type: 'bj_reconnect', roomCode: parsed.roomCode, playerToken: parsed.playerToken };
+    case 'bj_add_bot':
+      if (parsed.seatIndex !== undefined && !isIntegerNumber(parsed.seatIndex)) return null;
+      return parsed.seatIndex !== undefined
+        ? { type: 'bj_add_bot', seatIndex: parsed.seatIndex }
+        : { type: 'bj_add_bot' };
+    case 'bj_remove_bot':
+      return isIntegerNumber(parsed.seatIndex) ? { type: 'bj_remove_bot', seatIndex: parsed.seatIndex } : null;
+    case 'bj_start':
+      return { type: 'bj_start' };
+    case 'bj_bet':
+      return isIntegerNumber(parsed.amount) ? { type: 'bj_bet', amount: parsed.amount } : null;
+    case 'bj_action':
+      return typeof parsed.action === 'string' && BLACKJACK_ACTIONS.has(parsed.action)
+        ? { type: 'bj_action', action: parsed.action as BlackjackAction }
+        : null;
+    case 'bj_rebuy':
+      return { type: 'bj_rebuy' };
+    case 'bj_leave':
+      return { type: 'bj_leave' };
+    default:
+      return null;
+  }
+}
+
+export function isBlackjackMessageType(raw: string): boolean {
+  return /^\s*\{[^]*"type"\s*:\s*"bj_/.test(raw);
+}
+
+
+function parseHoldemAction(value: unknown): HoldemAction | null {
+  if (!isPlainRecord(value) || typeof value.type !== 'string') return null;
+  if (value.type === 'fold' || value.type === 'check' || value.type === 'call') return { type: value.type };
+  if (value.type === 'raise' && isIntegerNumber(value.to) && value.to > 0) return { type: 'raise', to: value.to };
+  return null;
+}
+
+/**
+ * Parse an online Texas Hold'em message (`he_*`). Returns null for anything malformed.
+ */
+export function parseHoldemMessage(raw: string): HoldemClientMessage | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isPlainRecord(parsed) || typeof parsed.type !== 'string') return null;
+
+  switch (parsed.type) {
+    case 'he_create': {
+      if (typeof parsed.playerName !== 'string') return null;
+      const playerName = normalizePlayerName(parsed.playerName);
+      return playerName ? { type: 'he_create', playerName } : null;
+    }
+    case 'he_join': {
+      if (typeof parsed.roomCode !== 'string' || typeof parsed.playerName !== 'string') return null;
+      const playerName = normalizePlayerName(parsed.playerName);
+      return playerName ? { type: 'he_join', roomCode: parsed.roomCode, playerName } : null;
+    }
+    case 'he_reconnect':
+      if (typeof parsed.roomCode !== 'string' || typeof parsed.playerToken !== 'string') return null;
+      return { type: 'he_reconnect', roomCode: parsed.roomCode, playerToken: parsed.playerToken };
+    case 'he_add_bot':
+      if (parsed.seatIndex !== undefined && !isIntegerNumber(parsed.seatIndex)) return null;
+      return parsed.seatIndex !== undefined
+        ? { type: 'he_add_bot', seatIndex: parsed.seatIndex }
+        : { type: 'he_add_bot' };
+    case 'he_remove_bot':
+      return isIntegerNumber(parsed.seatIndex) ? { type: 'he_remove_bot', seatIndex: parsed.seatIndex } : null;
+    case 'he_start':
+      return { type: 'he_start' };
+    case 'he_action': {
+      const action = parseHoldemAction(parsed.action);
+      return action ? { type: 'he_action', action } : null;
+    }
+    case 'he_rebuy':
+      return { type: 'he_rebuy' };
+    case 'he_leave':
+      return { type: 'he_leave' };
+    default:
+      return null;
+  }
+}
+
+export function isHoldemMessageType(raw: string): boolean {
+  return /^\s*\{[^]*"type"\s*:\s*"he_/.test(raw);
 }

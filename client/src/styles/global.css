@@ -11,13 +11,17 @@ body {
   margin: 0;
   padding: 0;
   min-height: 100dvh;
-  background: var(--felt-radial);
-  background-color: var(--felt-deep);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-ui);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 #root {
@@ -40,10 +44,208 @@ button {
 
 button:disabled {
   cursor: not-allowed;
-  opacity: 0.55;
 }
 
 :focus-visible {
-  outline: 2px solid var(--gold-accent);
-  outline-offset: 2px;
+  outline: 3px solid var(--accent);
+  outline-offset: 3px;
+}
+
+/* ---------- 3D button (see components/Button3D.tsx) ---------- */
+
+.btn3d {
+  --face: var(--sec-face);
+  --edge: var(--sec-edge);
+  --ink: var(--sec-ink);
+  --lift: 6px;
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  min-height: 44px;
+  margin-top: var(--lift);
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: transparent;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--ink);
+  -webkit-user-select: none;
+  user-select: none;
+  touch-action: manipulation;
+}
+
+.btn3d__shadow,
+.btn3d__edge {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.btn3d__shadow {
+  background: rgba(0, 0, 0, 0.32);
+  transform: translateY(4px);
+  filter: blur(5px);
+  transition: transform 0.2s ease;
+}
+
+.btn3d__edge {
+  background: var(--edge);
+}
+
+.btn3d__front {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  width: 100%;
+  min-height: inherit;
+  padding: 0 18px;
+  border-radius: inherit;
+  border: var(--outline-w) solid var(--outline);
+  background: var(--face);
+  color: var(--ink);
+  box-shadow: var(--btn-highlight);
+  line-height: 1.15;
+  text-align: center;
+  transform: translateY(calc(var(--lift) * -1));
+  transition: transform 0.16s cubic-bezier(0.3, 0.7, 0.4, 1.5), filter 0.15s ease;
+}
+
+.btn3d--primary {
+  --face: var(--accent);
+  --edge: var(--accent-edge);
+  --ink: var(--accent-ink);
+}
+
+.btn3d--danger {
+  --face: var(--dan-face);
+  --edge: var(--dan-edge);
+  --ink: var(--dan-ink);
+}
+
+.btn3d--sm {
+  --lift: 4px;
+  min-height: 36px;
+  font-size: 0.85rem;
+}
+
+.btn3d--sm .btn3d__front {
+  padding: 0 12px;
+}
+
+.btn3d--md {
+  font-size: 0.98rem;
+}
+
+.btn3d--lg {
+  --lift: 7px;
+  min-height: 60px;
+  font-size: 1.2rem;
+}
+
+.btn3d--block {
+  display: flex;
+  width: 100%;
+}
+
+.btn3d--icon .btn3d__front {
+  padding: 0;
+  aspect-ratio: 1;
+}
+
+.btn3d--active {
+  --face: var(--accent);
+  --edge: var(--accent-edge);
+  --ink: var(--accent-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn3d:not(:disabled):hover .btn3d__front {
+    transform: translateY(calc(var(--lift) * -1 - 2px));
+    filter: brightness(1.06);
+  }
+  .btn3d:not(:disabled):hover .btn3d__shadow {
+    transform: translateY(6px);
+  }
+}
+
+.btn3d:not(:disabled):active .btn3d__front {
+  transform: translateY(-1px);
+  transition-duration: 0.04s;
+}
+
+.btn3d:not(:disabled):active .btn3d__shadow {
+  transform: translateY(1px);
+}
+
+.btn3d:disabled {
+  opacity: 0.5;
+  filter: saturate(0.3);
+}
+
+.btn3d:disabled .btn3d__front {
+  transform: translateY(-2px);
+}
+
+.btn3d__sub {
+  font-family: var(--font-ui);
+  font-size: 0.72em;
+  font-weight: 600;
+  opacity: 0.9;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn3d__front,
+  .btn3d__shadow {
+    transition: none;
+  }
+}
+
+/* ---------- small shared pieces ---------- */
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: var(--r-pill);
+  border: max(1px, calc(var(--outline-w) - 1px)) solid var(--chip-border);
+  background: var(--chip-bg);
+  color: var(--fg);
+  font-size: 0.8rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.chip--accent {
+  color: var(--accent);
+  border-color: var(--accent-edge);
+  font-family: var(--font-mono);
+  letter-spacing: 0.06em;
+}
+
+[data-theme='cerah'] .chip--accent {
+  background: #ffd23f;
+  color: var(--fg);
+  border-color: var(--outline);
+}
+
+.chip--danger {
+  color: var(--bad-fg);
+  background: var(--bad-bg);
+  border-color: var(--bad-border);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }

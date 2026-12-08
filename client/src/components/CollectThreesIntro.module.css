@@ -1,0 +1,154 @@
+/* Lives inside the table zone (a size container), so cqw/cqh are relative to the table. */
+
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.veil {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 55%, rgba(0, 0, 0, 0.42) 0%, rgba(0, 0, 0, 0) 62%);
+  animation:
+    fadeIn 0.3s ease-out both,
+    fadeOut 0.45s ease-in var(--sweep-at) forwards;
+}
+
+:global([data-theme='cerah']) .veil {
+  background: radial-gradient(ellipse at 50% 55%, rgba(29, 59, 47, 0.28) 0%, rgba(29, 59, 47, 0) 62%);
+}
+
+.title {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 20px - var(--table-card-h) * 0.5 - 62px);
+  padding: 6px 18px;
+  border-radius: var(--r-pill);
+  border: var(--outline-w) solid var(--outline);
+  background: var(--pill-on-felt);
+  color: var(--pill-on-felt-fg);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation:
+    popIn 0.32s cubic-bezier(0.3, 0.7, 0.4, 1.6) both,
+    fadeOut 0.4s ease-in var(--sweep-at) forwards;
+}
+
+.pile {
+  position: absolute;
+  inset: 0;
+  animation: sweepOut 0.45s cubic-bezier(0.5, 0, 0.75, 0) var(--sweep-at) forwards;
+}
+
+.card {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 20px);
+  transform: translate(-50%, -50%) translate(var(--tx), var(--ty)) rotate(var(--rot));
+  animation: flyIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) var(--delay) both;
+}
+
+.starterCard {
+  animation:
+    flyIn 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.15) var(--delay) both,
+    spotlight 0.55s cubic-bezier(0.3, 0.7, 0.4, 1.6) var(--highlight-at) forwards;
+}
+
+.caption {
+  position: absolute;
+  left: 50%;
+  top: calc(50% + 20px + var(--table-card-h) * 0.5 + 22px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0;
+  padding: 6px 18px;
+  border-radius: var(--r-lg);
+  border: var(--outline-w) solid var(--outline);
+  background: var(--accent);
+  color: var(--accent-ink);
+  line-height: 1.25;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  animation:
+    popIn 0.36s cubic-bezier(0.3, 0.7, 0.4, 1.6) var(--highlight-at) both,
+    fadeOut 0.4s ease-in var(--sweep-at) forwards;
+}
+
+:global([data-theme='cerah']) .caption {
+  background: #ffd23f;
+}
+
+.caption strong {
+  font-family: var(--font-display);
+  font-size: 1rem;
+  font-weight: 800;
+}
+
+.caption span {
+  font-size: 0.78rem;
+  font-weight: 600;
+  opacity: 0.85;
+}
+
+@keyframes flyIn {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) translate(var(--fx), var(--fy)) rotate(var(--frot)) scale(0.85);
+  }
+  25% {
+    opacity: 1;
+  }
+}
+
+@keyframes spotlight {
+  to {
+    translate: 0 -16px;
+    scale: 1.14;
+    filter: drop-shadow(0 0 10px var(--accent)) drop-shadow(0 0 22px var(--accent));
+    z-index: 20;
+  }
+}
+
+@keyframes sweepOut {
+  to {
+    opacity: 0;
+    translate: 0 -70px;
+    scale: 0.6;
+  }
+}
+
+@keyframes popIn {
+  from {
+    opacity: 0;
+    scale: 0.6;
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fadeOut {
+  to {
+    opacity: 0;
+  }
+}
+
+@media (max-width: 720px) {
+  .title {
+    font-size: 0.9rem;
+    padding: 4px 14px;
+  }
+  .caption strong {
+    font-size: 0.88rem;
+  }
+}

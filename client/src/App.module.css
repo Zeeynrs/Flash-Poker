@@ -1,14 +1,13 @@
 .reconnectBar {
   position: sticky;
   top: 0;
-  z-index: 60;
+  z-index: 80;
   width: 100%;
   padding: 8px 16px;
-  background: rgba(180, 83, 9, 0.94);
-  border-bottom: 1px solid rgba(251, 191, 36, 0.6);
-  color: #fef3c7;
-  font-size: 0.85rem;
+  background: var(--info-bg);
+  border-bottom: 1px solid var(--info-border);
+  color: var(--info-fg);
+  font-size: 0.86rem;
   font-weight: 700;
   text-align: center;
-  backdrop-filter: blur(6px);
 }

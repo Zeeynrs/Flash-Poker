@@ -98,6 +98,10 @@ export interface ClientGameState {
   winnerSeat: number | null;
   lastActionLabel: string | null;
   roundSummary: RoundEndSummary | null;
+  /** Per-turn time limit (ms) while a turn timer runs for `currentTurnSeat`, else null/absent. */
+  turnTimeLimitMs?: number | null;
+  /** Remaining time (ms) of the current turn at the moment this snapshot was produced. */
+  turnRemainingMs?: number | null;
 }
 
 export interface RoomConfig {

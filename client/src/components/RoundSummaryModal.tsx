@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { ClientGameState, RoundEndSummary } from '@capsa/shared';
+import { Button3D } from './Button3D';
 import { PlayingCard } from './PlayingCard';
 import styles from './RoundSummaryModal.module.css';
 
@@ -65,134 +66,130 @@ export function RoundSummaryModal({
     return (
       <div className={styles.floatingReopenBar} role="region" aria-label="Ringkasan Ronde">
         <span className={styles.floatingReopenText}>
-          Pemenang Ronde {summary.roundNumber}: {summary.winnerName}
+          Ronde {summary.roundNumber}: <strong>{summary.winnerName}</strong> juara 1
         </span>
-        <button
-          type="button"
-          className={styles.reopenBtn}
-          onClick={() => setCollapsed(false)}
-        >
+        <Button3D size="sm" variant="primary" onClick={() => setCollapsed(false)}>
           Lihat Ringkasan
-        </button>
+        </Button3D>
       </div>
     );
   }
 
+  const ordered = [...summary.results].sort((a, b) => (a.finishRank ?? 4) - (b.finishRank ?? 4));
+  const viewerResult = summary.results.find((r) => r.seatIndex === state.viewerSeatIndex);
+  const viewerRank = viewerResult?.finishRank ?? null;
+  const headline =
+    viewerRank === 1
+      ? 'Selamat, Anda juara 1!'
+      : viewerRank === 4
+        ? 'Yah, Anda kalah ronde ini'
+        : viewerRank !== null
+          ? `Anda juara ${viewerRank}`
+          : `Pemenang: ${summary.winnerName}`;
+
   return (
-    <div className={styles.backdrop} role="dialog" aria-modal="true" aria-label="Hasil Ronde">
+    <div className={styles.backdrop} role="dialog" aria-modal="true" aria-labelledby="round-summary-title">
       <div className={styles.modal}>
         <header className={styles.header}>
           <div className={styles.winnerBanner}>
-            <span className={styles.roundTag}>Ronde {summary.roundNumber} Selesai</span>
-            <h2 className={styles.winnerTitle}>Pemenang: {summary.winnerName}</h2>
+            <span className={styles.roundTag}>Ronde {summary.roundNumber} selesai</span>
+            <h2 className={styles.winnerTitle} id="round-summary-title">
+              {headline}
+            </h2>
             {summary.roundHadBomb && (
-              <span className={styles.bombNote}>
-                Ada Bom — ronde berikutnya kumpul kartu 3 lagi
-              </span>
+              <span className={styles.bombNote}>Ada Bom — ronde berikutnya kumpul kartu 3 lagi</span>
             )}
           </div>
-          <button
-            type="button"
-            className={styles.peekBtn}
+          <Button3D
+            size="sm"
             onClick={() => {
               setConfirmingReset(false);
               setCollapsed(true);
             }}
           >
             Lihat Meja
-          </button>
+          </Button3D>
         </header>
 
-        <div className={styles.resultsList}>
-          {[...summary.results]
-            .sort((a, b) => (a.finishRank ?? 4) - (b.finishRank ?? 4))
-            .map((result) => {
-              const finishRank = result.finishRank ?? (result.seatIndex === summary.winnerSeat ? 1 : 4);
-              const isWinner = finishRank === 1;
-              const isSelf = result.seatIndex === state.viewerSeatIndex;
-              const rankBadge = getRankBadgeInfo(finishRank);
-              const formattedDelta =
-                result.roundDelta > 0 ? `+${result.roundDelta}` : String(result.roundDelta);
-              const deltaClass =
-                result.roundDelta > 0
-                  ? styles.deltaPositive
-                  : result.roundDelta < 0
-                    ? styles.deltaNegative
-                    : styles.deltaNeutral;
+        <ol className={styles.resultsList}>
+          {ordered.map((result) => {
+            const finishRank = result.finishRank ?? (result.seatIndex === summary.winnerSeat ? 1 : 4);
+            const isSelf = result.seatIndex === state.viewerSeatIndex;
+            const rankBadge = getRankBadgeInfo(finishRank);
+            const formattedDelta = result.roundDelta > 0 ? `+${result.roundDelta}` : String(result.roundDelta);
+            const deltaClass =
+              result.roundDelta > 0
+                ? styles.deltaPositive
+                : result.roundDelta < 0
+                  ? styles.deltaNegative
+                  : styles.deltaNeutral;
 
-              return (
-                <article
-                  key={result.seatIndex}
-                  className={`${styles.resultCard} ${isWinner ? styles.resultCardWinner : ''}`}
-                >
+            return (
+              <li
+                key={result.seatIndex}
+                className={`${styles.resultCard} ${finishRank === 1 ? styles.resultCardWinner : ''} ${
+                  isSelf ? styles.resultCardSelf : ''
+                }`}
+              >
+                <span className={`${styles.medal} ${styles[`medal${finishRank}`] ?? ''}`} aria-hidden="true">
+                  {finishRank}
+                </span>
+                <div className={styles.resultBody}>
                   <div className={styles.resultTop}>
                     <div className={styles.playerInfo}>
                       <span className={styles.playerName}>
                         {result.name}
                         {isSelf ? ' (Anda)' : ''}
                       </span>
-                      <span className={`${styles.badge} ${rankBadge.className}`}>
-                        {rankBadge.label}
-                      </span>
-                      {result.isBot && (
-                        <span className={`${styles.badge} ${styles.badgeBot}`}>Bot</span>
-                      )}
+                      <span className={`${styles.badge} ${rankBadge.className}`}>{rankBadge.label}</span>
+                      {result.isBot && <span className={`${styles.badge} ${styles.badgeBot}`}>Bot</span>}
                     </div>
-
                     <div className={styles.scoreMetrics}>
                       <span className={deltaClass}>{formattedDelta}</span>
-                      <span className={styles.totalScore}>Total: {result.cumulativeScore}</span>
+                      <span className={styles.totalScore}>Total {result.cumulativeScore}</span>
                     </div>
                   </div>
-
                   <div className={styles.remainingRow}>
                     {result.remainingCount === 0 ? (
-                      <span className={styles.emptyHandText}>Habis (0 kartu)</span>
+                      <span className={styles.emptyHandText}>Kartu habis</span>
                     ) : (
                       <>
-                        <span className={styles.remainingCountLabel}>
-                          Sisa {result.remainingCount}:
-                        </span>
+                        <span className={styles.remainingCountLabel}>Sisa {result.remainingCount}:</span>
                         {result.remainingCards.map((card) => (
                           <PlayingCard key={card.id} card={card} size="mini" />
                         ))}
                       </>
                     )}
                   </div>
-                </article>
-              );
-            })}
-        </div>
+                </div>
+              </li>
+            );
+          })}
+        </ol>
 
         <footer className={styles.actions}>
-          {!isHostOrSolo && (
-            <p className={styles.waitingNote}>Menunggu host memulai ronde berikutnya...</p>
-          )}
+          {!isHostOrSolo && <p className={styles.waitingNote}>Menunggu host memulai ronde berikutnya…</p>}
 
-          <button type="button" className={styles.leaveBtn} onClick={onLeaveRoom}>
+          <Button3D size="md" onClick={onLeaveRoom}>
             Kembali ke Lobi
-          </button>
+          </Button3D>
 
           {isHostOrSolo && (
-            <button
-              type="button"
-              className={confirmingReset ? styles.confirmDangerBtn : styles.ghostBtn}
-              onClick={handleResetScoresClick}
-            >
-              {confirmingReset ? 'Yakin Reset Skor?' : 'Reset Skor'}
-            </button>
+            <Button3D size="md" variant={confirmingReset ? 'danger' : 'secondary'} onClick={handleResetScoresClick}>
+              {confirmingReset ? 'Yakin reset skor?' : 'Reset Skor'}
+            </Button3D>
           )}
 
           {isHostOrSolo && isMultiplayer && (
-            <button type="button" className={styles.secondaryBtn} onClick={onReturnToWaiting}>
+            <Button3D size="md" onClick={onReturnToWaiting}>
               Atur Meja
-            </button>
+            </Button3D>
           )}
 
           {isHostOrSolo && (
-            <button type="button" className={styles.primaryBtn} onClick={onNextRound}>
+            <Button3D variant="primary" size="lg" className={styles.nextBtn} onClick={onNextRound}>
               Ronde Berikutnya
-            </button>
+            </Button3D>
           )}
         </footer>
       </div>

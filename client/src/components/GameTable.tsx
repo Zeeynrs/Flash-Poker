@@ -1,18 +1,38 @@
-import { useEffect, useMemo, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   canBeatCombo,
   describeCombo,
   evaluateCombo,
   formatCardLabel,
+  listSuggestedCombos,
   sortCardsByRank,
   sortCardsBySuit,
   type ClientGameState,
   type SeatSnapshot,
 } from '@capsa/shared';
 import type { ConnectionStatus } from '../transport/types';
+import { playSound, useSoundEnabled } from '../audio/sound';
+import { useTheme } from '../theme/themes';
+import { Button3D } from './Button3D';
+import { CollectThreesIntro } from './CollectThreesIntro';
+import {
+  BulbIcon,
+  CloseIcon,
+  ExitIcon,
+  HistoryIcon,
+  SettingsIcon,
+  SortIcon,
+  SoundOffIcon,
+  SoundOnIcon,
+  TrophyIcon,
+} from './Icons';
 import { PlayingCard } from './PlayingCard';
+import { ThemePicker } from './ThemePicker';
+import { formatSeconds, useGameSounds, useMoveHistory, useTurnCountdown, type TurnCountdown } from './gameHooks';
+import { latestTrickActionBySeat, type HistoryEvent } from './moveHistory';
 import {
   getCardScatterTransform,
+  getPlayKey,
   getRelativeSeatDirection,
   updateTrickPile,
   type TrickPileEntry,
@@ -32,75 +52,209 @@ export interface GameTableProps {
   onClearError?: () => void;
 }
 
+type OpenPanel = 'score' | 'settings' | 'history' | null;
+type SeatPosition = 'left' | 'top' | 'right';
+
+const AVATAR_COLORS = ['#d08a2e', '#3b6fb6', '#c2416a', '#7a5bc0'];
+const LOW_CARD_THRESHOLD = 3;
+
+function initials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return '?';
+  if (parts.length === 1) return parts[0]!.charAt(0).toUpperCase();
+  return (parts[0]!.charAt(0) + parts[1]!.charAt(0)).toUpperCase();
+}
+
+function Avatar({
+  seat,
+  countdown,
+  active,
+  size = 'md',
+}: {
+  seat: SeatSnapshot;
+  countdown: TurnCountdown;
+  active: boolean;
+  size?: 'md' | 'sm';
+}) {
+  const timed = active && countdown.seatIndex === seat.seatIndex && countdown.limitMs > 0;
+  const fraction = timed ? countdown.fraction : active ? 1 : 0;
+  const style = {
+    '--avatar-bg': AVATAR_COLORS[seat.seatIndex % AVATAR_COLORS.length],
+    '--pct': fraction,
+  } as CSSProperties;
+  return (
+    <span
+      className={`${styles.avatar} ${size === 'sm' ? styles.avatarSm : ''} ${active ? styles.avatarActive : ''} ${
+        timed && countdown.fraction <= 0.25 ? styles.avatarHurry : ''
+      }`}
+      style={style}
+      aria-hidden="true"
+    >
+      <span className={styles.avatarFace}>{initials(seat.name)}</span>
+    </span>
+  );
+}
+
 interface OpponentSeatProps {
   seat: SeatSnapshot;
-  isCurrentTurn: boolean;
+  position: SeatPosition;
+  isTurn: boolean;
+  countdown: TurnCountdown;
+  bubble: HistoryEvent | undefined;
   isHost: boolean;
   isMultiplayer: boolean;
-  slotClassName?: string;
   onReplaceDisconnectedWithBot: (seatIndex: number) => void;
 }
 
 function OpponentSeat({
   seat,
-  isCurrentTurn,
+  position,
+  isTurn,
+  countdown,
+  bubble,
   isHost,
   isMultiplayer,
-  slotClassName,
   onReplaceDisconnectedWithBot,
 }: OpponentSeatProps) {
   const isDisconnectedHuman = !seat.isBot && !seat.connected;
   const finishRank = seat.finishRank ?? null;
+  const lowCards = finishRank === null && seat.cardCount > 0 && seat.cardCount <= LOW_CARD_THRESHOLD;
+  const passed = finishRank === null && seat.passedThisTrick;
+  const backs = Math.min(seat.cardCount, 3);
+  const bubbleText =
+    bubble && (bubble.kind === 'play' || bubble.kind === 'bomb') ? `${bubble.text}!` : null;
 
   return (
-    <div className={slotClassName}>
-      <article
-        className={`${styles.opponentCard} ${isCurrentTurn ? styles.opponentActive : ''}`}
-        aria-label={`Pemain ${seat.name}`}
-      >
-        <div className={styles.opponentTopRow}>
-          <span className={styles.opponentName} title={seat.name}>
-            {seat.name}
+    <article
+      className={[
+        styles.seat,
+        styles[`seat_${position}`],
+        isTurn ? styles.seatTurn : '',
+        passed ? styles.seatPassed : '',
+        finishRank !== null ? styles.seatDone : '',
+      ]
+        .filter(Boolean)
+        .join(' ')}
+      aria-label={`${seat.name}, ${seat.cardCount} kartu${isTurn ? ', sedang giliran' : ''}`}
+    >
+      <div className={styles.avatarWrap}>
+        <Avatar seat={seat} countdown={countdown} active={isTurn} />
+        {lowCards && <span className={styles.lowBadge}>Tinggal {seat.cardCount}!</span>}
+        {finishRank !== null && <span className={styles.rankBadge}>Juara {finishRank}</span>}
+        {passed && <span className={styles.passBadge}>PASS</span>}
+      </div>
+
+      <div className={styles.seatPlate}>
+        <span className={styles.seatName} title={seat.name}>
+          {seat.name}
+          {seat.isBot && <span className={styles.botTag}>{seat.temporaryBot ? 'BOT*' : 'BOT'}</span>}
+        </span>
+        <span className={styles.seatMeta}>
+          <span className={styles.backs} aria-hidden="true">
+            {Array.from({ length: backs }, (_, i) => (
+              <PlayingCard key={i} faceDown size="back" />
+            ))}
           </span>
-          <div className={styles.badgeRow}>
-            {finishRank !== null && (
-              <span className={`${styles.badge} ${styles.badgeWinner}`}>Juara {finishRank}</span>
-            )}
-            {seat.isBot ? (
-              <span className={`${styles.badge} ${styles.badgeBot}`}>
-                {seat.temporaryBot ? 'Bot*' : 'Bot'}
-              </span>
-            ) : (
-              <span className={`${styles.badge} ${styles.badgeHuman}`}>Manusia</span>
-            )}
-            {finishRank === null && seat.passedThisTrick && (
-              <span className={`${styles.badge} ${styles.badgePass}`}>PASS</span>
-            )}
-            {isDisconnectedHuman && (
-              <span className={`${styles.badge} ${styles.badgeOffline}`}>Terputus...</span>
-            )}
-          </div>
-        </div>
+          <span>
+            <span className={styles.seatCount}>{seat.cardCount}</span>
+            <span className={styles.seatMetaExtra}> kartu · Skor {seat.cumulativeScore}</span>
+          </span>
+        </span>
+        {isDisconnectedHuman && <span className={styles.offlineTag}>Terputus…</span>}
+      </div>
 
-        <div className={styles.opponentBottomRow}>
-          <div className={styles.cardCountBox}>
-            <PlayingCard faceDown size="back" />
-            <span className={styles.cardCountText}>{seat.cardCount} kartu</span>
-          </div>
-          <span className={styles.opponentScore}>Skor: {seat.cumulativeScore}</span>
-        </div>
+      {bubbleText && (
+        <span className={`${styles.bubble} ${bubble?.kind === 'bomb' ? styles.bubbleBomb : ''}`}>
+          {bubbleText}
+        </span>
+      )}
 
-        {isDisconnectedHuman && isHost && isMultiplayer && (
-          <button
-            type="button"
-            className={styles.replaceBotBtn}
-            onClick={() => onReplaceDisconnectedWithBot(seat.seatIndex)}
-          >
-            Ganti Bot
-          </button>
-        )}
-      </article>
-    </div>
+      {isDisconnectedHuman && isHost && isMultiplayer && (
+        <Button3D size="sm" onClick={() => onReplaceDisconnectedWithBot(seat.seatIndex)}>
+          Ganti Bot
+        </Button3D>
+      )}
+    </article>
+  );
+}
+
+function ScoreList({ state }: { state: ClientGameState }) {
+  const ranked = [...state.seats].sort((a, b) => b.cumulativeScore - a.cumulativeScore);
+  return (
+    <ol className={styles.scoreList}>
+      {ranked.map((seat, index) => {
+        const isSelf = seat.seatIndex === state.viewerSeatIndex;
+        return (
+          <li key={seat.seatIndex} className={`${styles.scoreRow} ${isSelf ? styles.scoreRowSelf : ''}`}>
+            <span className={styles.scorePos}>{index + 1}</span>
+            <span className={styles.scoreName}>
+              {seat.name}
+              {isSelf ? ' (Anda)' : ''}
+              {seat.isBot && <span className={styles.botTag}>BOT</span>}
+            </span>
+            <span className={styles.scoreValue}>{seat.cumulativeScore}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function HistoryList({ history, state }: { history: readonly HistoryEvent[]; state: ClientGameState }) {
+  const listRef = useRef<HTMLOListElement | null>(null);
+  useEffect(() => {
+    const el = listRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [history]);
+
+  if (history.length === 0) {
+    return <p className={styles.historyEmpty}>Belum ada langkah.</p>;
+  }
+
+  return (
+    <ol className={styles.historyList} ref={listRef}>
+      {history.map((event) => {
+        if (event.kind === 'round' || event.kind === 'control') {
+          return (
+            <li key={event.id} className={styles.historyDivider}>
+              {event.text}
+            </li>
+          );
+        }
+        const seat = event.seatIndex !== null ? state.seats[event.seatIndex] : undefined;
+        const isSelf = event.seatIndex === state.viewerSeatIndex;
+        return (
+          <li key={event.id} className={`${styles.historyRow} ${styles[`history_${event.kind}`] ?? ''}`}>
+            <span className={styles.historyWho}>{isSelf ? 'Anda' : (seat?.name ?? 'Pemain')}</span>
+            <span className={styles.historyWhat}>{event.text}</span>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
+function Popover({
+  title,
+  onClose,
+  children,
+  wide = false,
+}: {
+  title: string;
+  onClose: () => void;
+  children: ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <section className={`${styles.popover} ${wide ? styles.popoverWide : ''}`} aria-label={title}>
+      <header className={styles.popoverHeader}>
+        <h2 className={styles.popoverTitle}>{title}</h2>
+        <button type="button" className={styles.closeBtn} onClick={onClose} aria-label={`Tutup ${title}`}>
+          <CloseIcon size={18} />
+        </button>
+      </header>
+      {children}
+    </section>
   );
 }
 
@@ -113,45 +267,104 @@ export function GameTable({
   onLeaveRoom,
   onClearError,
 }: GameTableProps) {
+  const [theme] = useTheme();
+  const [soundOn, setSoundOn] = useSoundEnabled();
   const [sortMode, setSortMode] = useState<SortMode>('rank');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
-  const [showScoreboard, setShowScoreboard] = useState(false);
+  const [openPanel, setOpenPanel] = useState<OpenPanel>(null);
   const [dismissedCollectRound, setDismissedCollectRound] = useState<number | null>(null);
   const [trickPile, setTrickPile] = useState<TrickPileEntry[]>(() => updateTrickPile([], state));
+  const [suggestionIndex, setSuggestionIndex] = useState(0);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  const [introRound, setIntroRound] = useState<number | null>(null);
+  const introCheckedRoundRef = useRef<number | null>(null);
+
+  const history = useMoveHistory(state);
+  const countdown = useTurnCountdown(state);
+  useGameSounds(state, history, countdown);
 
   const handKey = useMemo(() => state.hand.map((card) => card.id).join(','), [state.hand]);
+  const tableKey = getPlayKey(state.roundNumber, state.lastPlayedSeat, state.lastPlayedCombo) ?? 'free';
 
   useEffect(() => {
     setSelectedIds(new Set());
   }, [state.roundNumber, handKey]);
 
   useEffect(() => {
+    setSuggestionIndex(0);
+    setNotice(null);
+  }, [handKey, tableKey]);
+
+  useEffect(() => {
     setTrickPile((prev) => updateTrickPile(prev, state));
   }, [state]);
 
-  const displayPile = useMemo(() => {
-    if (!state.lastPlayedCombo) {
-      return [];
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => setNotice(null), 3500);
+    return () => window.clearTimeout(timer);
+  }, [notice]);
+
+  useEffect(() => {
+    if (!confirmLeave) return;
+    const timer = window.setTimeout(() => setConfirmLeave(false), 3500);
+    return () => window.clearTimeout(timer);
+  }, [confirmLeave]);
+
+  useEffect(() => {
+    if (!openPanel) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setOpenPanel(null);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [openPanel]);
+
+  // Play the "kumpul kartu 3" intro once per collect round, only if nobody has played yet
+  // (so a player who reconnects mid-round does not see it).
+  useEffect(() => {
+    if (!state.collectThreesApplied || state.phase !== 'playing') return;
+    if (introCheckedRoundRef.current === state.roundNumber) return;
+    introCheckedRoundRef.current = state.roundNumber;
+    const collected = state.collectedThrees.reduce((sum, entry) => sum + entry.cards.length, 0);
+    const inHands = state.seats.reduce((sum, seat) => sum + seat.cardCount, 0);
+    if (collected + inHands === 52 && state.lastPlayedCombo === null) {
+      setIntroRound(state.roundNumber);
     }
+  }, [state]);
+  const showIntro = introRound === state.roundNumber;
+
+  const showCollectBanner = state.collectThreesApplied && dismissedCollectRound !== state.roundNumber;
+  useEffect(() => {
+    if (!showCollectBanner) return;
+    const round = state.roundNumber;
+    const timer = window.setTimeout(() => setDismissedCollectRound(round), 12000);
+    return () => window.clearTimeout(timer);
+  }, [showCollectBanner, state.roundNumber]);
+
+  const displayPile = useMemo(() => {
+    if (!state.lastPlayedCombo) return [];
     return trickPile.length > 0 ? trickPile : updateTrickPile([], state);
   }, [trickPile, state]);
 
-  const sortedHand = useMemo(() => {
-    return sortMode === 'rank'
-      ? sortCardsByRank(state.hand, state.twoDemoted)
-      : sortCardsBySuit(state.hand, state.twoDemoted);
-  }, [state.hand, state.twoDemoted, sortMode]);
+  const sortedHand = useMemo(
+    () =>
+      sortMode === 'rank'
+        ? sortCardsByRank(state.hand, state.twoDemoted)
+        : sortCardsBySuit(state.hand, state.twoDemoted),
+    [state.hand, state.twoDemoted, sortMode],
+  );
 
-  const selectedCards = useMemo(() => {
-    return sortedHand.filter((card) => selectedIds.has(card.id));
-  }, [sortedHand, selectedIds]);
+  const selectedCards = useMemo(
+    () => sortedHand.filter((card) => selectedIds.has(card.id)),
+    [sortedHand, selectedIds],
+  );
 
-  const evaluatedCombo = useMemo(() => {
-    if (selectedCards.length === 0) {
-      return null;
-    }
-    return evaluateCombo(selectedCards, state.suitMode, state.twoDemoted);
-  }, [selectedCards, state.suitMode, state.twoDemoted]);
+  const evaluatedCombo = useMemo(
+    () => (selectedCards.length === 0 ? null : evaluateCombo(selectedCards, state.suitMode, state.twoDemoted)),
+    [selectedCards, state.suitMode, state.twoDemoted],
+  );
 
   const viewerSeatIndex = state.viewerSeatIndex;
   const viewerSeat = state.seats[viewerSeatIndex];
@@ -159,14 +372,11 @@ export function GameTable({
   const isMultiplayer = state.mode === 'multiplayer';
   const isPlaying = state.phase === 'playing';
   const isViewerTurn = isPlaying && state.currentTurnSeat === viewerSeatIndex;
+  const viewerFinished = viewerSeat?.finishRank != null;
 
   const comboBeatsTable = useMemo(() => {
-    if (!evaluatedCombo) {
-      return false;
-    }
-    if (!state.lastPlayedCombo) {
-      return true;
-    }
+    if (!evaluatedCombo) return false;
+    if (!state.lastPlayedCombo) return true;
     return canBeatCombo(evaluatedCombo, state.lastPlayedCombo, state.suitMode, state.twoDemoted);
   }, [evaluatedCombo, state.lastPlayedCombo, state.suitMode, state.twoDemoted]);
 
@@ -177,30 +387,24 @@ export function GameTable({
   const topSeat = state.seats[(viewerSeatIndex + 2) % 4];
   const rightSeat = state.seats[(viewerSeatIndex + 3) % 4];
   const currentTurnSeatObj = state.seats[state.currentTurnSeat];
-  const lastPlayedSeatObj =
-    state.lastPlayedSeat !== null ? state.seats[state.lastPlayedSeat] : undefined;
+  const lastPlayedSeatObj = state.lastPlayedSeat !== null ? state.seats[state.lastPlayedSeat] : undefined;
   const starterSeatObj = state.seats[state.starterSeat];
-
-  const showCollectBanner =
-    state.collectThreesApplied && dismissedCollectRound !== state.roundNumber;
+  const bubbles = useMemo(() => latestTrickActionBySeat(history), [history]);
 
   const toggleCardSelection = (cardId: string) => {
     if (!isPlaying) return;
+    playSound('select');
     setSelectedIds((prev) => {
       const next = new Set(prev);
-      if (next.has(cardId)) {
-        next.delete(cardId);
-      } else {
-        next.add(cardId);
-      }
+      if (next.has(cardId)) next.delete(cardId);
+      else next.add(cardId);
       return next;
     });
   };
 
   const handlePlay = () => {
     if (!canPlayCombo) return;
-    const ids = selectedCards.map((card) => card.id);
-    onPlayCards(ids);
+    onPlayCards(selectedCards.map((card) => card.id));
   };
 
   const handlePass = () => {
@@ -208,345 +412,443 @@ export function GameTable({
     onPassTurn();
   };
 
-  const handleToggleSort = () => {
-    setSortMode((prev) => (prev === 'rank' ? 'suit' : 'rank'));
+  const handleSuggest = () => {
+    const suggestions = listSuggestedCombos(
+      state.hand,
+      state.lastPlayedCombo,
+      state.suitMode,
+      state.twoDemoted,
+    );
+    if (suggestions.length === 0) {
+      setSelectedIds(new Set());
+      setNotice('Tidak ada kombinasi yang bisa mengalahkan meja — pilih Pass.');
+      return;
+    }
+    const pick = suggestions[suggestionIndex % suggestions.length]!;
+    setSuggestionIndex((index) => index + 1);
+    setSelectedIds(new Set(pick.cards.map((card) => card.id)));
+    setNotice(
+      suggestions.length > 1
+        ? `Saran ${(suggestionIndex % suggestions.length) + 1}/${suggestions.length} — ketuk lagi untuk pilihan lain`
+        : null,
+    );
+    playSound('select');
   };
 
-  let comboHintText: string | null = null;
-  let comboHintClass = styles.comboHint;
-  if (selectedCards.length > 0) {
-    if (evaluatedCombo && comboBeatsTable) {
-      comboHintText = `Siap banting: ${describeCombo(evaluatedCombo, state.twoDemoted)}`;
-      comboHintClass = `${styles.comboHint} ${styles.comboHintValid}`;
-    } else if (evaluatedCombo && state.lastPlayedCombo) {
-      comboHintText = `${describeCombo(evaluatedCombo, state.twoDemoted)} belum mengalahkan ${describeCombo(
-        state.lastPlayedCombo,
-        state.twoDemoted,
-      )}`;
-      comboHintClass = `${styles.comboHint} ${styles.comboHintInvalid}`;
-    } else {
-      comboHintText = `Kombinasi belum valid (${selectedCards.length} kartu dipilih)`;
-      comboHintClass = `${styles.comboHint} ${styles.comboHintInvalid}`;
+  const handleLeave = () => {
+    if (!confirmLeave) {
+      setConfirmLeave(true);
+      return;
     }
+    setConfirmLeave(false);
+    onLeaveRoom();
+  };
+
+  const togglePanel = (panel: Exclude<OpenPanel, null>) =>
+    setOpenPanel((current) => (current === panel ? null : panel));
+
+  // ---- hint line above the hand ----
+  let hint: { tone: 'ok' | 'bad' | 'info'; text: string } | null = null;
+  const tableLabel = state.lastPlayedCombo ? describeCombo(state.lastPlayedCombo, state.twoDemoted) : null;
+  if (notice) {
+    hint = { tone: 'info', text: notice };
+  } else if (selectedCards.length > 0 && isPlaying && !viewerFinished) {
+    const label = evaluatedCombo ? describeCombo(evaluatedCombo, state.twoDemoted) : null;
+    if (label && comboBeatsTable) {
+      hint = isViewerTurn
+        ? { tone: 'ok', text: tableLabel ? `${label} — bisa mengalahkan ${tableLabel}` : `${label} siap dibanting` }
+        : { tone: 'info', text: `${label} — tunggu giliran Anda` };
+    } else if (label && tableLabel) {
+      hint = { tone: 'bad', text: `${label} belum mengalahkan ${tableLabel}` };
+    } else {
+      hint = { tone: 'bad', text: `Kombinasi belum valid (${selectedCards.length} kartu dipilih)` };
+    }
+  } else if (isViewerTurn) {
+    hint = {
+      tone: 'info',
+      text: tableLabel ? `Kalahkan ${tableLabel}, atau Pass` : 'Giliran bebas — main kombinasi apa saja',
+    };
   }
+
+  // ---- centre texts ----
+  const passedNames = state.seats
+    .filter((seat) => seat.passedThisTrick && seat.finishRank == null)
+    .map((seat) => (seat.seatIndex === viewerSeatIndex ? 'Anda' : seat.name));
+
+  let turnText: string;
+  if (!isPlaying) turnText = 'Ronde selesai';
+  else if (isViewerTurn) turnText = 'Giliran Anda';
+  else if (currentTurnSeatObj?.isBot) turnText = `${currentTurnSeatObj.name} berpikir…`;
+  else turnText = `Giliran ${currentTurnSeatObj?.name ?? 'Pemain'}`;
+  const showTimer = isPlaying && countdown.seatIndex === state.currentTurnSeat && countdown.limitMs > 0;
+  const timerHurry = showTimer && countdown.fraction <= 0.25;
+
+  const fanCards = theme === 'cerah';
+  const handCount = sortedHand.length;
+
+  const renderSidePanels = (
+    <>
+      <section className={styles.sideSection} aria-label="Skor">
+        <h2 className={styles.sideTitle}>Skor</h2>
+        <ScoreList state={state} />
+      </section>
+      <section className={`${styles.sideSection} ${styles.sideSectionGrow}`} aria-label="Riwayat langkah">
+        <h2 className={styles.sideTitle}>Riwayat putaran</h2>
+        <HistoryList history={history} state={state} />
+      </section>
+    </>
+  );
 
   return (
     <div className={styles.wrapper}>
-      <div className={styles.hudWrap}>
-        <header className={styles.hud}>
-          <div className={styles.hudGroup}>
+      <header className={styles.hud}>
+        <div className={styles.hudLeft}>
+          <span className={styles.brand}>Capsa Banting</span>
+          <div className={styles.chips}>
             {isMultiplayer && state.roomCode ? (
-              <span className={`${styles.pill} ${styles.pillRoom}`}>
-                Meja: {state.roomCode}
-              </span>
+              <span className="chip chip--accent">Meja {state.roomCode}</span>
             ) : (
-              <span className={styles.pill}>Solo vs Bot</span>
+              <span className={`chip ${styles.chipOptional}`}>Solo vs Bot</span>
             )}
-            <span className={styles.pill}>
-              {state.suitMode === 'ranked' ? 'Urut Kembang' : 'Angka Saja'}
+            <span className="chip">Ronde {state.roundNumber}</span>
+            <span className={`chip ${styles.chipOptional}`}>
+              {state.suitMode === 'ranked' ? '♠ > ♥ > ♣ > ♦' : 'Angka saja'}
             </span>
-            <span className={`${styles.pill} ${styles.pillRound}`}>
-              Ronde {state.roundNumber}
+            {state.twoDemoted && <span className="chip chip--danger">2 terkecil · tanpa bom</span>}
+          </div>
+        </div>
+
+        <div className={styles.hudRight}>
+          <Button3D
+            size="sm"
+            icon
+            className={styles.historyToggle}
+            active={openPanel === 'history'}
+            onClick={() => togglePanel('history')}
+            aria-label="Riwayat langkah"
+            aria-expanded={openPanel === 'history'}
+          >
+            <HistoryIcon size={18} />
+          </Button3D>
+          <Button3D
+            size="sm"
+            icon
+            onClick={() => setSoundOn(!soundOn)}
+            aria-label={soundOn ? 'Matikan suara' : 'Nyalakan suara'}
+            aria-pressed={soundOn}
+          >
+            {soundOn ? <SoundOnIcon size={18} /> : <SoundOffIcon size={18} />}
+          </Button3D>
+          <Button3D
+            size="sm"
+            icon
+            active={openPanel === 'settings'}
+            onClick={() => togglePanel('settings')}
+            aria-label="Pengaturan tampilan"
+            aria-expanded={openPanel === 'settings'}
+          >
+            <SettingsIcon size={18} />
+          </Button3D>
+          <Button3D
+            size="sm"
+            active={openPanel === 'score'}
+            onClick={() => togglePanel('score')}
+            aria-expanded={openPanel === 'score'}
+            aria-label={`Papan skor, skor Anda ${viewerSeat?.cumulativeScore ?? 0}`}
+          >
+            <span className={styles.btnInline}>
+              <TrophyIcon size={16} />
+              <span>{viewerSeat?.cumulativeScore ?? 0}</span>
             </span>
-            {state.twoDemoted && (
-              <span className={`${styles.pill} ${styles.pillDemoted}`}>
-                2 = Terkecil (No Bom)
+          </Button3D>
+          <Button3D size="sm" variant="danger" onClick={handleLeave} aria-label="Keluar dari meja">
+            <span className={styles.btnInline}>
+              <ExitIcon size={16} />
+              <span className={confirmLeave ? '' : styles.hideOnPhone}>
+                {confirmLeave ? 'Yakin keluar?' : 'Keluar'}
               </span>
-            )}
-          </div>
+            </span>
+          </Button3D>
+        </div>
 
-          <div className={styles.hudGroup}>
-            <button
-              type="button"
-              className={`${styles.hudBtn} ${showScoreboard ? styles.hudBtnActive : ''}`}
-              onClick={() => setShowScoreboard((prev) => !prev)}
-              aria-expanded={showScoreboard}
-            >
-              Skor ({viewerSeat?.cumulativeScore ?? 0})
-            </button>
-            <button type="button" className={styles.leaveBtn} onClick={onLeaveRoom}>
-              Keluar
-            </button>
-          </div>
-        </header>
-
-        {showScoreboard && (
-          <section className={styles.scoreboardPopover} aria-label="Papan Skor">
-            <div className={styles.scoreboardHeader}>
-              <h2 className={styles.scoreboardTitle}>Skor Kumulatif</h2>
-              <button
-                type="button"
-                className={styles.closeMiniBtn}
-                onClick={() => setShowScoreboard(false)}
-                aria-label="Tutup papan skor"
-              >
-                ✕
-              </button>
-            </div>
-            <div className={styles.scoreboardList}>
-              {state.seats.map((seat) => {
-                const isSelf = seat.seatIndex === viewerSeatIndex;
-                return (
-                  <div
-                    key={seat.seatIndex}
-                    className={`${styles.scoreRow} ${isSelf ? styles.scoreRowSelf : ''}`}
-                  >
-                    <div className={styles.scoreNameWrap}>
-                      <span className={styles.scoreName}>
-                        {seat.name}
-                        {isSelf ? ' (Anda)' : ''}
-                      </span>
-                      {seat.isBot && (
-                        <span className={`${styles.badge} ${styles.badgeBot}`}>Bot</span>
-                      )}
-                    </div>
-                    <span className={styles.scoreValue}>{seat.cumulativeScore}</span>
-                  </div>
-                );
-              })}
-            </div>
-          </section>
+        {openPanel === 'score' && (
+          <Popover title="Papan Skor" onClose={() => setOpenPanel(null)}>
+            <ScoreList state={state} />
+          </Popover>
         )}
-      </div>
+        {openPanel === 'history' && (
+          <Popover title="Riwayat Putaran" onClose={() => setOpenPanel(null)} wide>
+            <HistoryList history={history} state={state} />
+          </Popover>
+        )}
+        {openPanel === 'settings' && (
+          <Popover title="Pengaturan" onClose={() => setOpenPanel(null)}>
+            <p className={styles.popoverLabel}>Tema</p>
+            <ThemePicker compact />
+            <p className={styles.popoverLabel}>Suara</p>
+            <Button3D size="sm" block active={soundOn} onClick={() => setSoundOn(!soundOn)}>
+              {soundOn ? 'Efek suara: Nyala' : 'Efek suara: Mati'}
+            </Button3D>
+          </Popover>
+        )}
+      </header>
 
       {(error || showCollectBanner) && (
-        <div className={styles.bannersStack}>
+        <div className={styles.banners}>
           {error && (
-            <div className={styles.errorBanner} role="alert">
+            <div className={`${styles.banner} ${styles.bannerError}`} role="alert">
               <span>{error}</span>
               <button
                 type="button"
-                className={styles.closeMiniBtn}
+                className={styles.closeBtn}
                 onClick={() => onClearError?.()}
                 aria-label="Tutup pesan kesalahan"
               >
-                ✕
+                <CloseIcon size={16} />
               </button>
             </div>
           )}
-
           {showCollectBanner && (
-            <div className={styles.collectBanner} role="status">
-              <div className={styles.collectBannerText}>
-                <span className={styles.collectTitle}>Kumpul Kartu 3:</span>
-                <span className={styles.collectItems}>
-                  {state.collectedThrees.length > 0
-                    ? state.collectedThrees
-                        .map((entry) => {
-                          const seatName = state.seats[entry.seatIndex]?.name ?? 'Pemain';
-                          const labels = entry.cards.map(formatCardLabel).join(' ');
-                          return `${seatName} (${labels})`;
-                        })
-                        .join(' · ')
-                    : 'Tidak ada kartu 3'}
-                </span>
-                <span>
-                  — <strong>{starterSeatObj?.name ?? 'Pemain'}</strong> jalan duluan (
-                  {state.starterReason === '3S' ? 'pemegang 3♠' : 'pemenang ronde lalu'}).
-                </span>
-              </div>
+            <div className={`${styles.banner} ${styles.bannerInfo}`} role="status">
+              <span>
+                <strong>Kumpul kartu 3:</strong>{' '}
+                {state.collectedThrees.length > 0
+                  ? state.collectedThrees
+                      .map((entry) => {
+                        const seatName = state.seats[entry.seatIndex]?.name ?? 'Pemain';
+                        return `${seatName} (${entry.cards.map(formatCardLabel).join(' ')})`;
+                      })
+                      .join(' · ')
+                  : 'tidak ada kartu 3'}{' '}
+                — <strong>{starterSeatObj?.name ?? 'Pemain'}</strong> jalan duluan (
+                {state.starterReason === '3S' ? 'pemegang 3♠' : 'pemenang ronde lalu'}).
+              </span>
               <button
                 type="button"
-                className={styles.closeMiniBtn}
+                className={styles.closeBtn}
                 onClick={() => setDismissedCollectRound(state.roundNumber)}
                 aria-label="Tutup info kumpul 3"
               >
-                ✕
+                <CloseIcon size={16} />
               </button>
             </div>
           )}
         </div>
       )}
 
-      <main className={styles.tableArena}>
-        {leftSeat && (
-          <OpponentSeat
-            seat={leftSeat}
-            isCurrentTurn={isPlaying && state.currentTurnSeat === leftSeat.seatIndex}
-            isHost={isHost}
-            isMultiplayer={isMultiplayer}
-            slotClassName={styles.seatSlotLeft}
-            onReplaceDisconnectedWithBot={onReplaceDisconnectedWithBot}
-          />
-        )}
+      <div className={styles.body}>
+        <main className={styles.arena}>
+          <section className={styles.tableZone} aria-label="Meja">
+            <div className={styles.felt} aria-hidden="true" />
 
-        {topSeat && (
-          <OpponentSeat
-            seat={topSeat}
-            isCurrentTurn={isPlaying && state.currentTurnSeat === topSeat.seatIndex}
-            isHost={isHost}
-            isMultiplayer={isMultiplayer}
-            slotClassName={styles.seatSlotTop}
-            onReplaceDisconnectedWithBot={onReplaceDisconnectedWithBot}
-          />
-        )}
+            {(
+              [
+                [leftSeat, 'left'],
+                [topSeat, 'top'],
+                [rightSeat, 'right'],
+              ] as const
+            ).map(([seat, position]) =>
+              seat ? (
+                <OpponentSeat
+                  key={seat.seatIndex}
+                  seat={seat}
+                  position={position}
+                  isTurn={isPlaying && state.currentTurnSeat === seat.seatIndex}
+                  countdown={countdown}
+                  bubble={bubbles.get(seat.seatIndex)}
+                  isHost={isHost}
+                  isMultiplayer={isMultiplayer}
+                  onReplaceDisconnectedWithBot={onReplaceDisconnectedWithBot}
+                />
+              ) : null,
+            )}
 
-        {rightSeat && (
-          <OpponentSeat
-            seat={rightSeat}
-            isCurrentTurn={isPlaying && state.currentTurnSeat === rightSeat.seatIndex}
-            isHost={isHost}
-            isMultiplayer={isMultiplayer}
-            slotClassName={styles.seatSlotRight}
-            onReplaceDisconnectedWithBot={onReplaceDisconnectedWithBot}
-          />
-        )}
+            {showIntro && (
+              <CollectThreesIntro key={state.roundNumber} state={state} onDone={() => setIntroRound(null)} />
+            )}
 
-        <section className={styles.centerArea} aria-label="Area Meja Tengah">
-          <div className={`${styles.turnPill} ${isViewerTurn ? styles.turnPillSelf : ''}`}>
-            {isPlaying
-              ? isViewerTurn
-                ? 'Giliran Anda!'
-                : `Giliran ${currentTurnSeatObj?.name ?? 'Pemain'}`
-              : 'Ronde Selesai'}
-          </div>
+            <div className={`${styles.center} ${showIntro ? styles.centerDimmed : ''}`}>
+              <div className={styles.trickStage}>
+                {displayPile.length > 0 ? (
+                  displayPile.map((layer, layerIndex) => {
+                    const isTopLayer = layerIndex === displayPile.length - 1;
+                    const direction = getRelativeSeatDirection(layer.seatIndex, viewerSeatIndex);
+                    return (
+                      <div
+                        key={layer.key}
+                        className={isTopLayer ? styles.pileTop : styles.pileBack}
+                        aria-hidden={!isTopLayer}
+                      >
+                        {layer.combo.cards.map((card, cardIndex) => {
+                          const scatter = getCardScatterTransform(
+                            card.id,
+                            layer.playIndex,
+                            cardIndex,
+                            layer.combo.cards.length,
+                            direction,
+                            isTopLayer,
+                          );
+                          const cardStyle = {
+                            '--tx': `${scatter.offsetX}px`,
+                            '--ty': `${scatter.offsetY}px`,
+                            '--rot': `${scatter.rotateDeg}deg`,
+                            '--from-x': `${scatter.fromX}px`,
+                            '--from-y': `${scatter.fromY}px`,
+                            '--from-rot': `${scatter.fromRotateDeg}deg`,
+                            zIndex: cardIndex + 1,
+                          } as CSSProperties;
+                          return (
+                            <div
+                              key={`${layer.key}:${card.id}`}
+                              className={isTopLayer ? styles.thrownTop : styles.thrownBack}
+                              style={cardStyle}
+                            >
+                              <PlayingCard card={card} size="table" />
+                            </div>
+                          );
+                        })}
+                      </div>
+                    );
+                  })
+                ) : (
+                  <p className={styles.emptyNote}>Meja kosong</p>
+                )}
+              </div>
 
-          <div className={styles.trickStage}>
-            {displayPile.length > 0 ? (
-              displayPile.map((layer, layerIndex) => {
-                const isTopLayer = layerIndex === displayPile.length - 1;
-                const direction = getRelativeSeatDirection(layer.seatIndex, viewerSeatIndex);
-                const isSpread = layer.combo.cards.length >= 3;
-                return (
-                  <div
-                    key={layer.key}
-                    className={`${isTopLayer ? styles.playedCardsRow : styles.pileLayerBack} ${
-                      isSpread ? styles.playedCardsSpread : ''
-                    }`}
-                    aria-hidden={!isTopLayer}
-                  >
-                    {layer.combo.cards.map((card, cardIndex) => {
-                      const scatter = getCardScatterTransform(
-                        card.id,
-                        layer.playIndex,
-                        cardIndex,
-                        layer.combo.cards.length,
-                        direction,
-                        isTopLayer,
-                      );
-                      const cardStyle = {
-                        '--tx': `${scatter.offsetX}px`,
-                        '--ty': `${scatter.offsetY}px`,
-                        '--rot': `${scatter.rotateDeg}deg`,
-                        '--from-x': `${scatter.fromX}px`,
-                        '--from-y': `${scatter.fromY}px`,
-                        '--from-rot': `${scatter.fromRotateDeg}deg`,
-                        zIndex: cardIndex + 1,
-                      } as CSSProperties;
-
-                      return (
-                        <div
-                          key={`${layer.key}:${card.id}`}
-                          className={isTopLayer ? styles.thrownCardTop : styles.thrownCardBack}
-                          style={cardStyle}
-                        >
-                          <PlayingCard card={card} size="table" />
-                        </div>
-                      );
-                    })}
-                  </div>
-                );
-              })
-            ) : (
-              <p className={styles.emptyTableNote}>
-                Meja kosong — bebas main kombinasi apa saja
+              <p className={styles.trickLabel}>
+                {state.lastPlayedCombo ? (
+                  <>
+                    {state.lastPlayedSeat === viewerSeatIndex ? 'Anda' : (lastPlayedSeatObj?.name ?? 'Pemain')}{' '}
+                    banting <strong>{tableLabel}</strong>
+                  </>
+                ) : (
+                  (state.lastActionLabel ?? 'Siap memulai putaran baru')
+                )}
               </p>
-            )}
-          </div>
+              {passedNames.length > 0 && <p className={styles.trickSub}>{passedNames.join(', ')} pass</p>}
 
-          <p className={styles.lastActionMeta}>
-            {state.lastPlayedCombo ? (
-              <>
-                {lastPlayedSeatObj?.name ?? 'Pemain'}:{' '}
-                <span className={styles.lastActionCombo}>
-                  {describeCombo(state.lastPlayedCombo, state.twoDemoted)}
+              <div
+                className={`${styles.turnBanner} ${isViewerTurn ? styles.turnBannerSelf : ''} ${
+                  timerHurry ? styles.turnBannerHurry : ''
+                }`}
+                role="status"
+              >
+                <span>{turnText}</span>
+                {showTimer && (
+                  <>
+                    <span className={styles.turnBar} aria-hidden="true">
+                      <span style={{ transform: `scaleX(${countdown.fraction})` }} />
+                    </span>
+                    <span className={styles.turnTime}>{formatSeconds(countdown.remainingMs)}</span>
+                  </>
+                )}
+              </div>
+            </div>
+          </section>
+
+          <footer className={styles.dock}>
+            <div className={styles.selfPanel}>
+              {viewerSeat && <Avatar seat={viewerSeat} countdown={countdown} active={isViewerTurn} size="sm" />}
+              <div className={styles.selfText}>
+                <span className={styles.selfName}>
+                  {viewerSeat?.name ?? 'Anda'} <span className={styles.selfYou}>(Anda)</span>
                 </span>
-              </>
-            ) : (
-              state.lastActionLabel ?? 'Siap memulai putaran baru'
-            )}
-          </p>
-        </section>
-      </main>
+                <span className={styles.selfMeta}>
+                  {state.hand.length} kartu · Skor {viewerSeat?.cumulativeScore ?? 0}
+                  {viewerFinished && <span className={styles.rankBadgeInline}>Juara {viewerSeat?.finishRank}</span>}
+                  {!viewerFinished && viewerSeat?.passedThisTrick && (
+                    <span className={styles.passBadgeInline}>PASS</span>
+                  )}
+                </span>
+              </div>
+            </div>
 
-      <footer className={styles.playerDock}>
-        <div className={styles.playerStatusRow}>
-          <div className={styles.viewerIdentity}>
-            <span className={styles.viewerName}>{viewerSeat?.name ?? 'Anda'}</span>
-            {viewerSeat?.finishRank != null && (
-              <span className={`${styles.badge} ${styles.badgeWinner}`}>
-                Juara {viewerSeat.finishRank}
-              </span>
-            )}
-            {isViewerTurn && <span className={styles.viewerActiveBadge}>Giliran Anda</span>}
-            {viewerSeat?.finishRank == null && viewerSeat?.passedThisTrick && (
-              <span className={`${styles.badge} ${styles.badgePass}`}>PASS</span>
-            )}
-            <span className={styles.pill}>{state.hand.length} kartu</span>
-          </div>
+            <div className={styles.hintRow}>
+              {hint && (
+                <span className={`${styles.hint} ${styles[`hint_${hint.tone}`]}`} role="status">
+                  {hint.text}
+                </span>
+              )}
+            </div>
 
-          {comboHintText && <span className={comboHintClass}>{comboHintText}</span>}
-        </div>
-
-        <div className={styles.handArea} aria-label="Kartu di tangan">
-          {viewerSeat?.finishRank != null && isPlaying ? (
-            <p className={styles.finishedWaitingNote}>
-              Kartu Anda sudah habis (Juara {viewerSeat.finishRank}) — menunggu pemain lain
-              menyelesaikan ronde...
-            </p>
-          ) : (
-            sortedHand.map((card) => (
-              <PlayingCard
-                key={card.id}
-                card={card}
-                size="hand"
-                selected={selectedIds.has(card.id)}
-                disabled={!isPlaying}
-                onClick={() => toggleCardSelection(card.id)}
-              />
-            ))
-          )}
-        </div>
-
-        <div className={styles.actionBar}>
-          <button
-            type="button"
-            className={styles.sortBtn}
-            onClick={handleToggleSort}
-            aria-label="Urutkan kartu"
-          >
-            {sortMode === 'rank' ? 'Urut: Angka' : 'Urut: Kembang'}
-          </button>
-
-          {selectedIds.size > 0 && (
-            <button
-              type="button"
-              className={styles.clearBtn}
-              onClick={() => setSelectedIds(new Set())}
+            <div
+              className={`${styles.hand} ${fanCards ? styles.handFan : ''}`}
+              aria-label="Kartu di tangan"
+              style={{ '--count': handCount } as CSSProperties}
             >
-              Reset
-            </button>
-          )}
+              {viewerFinished && isPlaying ? (
+                <p className={styles.finishedNote}>
+                  Kartu Anda sudah habis (Juara {viewerSeat?.finishRank}) — menunggu pemain lain…
+                </p>
+              ) : (
+                sortedHand.map((card, index) => {
+                  const offset = index - (handCount - 1) / 2;
+                  const fanStyle = fanCards
+                    ? ({
+                        '--fan-rot': `${(offset * 2.4).toFixed(2)}deg`,
+                        '--fan-y': `${Math.round(offset * offset * 0.9)}px`,
+                      } as CSSProperties)
+                    : undefined;
+                  return (
+                    <PlayingCard
+                      key={card.id}
+                      card={card}
+                      size="hand"
+                      selected={selectedIds.has(card.id)}
+                      disabled={!isPlaying}
+                      onClick={() => toggleCardSelection(card.id)}
+                      style={fanStyle}
+                    />
+                  );
+                })
+              )}
+            </div>
 
-          <button
-            type="button"
-            className={styles.passBtn}
-            onClick={handlePass}
-            disabled={!canPass}
-          >
-            Pass
-          </button>
+            <div className={styles.tools}>
+              <div className={styles.segment} role="group" aria-label="Urutkan kartu">
+                <Button3D size="sm" active={sortMode === 'rank'} aria-pressed={sortMode === 'rank'} onClick={() => setSortMode('rank')}>
+                  <span className={styles.btnInline}>
+                    <SortIcon size={15} />
+                    Angka
+                  </span>
+                </Button3D>
+                <Button3D size="sm" active={sortMode === 'suit'} aria-pressed={sortMode === 'suit'} onClick={() => setSortMode('suit')}>
+                  Kembang
+                </Button3D>
+              </div>
+              <Button3D size="sm" onClick={handleSuggest} disabled={!isPlaying || viewerFinished}>
+                <span className={styles.btnInline}>
+                  <BulbIcon size={15} />
+                  Saran
+                </span>
+              </Button3D>
+              <Button3D size="sm" onClick={() => setSelectedIds(new Set())} disabled={selectedIds.size === 0}>
+                Batal pilih
+              </Button3D>
+            </div>
 
-          <button
-            type="button"
-            className={styles.playBtn}
-            onClick={handlePlay}
-            disabled={!canPlayCombo}
-          >
-            {evaluatedCombo ? `Banting (${describeCombo(evaluatedCombo, state.twoDemoted)})` : 'Banting'}
-          </button>
-        </div>
-      </footer>
+            <div className={styles.actions}>
+              <Button3D
+                variant="primary"
+                size="lg"
+                className={styles.playBtn}
+                onClick={handlePlay}
+                disabled={!canPlayCombo}
+                sub={evaluatedCombo ? describeCombo(evaluatedCombo, state.twoDemoted) : undefined}
+              >
+                BANTING
+              </Button3D>
+              <Button3D size="lg" className={styles.passBtn} onClick={handlePass} disabled={!canPass}>
+                Pass
+              </Button3D>
+            </div>
+          </footer>
+        </main>
+
+        <aside className={styles.sidePanel} aria-label="Info meja">
+          {renderSidePanels}
+        </aside>
+      </div>
     </div>
   );
 }

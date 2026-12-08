@@ -1,6 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import type { SuitMode } from '@capsa/shared';
 import type { ConnectionStatus } from '../transport/types';
+import { Button3D } from './Button3D';
+import { CloseIcon } from './Icons';
+import { ThemePicker } from './ThemePicker';
 import styles from './LobbyScreen.module.css';
 
 const NICKNAME_STORAGE_KEY = 'capsa_banting_nickname';
@@ -13,6 +16,8 @@ export interface LobbyScreenProps {
   onJoinRoom: (roomCode: string, playerName: string) => void;
   onCancelReconnect?: () => void;
   onClearError?: () => void;
+  /** Back to the game picker. */
+  onBack?: () => void;
 }
 
 function loadSavedNickname(): string {
@@ -53,6 +58,7 @@ export function LobbyScreen({
   onJoinRoom,
   onCancelReconnect,
   onClearError,
+  onBack,
 }: LobbyScreenProps) {
   const [nickname, setNickname] = useState<string>(loadSavedNickname);
   const [suitMode, setSuitMode] = useState<SuitMode>('ranked');
@@ -116,32 +122,36 @@ export function LobbyScreen({
   return (
     <main className={styles.container}>
       <section className={styles.panel} aria-label="Lobi Capsa Banting">
+        {onBack && (
+          <div className={styles.backRow}>
+            <Button3D size="sm" onClick={onBack} disabled={isConnecting}>
+              ← Pilih game
+            </Button3D>
+          </div>
+        )}
         <header className={styles.header}>
           <div className={styles.suitRow} aria-hidden="true">
-            <span className={styles.suitLight}>♠</span>
+            <span className={styles.suitDark}>♠</span>
             <span className={styles.suitRed}>♥</span>
-            <span className={styles.suitLight}>♣</span>
+            <span className={styles.suitDark}>♣</span>
             <span className={styles.suitRed}>♦</span>
           </div>
           <h1 className={styles.title}>Capsa Banting</h1>
-          <p className={styles.subtitle}>Main santai lawan bot atau bersama teman di satu jaringan</p>
+          <p className={styles.subtitle}>Main santai lawan bot atau bersama teman</p>
         </header>
 
         {isReconnecting && (
           <div className={styles.reconnectBanner} role="status">
-            <span className={styles.reconnectText}>
-              Menyambung ulang ke meja sebelumnya...
-            </span>
-            <button
-              type="button"
-              className={styles.cancelReconnectBtn}
+            <span>Menyambung ulang ke meja sebelumnya…</span>
+            <Button3D
+              size="sm"
               onClick={() => {
                 setLocalError(null);
                 onCancelReconnect?.();
               }}
             >
               Batalkan
-            </button>
+            </Button3D>
           </div>
         )}
 
@@ -154,7 +164,7 @@ export function LobbyScreen({
               onClick={handleDismissError}
               aria-label="Tutup pesan kesalahan"
             >
-              ✕
+              <CloseIcon size={16} />
             </button>
           </div>
         )}
@@ -169,6 +179,7 @@ export function LobbyScreen({
             className={styles.input}
             placeholder="Contoh: Budi"
             maxLength={20}
+            autoComplete="nickname"
             value={nickname}
             onChange={(e) => {
               setNickname(e.target.value);
@@ -179,28 +190,30 @@ export function LobbyScreen({
         </div>
 
         <div className={styles.section}>
-          <span className={styles.label}>Aturan Kembang</span>
-          <div className={styles.toggleGroup} role="radiogroup" aria-label="Aturan Kembang">
-            <button
-              type="button"
+          <span className={styles.label} id="suit-mode-label">
+            Aturan Kembang
+          </span>
+          <div className={styles.toggleGroup} role="radiogroup" aria-labelledby="suit-mode-label">
+            <Button3D
+              size="sm"
               role="radio"
               aria-checked={suitMode === 'ranked'}
-              className={`${styles.toggleBtn} ${suitMode === 'ranked' ? styles.toggleBtnActive : ''}`}
+              active={suitMode === 'ranked'}
               onClick={() => setSuitMode('ranked')}
               disabled={isConnecting}
             >
               Pakai Urutan Kembang
-            </button>
-            <button
-              type="button"
+            </Button3D>
+            <Button3D
+              size="sm"
               role="radio"
               aria-checked={suitMode === 'unranked'}
-              className={`${styles.toggleBtn} ${suitMode === 'unranked' ? styles.toggleBtnActive : ''}`}
+              active={suitMode === 'unranked'}
               onClick={() => setSuitMode('unranked')}
               disabled={isConnecting}
             >
               Tanpa Urutan Kembang
-            </button>
+            </Button3D>
           </div>
           <p className={styles.modeHint}>
             {suitMode === 'ranked'
@@ -209,22 +222,18 @@ export function LobbyScreen({
           </p>
         </div>
 
+        <div className={styles.section}>
+          <span className={styles.label}>Tema Tampilan</span>
+          <ThemePicker />
+        </div>
+
         <div className={styles.actions}>
-          <button
-            type="button"
-            className={styles.primaryBtn}
-            onClick={handleSoloClick}
-          >
+          <Button3D variant="primary" size="lg" block onClick={handleSoloClick}>
             Main Solo (vs Bot)
-          </button>
-          <button
-            type="button"
-            className={styles.secondaryBtn}
-            onClick={handleCreateClick}
-            disabled={isBusy}
-          >
+          </Button3D>
+          <Button3D size="md" block onClick={handleCreateClick} disabled={isBusy}>
             Buat Meja
-          </button>
+          </Button3D>
         </div>
 
         <div className={styles.divider}>atau gabung ke meja teman</div>
@@ -236,6 +245,7 @@ export function LobbyScreen({
             placeholder="KODE MEJA"
             aria-label="Kode meja"
             maxLength={8}
+            autoCapitalize="characters"
             value={roomCode}
             onChange={(e) => {
               setRoomCode(e.target.value.toUpperCase());
@@ -243,14 +253,14 @@ export function LobbyScreen({
             }}
             disabled={isBusy}
           />
-          <button type="submit" className={styles.joinBtn} disabled={isBusy}>
-            Gabung Meja
-          </button>
+          <Button3D type="submit" disabled={isBusy}>
+            Gabung
+          </Button3D>
         </form>
 
         {isConnecting && (
           <p className={styles.statusNote} role="status">
-            Menghubungkan ke server...
+            Menghubungkan ke server…
           </p>
         )}
       </section>

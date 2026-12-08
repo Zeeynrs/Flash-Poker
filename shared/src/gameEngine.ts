@@ -526,6 +526,7 @@ export function toClientGameState(
     roomPhase: RoomPhase;
     hostSeat: number;
     mode: 'solo' | 'multiplayer';
+    turnTimer?: { limitMs: number; remainingMs: number } | null;
   },
 ): ClientGameState {
   const viewerSeat = state.seats[viewerSeatIndex];
@@ -586,5 +587,7 @@ export function toClientGameState(
           })),
         }
       : null,
+    turnTimeLimitMs: extra.turnTimer ? extra.turnTimer.limitMs : null,
+    turnRemainingMs: extra.turnTimer ? Math.max(0, Math.round(extra.turnTimer.remainingMs)) : null,
   };
 }

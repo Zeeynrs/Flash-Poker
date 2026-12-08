@@ -286,4 +286,45 @@ describe('LocalTransport', () => {
     vi.advanceTimersByTime(500);
     expect(listener).not.toHaveBeenCalled();
   });
+
+  it('acts for the human when the turn timer runs out', () => {
+    vi.useFakeTimers();
+    let humanStartSeed = -1;
+    for (let seed = 1; seed <= 200; seed++) {
+      const probe = new LocalTransport({ botDelayMs: 50, rng: createSeededRng(seed) });
+      probe.startSolo('Tamsy', 'ranked');
+      const starter = probe.getSnapshot().state?.currentTurnSeat;
+      probe.dispose();
+      if (starter === 0) {
+        humanStartSeed = seed;
+        break;
+      }
+    }
+    expect(humanStartSeed).toBeGreaterThan(0);
+
+    const transport = new LocalTransport({
+      botDelayMs: 50,
+      turnTimeLimitMs: 1_000,
+      rng: createSeededRng(humanStartSeed),
+    });
+    transport.startSolo('Tamsy', 'ranked');
+
+    const start = transport.getSnapshot().state!;
+    expect(start.currentTurnSeat).toBe(0);
+    expect(start.turnTimeLimitMs).toBe(1_000);
+    expect(start.turnRemainingMs).toBe(1_000);
+    const handBefore = start.hand.length;
+
+    vi.advanceTimersByTime(999);
+    expect(transport.getSnapshot().state!.currentTurnSeat).toBe(0);
+
+    vi.advanceTimersByTime(1);
+    const after = transport.getSnapshot().state!;
+    expect(after.lastPlayedSeat).toBe(0);
+    expect(after.lastPlayedCombo?.type).toBe('single');
+    expect(after.hand.length).toBe(handBefore - 1);
+    expect(after.turnRemainingMs).toBeNull();
+
+    transport.dispose();
+  });
 });

@@ -3,7 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Capsa Banting</title>
+    <meta name="theme-color" content="#0a1f15" />
+    <title>Flash Poker</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&family=Rubik:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;600;700&display=swap"
+    />
+    <script>
+      try {
+        var t = localStorage.getItem('capsa_banting_theme');
+        if (t === 'klasik' || t === 'malam' || t === 'cerah') document.documentElement.dataset.theme = t;
+        else document.documentElement.dataset.theme = 'klasik';
+      } catch (e) {
+        document.documentElement.dataset.theme = 'klasik';
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

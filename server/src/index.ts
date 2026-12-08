@@ -4,8 +4,22 @@ import http, { type IncomingMessage, type ServerResponse } from 'node:http';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import WebSocket, { WebSocketServer, type RawData } from 'ws';
+import {
+  COLLECT_THREES_INTRO_MS,
+  type BlackjackServerMessage,
+  type HoldemServerMessage,
+} from '@capsa/shared';
 import { getLanUrls } from './network';
-import { parseClientMessage, type ServerToClientMessage } from './protocol';
+import { BlackjackRoomManager } from './blackjackRoomManager';
+import { HoldemRoomManager } from './holdemRoomManager';
+import {
+  isBlackjackMessageType,
+  isHoldemMessageType,
+  parseBlackjackMessage,
+  parseHoldemMessage,
+  parseClientMessage,
+  type ServerToClientMessage,
+} from './protocol';
 import { RoomManager } from './roomManager';
 
 const DEFAULT_PORT = 3000;
@@ -29,6 +43,7 @@ export interface AppServerOptions {
   staticDir?: string;
   gracePeriodMs?: number;
   botDelayMs?: number;
+  roundIntroDelayMs?: number;
   heartbeatIntervalMs?: number;
 }
 
@@ -36,6 +51,8 @@ export interface AppServer {
   server: http.Server;
   wss: WebSocketServer;
   roomManager: RoomManager;
+  blackjackManager: BlackjackRoomManager;
+  holdemManager: HoldemRoomManager;
   start(): Promise<{ port: number; lanUrls: string[] }>;
   close(): Promise<void>;
 }
@@ -108,7 +125,10 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
 
   const clients = new Map<string, WebSocket>();
 
-  const sendToClient = (clientId: string, message: ServerToClientMessage): void => {
+  const sendToClient = (
+    clientId: string,
+    message: ServerToClientMessage | BlackjackServerMessage | HoldemServerMessage,
+  ): void => {
     const ws = clients.get(clientId);
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify(message));
@@ -117,6 +137,20 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
 
   const roomManager = new RoomManager({
     sendToClient,
+    ...(options.gracePeriodMs !== undefined ? { gracePeriodMs: options.gracePeriodMs } : {}),
+    ...(options.botDelayMs !== undefined ? { botDelayMs: options.botDelayMs } : {}),
+    ...(options.roundIntroDelayMs !== undefined ? { roundIntroDelayMs: options.roundIntroDelayMs } : {}),
+    isCodeTakenElsewhere: (code) => blackjackManager.hasRoom(code) || holdemManager.hasRoom(code),
+  });
+  const blackjackManager: BlackjackRoomManager = new BlackjackRoomManager({
+    sendToClient,
+    isCodeTakenElsewhere: (code) => roomManager.hasRoom(code) || holdemManager.hasRoom(code),
+    ...(options.gracePeriodMs !== undefined ? { gracePeriodMs: options.gracePeriodMs } : {}),
+    ...(options.botDelayMs !== undefined ? { botDelayMs: options.botDelayMs } : {}),
+  });
+  const holdemManager: HoldemRoomManager = new HoldemRoomManager({
+    sendToClient,
+    isCodeTakenElsewhere: (code) => roomManager.hasRoom(code) || blackjackManager.hasRoom(code),
     ...(options.gracePeriodMs !== undefined ? { gracePeriodMs: options.gracePeriodMs } : {}),
     ...(options.botDelayMs !== undefined ? { botDelayMs: options.botDelayMs } : {}),
   });
@@ -264,6 +298,24 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
 
     ws.on('message', (data: RawData) => {
       const raw = rawDataToString(data);
+      if (isHoldemMessageType(raw)) {
+        const heMessage = parseHoldemMessage(raw);
+        if (heMessage) {
+          holdemManager.handleMessage(clientId, heMessage);
+        } else if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'he_error', message: 'Format pesan tidak valid.' }));
+        }
+        return;
+      }
+      if (isBlackjackMessageType(raw)) {
+        const bjMessage = parseBlackjackMessage(raw);
+        if (bjMessage) {
+          blackjackManager.handleMessage(clientId, bjMessage);
+        } else if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'bj_error', message: 'Format pesan tidak valid.' }));
+        }
+        return;
+      }
       const parsed = parseClientMessage(raw);
       if (!parsed) {
         if (ws.readyState === WebSocket.OPEN) {
@@ -281,6 +333,8 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
     ws.on('close', () => {
       clients.delete(clientId);
       roomManager.handleDisconnect(clientId);
+      blackjackManager.handleDisconnect(clientId);
+      holdemManager.handleDisconnect(clientId);
     });
 
     ws.on('error', () => {
@@ -326,6 +380,8 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
       }
 
       roomManager.dispose();
+      blackjackManager.dispose();
+      holdemManager.dispose();
 
       for (const ws of wss.clients) {
         if (ws.readyState === WebSocket.OPEN) {
@@ -361,6 +417,8 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
     server,
     wss,
     roomManager,
+    blackjackManager,
+    holdemManager,
     start,
     close,
   };
@@ -376,7 +434,7 @@ function isMainModule(): boolean {
 
 if (isMainModule()) {
   const port = Number(process.env.PORT) || DEFAULT_PORT;
-  const app = createAppServer({ port, host: DEFAULT_HOST });
+  const app = createAppServer({ port, host: DEFAULT_HOST, roundIntroDelayMs: COLLECT_THREES_INTRO_MS });
   app
     .start()
     .then(({ port: boundPort, lanUrls }) => {

@@ -2,7 +2,9 @@ import {
   applyPass,
   applyPlay,
   chooseBotAction,
+  chooseTimeoutAction,
   createRoundState,
+  DEFAULT_TURN_TIME_LIMIT_MS,
   toClientGameState,
   type ClientGameState,
   type RoomPhase,
@@ -27,6 +29,12 @@ export interface RoomManagerOptions {
   gracePeriodMs?: number;
   botDelayMs?: number;
   idleTtlMs?: number;
+  /** Per-turn limit for human seats in ms; `0` disables the turn timer. */
+  turnTimeLimitMs?: number;
+  /** Extra wait on the opening turn of a round that collected the 3s (client intro animation). */
+  roundIntroDelayMs?: number;
+  /** Lets Capsa and Blackjack rooms share one code namespace. */
+  isCodeTakenElsewhere?: (code: string) => boolean;
   rng?: () => number;
 }
 
@@ -56,6 +64,11 @@ interface Room {
   botTurnTimer: ReturnType<typeof setTimeout> | null;
   botTurnSeat: number | null;
   idleTimer: ReturnType<typeof setTimeout> | null;
+  turnTimer: ReturnType<typeof setTimeout> | null;
+  turnTimerSeat: number | null;
+  turnDeadline: number | null;
+  /** Intro time still owed to the opening turn of the current round. */
+  pendingIntroMs: number;
 }
 
 function createEmptySeat(seatIndex: number): RoomSeat {
@@ -100,6 +113,9 @@ export class RoomManager {
   private readonly gracePeriodMs: number;
   private readonly botDelayMs: number;
   private readonly idleTtlMs: number;
+  private readonly turnTimeLimitMs: number;
+  private readonly roundIntroDelayMs: number;
+  private readonly isCodeTakenElsewhere: (code: string) => boolean;
   private readonly rng?: () => number;
 
   private readonly rooms = new Map<string, Room>();
@@ -110,6 +126,9 @@ export class RoomManager {
     this.gracePeriodMs = options.gracePeriodMs ?? DEFAULT_GRACE_PERIOD_MS;
     this.botDelayMs = options.botDelayMs ?? DEFAULT_BOT_DELAY_MS;
     this.idleTtlMs = options.idleTtlMs ?? DEFAULT_IDLE_TTL_MS;
+    this.turnTimeLimitMs = Math.max(0, options.turnTimeLimitMs ?? DEFAULT_TURN_TIME_LIMIT_MS);
+    this.roundIntroDelayMs = Math.max(0, options.roundIntroDelayMs ?? 0);
+    this.isCodeTakenElsewhere = options.isCodeTakenElsewhere ?? (() => false);
     this.rng = options.rng;
   }
 
@@ -202,6 +221,10 @@ export class RoomManager {
     this.clientToRoom.clear();
   }
 
+  hasRoom(code: string): boolean {
+    return this.rooms.has(code);
+  }
+
   getRoomCount(): number {
     return this.rooms.size;
   }
@@ -218,7 +241,9 @@ export class RoomManager {
       return;
     }
 
-    const roomCode = generateRoomCode(new Set(this.rooms.keys()));
+    const roomCode = generateRoomCode({
+      has: (code: string) => this.rooms.has(code) || this.isCodeTakenElsewhere(code),
+    });
     const playerToken = generatePlayerToken();
     const seats = Array.from({ length: SEAT_COUNT }, (_, idx) => createEmptySeat(idx));
     const hostSeat = seats[0]!;
@@ -241,6 +266,10 @@ export class RoomManager {
       botTurnTimer: null,
       botTurnSeat: null,
       idleTimer: null,
+      turnTimer: null,
+      turnTimerSeat: null,
+      turnDeadline: null,
+      pendingIntroMs: 0,
     };
 
     this.rooms.set(roomCode, room);
@@ -706,8 +735,10 @@ export class RoomManager {
       ...(this.rng ? { rng: this.rng } : {}),
     });
     room.roomPhase = 'playing';
+    room.pendingIntroMs = room.roundState.collectThreesApplied ? this.roundIntroDelayMs : 0;
 
     this.resetIdleTimer(room);
+    this.clearTurnTimer(room);
     this.broadcastState(room);
     this.scheduleBotTurnIfNeeded(room);
   }
@@ -716,6 +747,9 @@ export class RoomManager {
     if (!room.roundState) {
       return;
     }
+
+    // Every applied action starts a fresh turn (even when control returns to the same seat).
+    this.clearTurnTimer(room);
 
     if (room.roundState.phase === 'round_end') {
       this.clearBotTurnTimer(room);
@@ -754,12 +788,14 @@ export class RoomManager {
       this.clearBotTurnTimer(room);
     }
 
+    const introMs = room.pendingIntroMs;
+    room.pendingIntroMs = 0;
     room.botTurnSeat = turnSeatIndex;
     room.botTurnTimer = setTimeout(() => {
       room.botTurnTimer = null;
       room.botTurnSeat = null;
       this.executeBotTurn(room.roomCode, turnSeatIndex);
-    }, this.botDelayMs);
+    }, this.botDelayMs + introMs);
   }
 
   private executeBotTurn(roomCode: string, seatIndex: number): void {
@@ -794,6 +830,85 @@ export class RoomManager {
     }
   }
 
+  private onTurnTimeout(roomCode: string, seatIndex: number): void {
+    const room = this.rooms.get(roomCode);
+    const seat = room?.seats[seatIndex];
+    if (
+      !room ||
+      !seat ||
+      room.roomPhase !== 'playing' ||
+      !room.roundState ||
+      room.roundState.phase !== 'playing' ||
+      room.roundState.currentTurnSeat !== seatIndex ||
+      seat.isBot
+    ) {
+      return;
+    }
+
+    const action = chooseTimeoutAction(room.roundState, seatIndex);
+    if (action.type === 'play') {
+      const playRes = applyPlay(room.roundState, seatIndex, action.cardIds);
+      if (playRes.ok) {
+        room.roundState = playRes.state;
+        this.afterRoundStateUpdated(room);
+        return;
+      }
+    }
+
+    const passRes = applyPass(room.roundState, seatIndex);
+    if (passRes.ok) {
+      room.roundState = passRes.state;
+      this.afterRoundStateUpdated(room);
+    }
+  }
+
+  /**
+   * Keep the human turn timer in step with the room: start one for a human seat whose turn
+   * has no timer yet, and drop it when the round stops or the turn belongs to a bot.
+   */
+  private syncTurnTimer(room: Room): void {
+    const round = room.roundState;
+    const turnSeatIndex = round?.currentTurnSeat ?? null;
+    const turnSeat = turnSeatIndex !== null ? room.seats[turnSeatIndex] : undefined;
+    const needsTimer =
+      this.turnTimeLimitMs > 0 &&
+      room.roomPhase === 'playing' &&
+      round !== null &&
+      round.phase === 'playing' &&
+      turnSeat !== undefined &&
+      turnSeat.occupied &&
+      !turnSeat.isBot;
+
+    if (!needsTimer || turnSeatIndex === null) {
+      this.clearTurnTimer(room);
+      return;
+    }
+    if (room.turnTimer !== null && room.turnTimerSeat === turnSeatIndex) {
+      return;
+    }
+
+    this.clearTurnTimer(room);
+    const durationMs = this.turnTimeLimitMs + room.pendingIntroMs;
+    room.pendingIntroMs = 0;
+    room.turnTimerSeat = turnSeatIndex;
+    room.turnDeadline = Date.now() + durationMs;
+    room.turnTimer = setTimeout(() => {
+      room.turnTimer = null;
+      room.turnTimerSeat = null;
+      room.turnDeadline = null;
+      this.onTurnTimeout(room.roomCode, turnSeatIndex);
+    }, durationMs);
+  }
+
+  private clearTurnTimer(room: Room): void {
+    if (room.turnTimer !== null) {
+      clearTimeout(room.turnTimer);
+      room.turnTimer = null;
+    }
+    room.turnTimerSeat = null;
+    room.turnDeadline = null;
+  }
+
   private migrateHostOrClose(room: Room, emptyReason: string, forceMigrate: boolean): boolean {
     const remainingHumanSeats = room.seats.filter((s) => s.occupied && s.playerToken !== null);
     if (remainingHumanSeats.length === 0) {
@@ -825,6 +940,7 @@ export class RoomManager {
 
   private closeRoom(room: Room, reason: string, notifyClients = true): void {
     this.clearBotTurnTimer(room);
+    this.clearTurnTimer(room);
     this.clearIdleTimer(room);
 
     for (const seat of room.seats) {
@@ -858,11 +974,16 @@ export class RoomManager {
 
   private buildClientGameState(room: Room, viewerSeatIndex: number): ClientGameState {
     if (room.roomPhase !== 'waiting' && room.roundState) {
+      const timerActive =
+        room.turnDeadline !== null && room.turnTimerSeat === room.roundState.currentTurnSeat;
       return toClientGameState(room.roundState, viewerSeatIndex, {
         mode: 'multiplayer',
         roomCode: room.roomCode,
         roomPhase: room.roomPhase,
         hostSeat: room.hostSeat,
+        turnTimer: timerActive
+          ? { limitMs: this.turnTimeLimitMs, remainingMs: room.turnDeadline! - Date.now() }
+          : null,
       });
     }
 
@@ -905,6 +1026,7 @@ export class RoomManager {
   }
 
   private broadcastState(room: Room): void {
+    this.syncTurnTimer(room);
     for (const seat of room.seats) {
       if (seat.occupied && seat.connected && seat.clientId !== null) {
         this.sendToClient(seat.clientId, {

@@ -68,7 +68,14 @@ class MessageHarness {
   readonly messagesByClient = new Map<string, ServerToClientMessage[]>();
   readonly manager: RoomManager;
 
-  constructor(options?: { gracePeriodMs?: number; botDelayMs?: number; idleTtlMs?: number; rng?: () => number }) {
+  constructor(options?: {
+    gracePeriodMs?: number;
+    botDelayMs?: number;
+    idleTtlMs?: number;
+    turnTimeLimitMs?: number;
+    roundIntroDelayMs?: number;
+    rng?: () => number;
+  }) {
     this.manager = new RoomManager({
       sendToClient: (clientId, message) => {
         const list = this.messagesByClient.get(clientId) ?? [];
@@ -78,6 +85,8 @@ class MessageHarness {
       gracePeriodMs: options?.gracePeriodMs ?? 60_000,
       botDelayMs: options?.botDelayMs ?? 850,
       idleTtlMs: options?.idleTtlMs ?? 3_600_000,
+      turnTimeLimitMs: options?.turnTimeLimitMs ?? 0,
+      roundIntroDelayMs: options?.roundIntroDelayMs ?? 0,
       rng: options?.rng,
     });
   }
@@ -825,6 +834,108 @@ describe('RoomManager', () => {
         playerName: `  ${'B'.repeat(30)}  `,
       });
       expect(harness.lastState('c1').seats[1]?.name).toBe('B'.repeat(24));
+    });
+  });
+
+  describe('turn timer', () => {
+    function startFourHumanGame(h: MessageHarness): string[] {
+      const clients = ['c0', 'c1', 'c2', 'c3'];
+      h.manager.handleMessage('c0', { type: 'create_room', playerName: 'P0', suitMode: 'ranked' });
+      const roomCode = h.lastJoined('c0').roomCode;
+      for (const clientId of clients.slice(1)) {
+        h.manager.handleMessage(clientId, { type: 'join_room', roomCode, playerName: clientId });
+      }
+      h.manager.handleMessage('c0', { type: 'start_game' });
+      return clients;
+    }
+
+    it('reports the remaining time and acts for a human whose time runs out', () => {
+      harness = new MessageHarness({ turnTimeLimitMs: 1_000 });
+      startFourHumanGame(harness);
+
+      const start = harness.lastState('c0');
+      expect(start.roomPhase).toBe('playing');
+      expect(start.turnTimeLimitMs).toBe(1_000);
+      expect(start.turnRemainingMs).toBe(1_000);
+      const leader = start.currentTurnSeat;
+
+      vi.advanceTimersByTime(999);
+      expect(harness.lastState('c0').currentTurnSeat).toBe(leader);
+
+      // Free lead times out -> the lowest single card is played for the leader.
+      vi.advanceTimersByTime(1);
+      const afterLead = harness.lastState('c0');
+      expect(afterLead.lastPlayedSeat).toBe(leader);
+      expect(afterLead.lastPlayedCombo?.type).toBe('single');
+      const responder = afterLead.currentTurnSeat;
+      expect(responder).not.toBe(leader);
+      expect(afterLead.turnRemainingMs).toBe(1_000);
+
+      // Response times out -> automatic pass.
+      vi.advanceTimersByTime(1_000);
+      const afterPass = harness.lastState('c0');
+      expect(afterPass.seats[responder]?.passedThisTrick).toBe(true);
+      expect(afterPass.currentTurnSeat).not.toBe(responder);
+    });
+
+    it('restarts the timer after every action', () => {
+      harness = new MessageHarness({ turnTimeLimitMs: 1_000 });
+      const clients = startFourHumanGame(harness);
+      const leader = harness.lastState('c0').currentTurnSeat;
+
+      vi.advanceTimersByTime(600);
+      const leaderClient = clients[leader]!;
+      const lowest = harness.lastState(leaderClient).hand[0]!;
+      harness.manager.handleMessage(leaderClient, { type: 'play_cards', cardIds: [lowest.id] });
+
+      const next = harness.lastState('c0');
+      expect(next.currentTurnSeat).not.toBe(leader);
+      expect(next.turnRemainingMs).toBe(1_000);
+
+      vi.advanceTimersByTime(600);
+      expect(harness.lastState('c0').currentTurnSeat).toBe(next.currentTurnSeat);
+    });
+
+    it('does not run a timer when disabled', () => {
+      harness = new MessageHarness({ turnTimeLimitMs: 0 });
+      startFourHumanGame(harness);
+      const start = harness.lastState('c0');
+      expect(start.turnTimeLimitMs).toBeNull();
+      vi.advanceTimersByTime(120_000);
+      expect(harness.lastState('c0').currentTurnSeat).toBe(start.currentTurnSeat);
+      expect(harness.lastState('c0').lastPlayedCombo).toBeNull();
+    });
+  });
+
+  describe('collect-3 round intro', () => {
+    it('gives the opening turn extra time for the intro animation, then behaves normally', () => {
+      for (let attempt = 0; attempt < 12; attempt++) {
+        harness?.manager.dispose();
+        harness = new MessageHarness({ botDelayMs: 100, roundIntroDelayMs: 2_000, turnTimeLimitMs: 1_000 });
+        const { manager } = harness;
+        manager.handleMessage('c0', { type: 'create_room', playerName: 'Host', suitMode: 'ranked' });
+        manager.handleMessage('c0', { type: 'add_bot' });
+        manager.handleMessage('c0', { type: 'add_bot' });
+        manager.handleMessage('c0', { type: 'add_bot' });
+        manager.handleMessage('c0', { type: 'start_game' });
+
+        const start = harness.lastState('c0');
+        expect(start.collectThreesApplied).toBe(true);
+
+        if (start.currentTurnSeat === 0) {
+          // Human opener: the turn timer includes the intro time.
+          expect(start.turnRemainingMs).toBe(3_000);
+          continue;
+        }
+
+        // Bot opener: nothing happens during the intro, then the bot plays.
+        vi.advanceTimersByTime(2_050);
+        expect(harness.lastState('c0').lastPlayedCombo).toBeNull();
+        vi.advanceTimersByTime(60);
+        expect(harness.lastState('c0').lastPlayedSeat).toBe(start.currentTurnSeat);
+        return;
+      }
+      throw new Error('Expected a bot to open at least once in 12 deals');
     });
   });
 });
