@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { TableShape } from './feltTexture';
-import type { TableLook, TableRenderer } from './tableScene';
+import type { TableLook, TableRenderer, TableStyle } from './tableScene';
 import styles from './Table3D.module.css';
 
 interface Table3DProps {
@@ -9,6 +9,8 @@ interface Table3DProps {
   shape?: TableShape;
   /** Seat directions in degrees (90 = the viewer's side, 180 = left, 270 = far side, 0 = right). */
   seatAngles?: readonly number[];
+  /** classic (tilted, wooden rail) or overhead (from above, leather bumper). Blackjack is always overhead. */
+  variant?: TableStyle;
 }
 
 const THEME_FELTS: Record<string, TableLook['felt']> = {
@@ -48,7 +50,7 @@ function pixelRatio(): number {
  * table was (same element and classes), so every game layout keeps working; if WebGL is missing
  * or fails, the CSS table simply stays visible.
  */
-export function Table3D({ className, shape = 'round', seatAngles = [90, 180, 270, 0] }: Table3DProps) {
+export function Table3D({ className, shape = 'round', seatAngles = [90, 180, 270, 0], variant = 'classic' }: Table3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
@@ -78,6 +80,8 @@ export function Table3D({ className, shape = 'round', seatAngles = [90, 180, 270
       canvas.style.width = `${layout.width}px`;
       canvas.style.height = `${layout.height}px`;
       canvas.style.setProperty('--fade', `${Math.round((layout.height - host.offsetHeight + layout.top) * 0.8)}px`);
+      // Lets the surrounding table hide things the 3D cloth already prints (e.g. blackjack rules).
+      host.parentElement?.setAttribute('data-table3d', 'ready');
       setReady(true);
     };
     const schedule = () => {
@@ -86,6 +90,7 @@ export function Table3D({ className, shape = 'round', seatAngles = [90, 180, 270
 
     const onLost = (event: Event) => {
       event.preventDefault();
+      host.parentElement?.removeAttribute('data-table3d');
       setReady(false);
     };
     canvas.addEventListener('webglcontextlost', onLost);
@@ -93,7 +98,7 @@ export function Table3D({ className, shape = 'round', seatAngles = [90, 180, 270
     import('./tableScene')
       .then(({ createTableRenderer }) => {
         if (disposed) return;
-        api = createTableRenderer(canvas, { shape, seatAngles: angles });
+        api = createTableRenderer(canvas, { shape, seatAngles: angles, style: variant });
         draw();
         if (typeof ResizeObserver !== 'undefined') {
           resize = new ResizeObserver(schedule);
@@ -112,9 +117,10 @@ export function Table3D({ className, shape = 'round', seatAngles = [90, 180, 270
       attrs?.disconnect();
       canvas.removeEventListener('webglcontextlost', onLost);
       api?.dispose();
+      host.parentElement?.removeAttribute('data-table3d');
       setReady(false);
     };
-  }, [shape, anglesKey]);
+  }, [shape, anglesKey, variant]);
 
   return (
     <div ref={hostRef} className={`${className} ${ready ? styles.ready : ''}`} aria-hidden="true">

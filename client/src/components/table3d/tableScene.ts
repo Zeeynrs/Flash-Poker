@@ -58,18 +58,33 @@ export interface TableRenderer {
 
 export interface TableSceneOptions {
   shape: TableShape;
+  /**
+   * classic: tilted view, mahogany rail with chrome cup holders, printed seat numbers.
+   * overhead: seen from above, black padded leather bumper and gold piping (blackjack always).
+   */
+  style?: TableStyle;
   seatAngles: readonly number[];
 }
 
-const ELEVATION_DEG = 52;
+export type TableStyle = 'classic' | 'overhead';
+
+/** Camera tilt: classic tables are seen at an angle, overhead ones from almost straight above. */
+const ELEVATION_DEG: Record<TableStyle, number> = { classic: 52, overhead: 76 };
 const OUTLINE_POINTS = 160;
 
 type Outline = Vector2[]; // (x, z) pairs, z towards the viewer
 
 interface Dims {
+  /** Round tables: 2 = ellipse, higher = squarer "racetrack" poker table. */
+  power: number;
   a: number; // outer half-width
   b: number; // outer half-depth (round) or full depth (half)
   zBack: number; // back edge for the half table
+  /** Blackjack: the dealer's cut-out, a circle centred behind the back edge. */
+  notchR: number;
+  notchZ: number;
+  /** Blackjack: rounding of the two back corners. */
+  cornerR: number;
 }
 
 function outline(shape: TableShape, d: Dims, inset: number, backInset = inset): Outline {
@@ -77,18 +92,45 @@ function outline(shape: TableShape, d: Dims, inset: number, backInset = inset): 
   if (shape === 'round') {
     const a = d.a - inset;
     const b = d.b - inset;
+    const e = 2 / d.power;
     for (let i = 0; i < OUTLINE_POINTS; i++) {
       const t = (i / OUTLINE_POINTS) * Math.PI * 2;
-      pts.push(new Vector2(a * Math.cos(t), b * Math.sin(t)));
+      const ct = Math.cos(t);
+      const st = Math.sin(t);
+      pts.push(new Vector2(a * Math.sign(ct) * Math.abs(ct) ** e, b * Math.sign(st) * Math.abs(st) ** e));
     }
     return pts;
   }
+  // Kidney (blackjack) table: a big front arc, rounded back corners and the dealer's cut-out.
   const a = d.a - inset;
   const z0 = d.zBack + backInset;
   const depth = d.b - inset - backInset;
+  const corner = Math.max(0, d.cornerR - inset * 0.5);
+  // Front arc from the right back corner round to the left one (ellipse centred on the back edge).
   for (let i = 0; i <= OUTLINE_POINTS; i++) {
     const t = (i / OUTLINE_POINTS) * Math.PI;
-    pts.push(new Vector2(a * Math.cos(t), z0 + depth * Math.sin(t)));
+    let x = a * Math.cos(t);
+    let z = z0 + depth * Math.sin(t);
+    // Pull the points near the back corners in a little so the corners are rounded.
+    const fromCorner = Math.min(t, Math.PI - t) * depth;
+    if (corner > 0 && fromCorner < corner) {
+      const k = 1 - fromCorner / corner;
+      x -= Math.sign(x) * corner * 0.3 * k * k;
+      z += corner * 0.3 * k * k;
+    }
+    pts.push(new Vector2(x, z));
+  }
+  // Back edge from left to right, dipping round the dealer.
+  const nr = d.notchR + inset;
+  const steps = 64;
+  for (let i = 1; i < steps; i++) {
+    const x = -a + (2 * a * i) / steps;
+    let z = z0;
+    if (Math.abs(x) < nr) z = Math.max(z0, d.notchZ + Math.sqrt(nr * nr - x * x));
+    // Rounded back corners.
+    const edge = a - Math.abs(x);
+    if (corner > 0 && edge < corner) z += corner * 0.3 * (1 - edge / corner) ** 2;
+    pts.push(new Vector2(x, z));
   }
   return pts;
 }
@@ -160,25 +202,36 @@ export function createTableRenderer(canvas: HTMLCanvasElement, options: TableSce
       if (width < 40 || height < 40) return null;
       clearTable();
       const { shape, seatAngles } = options;
-      const s = Math.sin((ELEVATION_DEG * Math.PI) / 180);
-      const c = Math.cos((ELEVATION_DEG * Math.PI) / 180);
+      const style: TableStyle = shape === 'half' ? 'overhead' : (options.style ?? 'classic');
+      const s = Math.sin((ELEVATION_DEG[style] * Math.PI) / 180);
+      const c = Math.cos((ELEVATION_DEG[style] * Math.PI) / 180);
 
       // Size everything from the box: the back of the rail touches the top of the box and the
       // bottom of the apron at the front touches its bottom, so nothing spills onto the UI below.
       const roughSide = Math.min(width, height / s);
-      const railW0 = Math.max(12, Math.min(34, roughSide * 0.075));
+      const kidney = style === 'overhead';
+      // Overhead tables get a fat padded leather bumper.
+      const railW0 = kidney ? Math.max(14, Math.min(46, roughSide * 0.085)) : Math.max(12, Math.min(34, roughSide * 0.075));
       const apron0 = Math.max(12, Math.min(40, roughSide * 0.065));
       const depth = Math.max(40, (height - (railW0 * 0.5 * 2.1 + apron0) * c) / s);
+      const notchR = Math.min(width * 0.1, depth * 0.14);
       const d: Dims =
         shape === 'round'
-          ? { a: width / 2, b: depth / 2, zBack: 0 }
-          : { a: width / 2, b: depth, zBack: -depth / 2 };
+          ? { power: kidney ? 2.7 : 2, a: width / 2, b: depth / 2, zBack: 0, notchR: 0, notchZ: 0, cornerR: 0 }
+          : {
+              power: 2,
+              a: width / 2,
+              b: depth,
+              zBack: -depth / 2,
+              notchR,
+              notchZ: -depth / 2 - notchR * 0.55,
+              cornerR: 0,
+            };
       const railW = railW0;
-      const railH = railW * 0.5;
-      const bevel = railW * 0.28;
+      const railH = railW * (kidney ? 0.6 : 0.5);
+      const bevel = railW * (kidney ? 0.4 : 0.28);
       const apron = apron0;
-      // On the dealer's straight edge the blackjack rail is only a thin lip.
-      const backInset = shape === 'half' ? railW * 0.45 : railW;
+      const backInset = railW;
 
       const group = new Group();
       table = group;
@@ -202,11 +255,21 @@ export function createTableRenderer(canvas: HTMLCanvasElement, options: TableSce
           envMapIntensity: 0.14,
         }),
       );
+      const leather = track(
+        new MeshPhysicalMaterial({
+          color: new Color(look.night ? '#060607' : '#0b0c0e'),
+          roughness: 0.66,
+          clearcoat: 0.22,
+          clearcoatRoughness: 0.45,
+          envMapIntensity: 0.1,
+        }),
+      );
       const chrome = track(new MeshStandardMaterial({ color: 0xf2f4f7, metalness: 1, roughness: 0.16, envMapIntensity: 1.2 }));
       const cupInside = track(new MeshStandardMaterial({ color: 0x0c0d10, metalness: 0.6, roughness: 0.35, envMapIntensity: 0.4 }));
 
       // --- felt with the printed layout
-      const feltOutline = outline(shape, d, railW * 0.62, shape === 'half' ? backInset * 0.6 : railW * 0.62);
+      const feltInset = railW * 0.62;
+      const feltOutline = outline(shape, d, feltInset);
       const fb = bounds(feltOutline);
       const fw = fb.maxX - fb.minX;
       const fd = fb.maxZ - fb.minZ;
@@ -216,7 +279,25 @@ export function createTableRenderer(canvas: HTMLCanvasElement, options: TableSce
       texCanvas.height = Math.max(64, Math.round(fd * texScale));
       const ctx = texCanvas.getContext('2d');
       if (ctx) {
-        paintFelt(ctx, { shape, colors: look.felt, seatAngles, width: texCanvas.width, height: texCanvas.height });
+        const toPx = (p: Vector2) => [(p.x - fb.minX) * texScale, (p.y - fb.minZ) * texScale] as const;
+        // Just inside the padded bumper (its rounded edge reaches railW + bevel).
+        const pipeInset = railW + bevel + Math.max(7, railW * 0.25);
+        const pipe = kidney ? outline(shape, d, pipeInset).map(toPx) : undefined;
+        // Overhead poker table: an inner betting line well inside the piping.
+        const betLine =
+          kidney && shape === 'round'
+            ? outline(shape, d, pipeInset + Math.min(d.a, d.b) * 0.3).map(toPx)
+            : undefined;
+        paintFelt(ctx, {
+          shape,
+          style,
+          colors: look.felt,
+          seatAngles,
+          width: texCanvas.width,
+          height: texCanvas.height,
+          ...(pipe ? { pipe } : {}),
+          ...(betLine ? { betLine } : {}),
+        });
       }
       const feltTex = track(new CanvasTexture(texCanvas));
       feltTex.colorSpace = SRGBColorSpace;
@@ -251,7 +332,7 @@ export function createTableRenderer(canvas: HTMLCanvasElement, options: TableSce
         }),
       );
       railGeo.rotateX(-Math.PI / 2);
-      const rail = new Mesh(railGeo, wood);
+      const rail = new Mesh(railGeo, kidney ? leather : wood);
       rail.position.y = railH * 0.55;
       group.add(rail);
       const railTop = railH * 2.1;
@@ -273,11 +354,8 @@ export function createTableRenderer(canvas: HTMLCanvasElement, options: TableSce
       group.add(apronMesh);
 
       // --- chrome cup holders sunk into the rail, between the seats
-      const cupAngles =
-        shape === 'round'
-          ? between(seatAngles)
-          : between(seatAngles).filter((angle) => angle > 8 && angle < 172);
-      if (shape === 'half' && cupAngles.length === 0) cupAngles.push(25, 155);
+      // (The blackjack bumper has no cup holders.)
+      const cupAngles = kidney ? [] : between(seatAngles);
       const cupR = railW * 0.3;
       const ringGeo = track(new TorusGeometry(cupR, cupR * 0.2, 10, 28));
       ringGeo.rotateX(-Math.PI / 2);

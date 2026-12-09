@@ -9,7 +9,7 @@ describe('3D table felt layout', () => {
     expect(between([])).toEqual([]);
   });
 
-  it('paints a numbered round layout and a plain solo blackjack layout', () => {
+  it('paints a numbered round layout and a blackjack layout with the rules printed on an arc', () => {
     const calls: Array<[string, unknown[]]> = [];
     const ctx = new Proxy(
       {},
@@ -32,7 +32,19 @@ describe('3D table felt layout', () => {
     expect(labels).toEqual(expect.arrayContaining(['1', '2', '3', '4', '♠', '♥', '♣', '♦']));
 
     calls.length = 0;
-    paintFelt(ctx, { shape: 'half', colors, seatAngles: [], width: 800, height: 400 });
-    expect(calls.some(([name]) => name === 'fillText')).toBe(false);
+    const pipe = [[10, 10], [790, 10], [400, 390]] as const;
+    paintFelt(ctx, { shape: 'half', colors, seatAngles: [], width: 800, height: 400, pipe });
+    // Arc text is drawn one letter at a time.
+    const letters = calls.filter(([name]) => name === 'fillText').map(([, args]) => String(args[0])).join('');
+    expect(letters).toContain('BBLLAACCKKJJAACCKK'); // each letter twice: light edge + print
+    expect(calls.filter(([name]) => name === 'lineTo').length).toBeGreaterThanOrEqual(pipe.length - 1);
+
+    // Overhead Hold'em: no seat numbers or suits, the game name pressed in instead.
+    calls.length = 0;
+    paintFelt(ctx, { shape: 'round', style: 'overhead', colors, seatAngles: [90, 180, 270, 0], width: 900, height: 500, pipe, betLine: pipe });
+    const holdem = calls.filter(([name]) => name === 'fillText').map(([, args]) => String(args[0]));
+    expect(holdem.join('')).toContain('TTEEXXAASS');
+    expect(holdem).not.toContain('♠');
+    expect(holdem).not.toContain('1');
   });
 });

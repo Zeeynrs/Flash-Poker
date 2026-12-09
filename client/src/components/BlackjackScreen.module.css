@@ -66,6 +66,11 @@
   pointer-events: none;
 }
 
+/* The 3D table prints these rules into the cloth; keep the text (and its space) for screen readers. */
+:global([data-table3d='ready']) .rules {
+  opacity: 0;
+}
+
 .rules strong {
   font: 700 clamp(0.86rem, calc(2 * var(--vw)), 1.18rem) var(--font-heading);
   letter-spacing: 0.1em;

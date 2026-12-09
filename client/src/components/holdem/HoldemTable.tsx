@@ -322,7 +322,7 @@ export function HoldemTable({
 
       <main className={`${styles.main} ${styles.tableMain}`}>
         <section className={styles.table} aria-label="Meja Texas Hold'em">
-          <Table3D className={`${styles.felt} casino-felt`} seatAngles={HOLDEM_SEAT_ANGLES} />
+          <Table3D className={`${styles.felt} casino-felt`} seatAngles={HOLDEM_SEAT_ANGLES} variant="overhead" />
           {ordered.map((seat, pos) =>
             pos === 0 ? null : <Seat key={seat.seatIndex} seat={seat} pos={pos} state={state} countdown={countdown?.fraction ?? null} />,
           )}
