@@ -1,0 +1,31 @@
+.canvas {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  /* The pedestal fades out below the table instead of ending in a hard edge. */
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade, 60px)), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - var(--fade, 60px)), transparent);
+}
+
+/* Once the 3D table is drawn, hide the flat CSS table it replaces (it stays as the fallback). */
+.ready {
+  background: none !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
+
+.ready::before {
+  display: none !important;
+}
+
+.ready > .canvas {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .canvas {
+    transition: none;
+  }
+}

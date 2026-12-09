@@ -27,6 +27,10 @@ import {
   dealerTotalLabel,
   totalLabel,
 } from './parts';
+import { Table3D } from '../table3d/Table3D';
+
+/** Seat directions on the 3D table's printed felt (90 = you, then clockwise). */
+const BJ_ONLINE_SEAT_ANGLES = [130, 105, 75, 50];
 
 export interface BlackjackOnlineProps {
   snapshot: BlackjackSnapshot;
@@ -336,7 +340,7 @@ export function BlackjackOnline({ snapshot, transport, onLeave }: BlackjackOnlin
         ) : (
           <>
             <section className={`${tableStyles.table} ${styles.table}`} aria-label="Meja blackjack online">
-              <div className={`${tableStyles.felt} casino-felt`} aria-hidden="true" />
+              <Table3D className={`${tableStyles.felt} casino-felt`} shape="half" seatAngles={BJ_ONLINE_SEAT_ANGLES} />
               <div className={tableStyles.dealer}>
                 <span className={tableStyles.nameTag}>Bandar</span>
                 <div className={tableStyles.handRow}>

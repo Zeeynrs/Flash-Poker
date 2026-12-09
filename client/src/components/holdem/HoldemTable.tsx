@@ -17,6 +17,10 @@ import { CloseIcon } from '../Icons';
 import { PlayingCard } from '../PlayingCard';
 import { ScreenHeader } from '../ScreenHeader';
 import styles from './HoldemTable.module.css';
+import { Table3D } from '../table3d/Table3D';
+
+/** Seat directions on the 3D table's printed felt (90 = you, then clockwise). */
+const HOLDEM_SEAT_ANGLES = [90, 180, 238, 270, 302, 0];
 
 export interface HoldemTableProps {
   state: HoldemTableState;
@@ -318,7 +322,7 @@ export function HoldemTable({
 
       <main className={`${styles.main} ${styles.tableMain}`}>
         <section className={styles.table} aria-label="Meja Texas Hold'em">
-          <div className={`${styles.felt} casino-felt`} aria-hidden="true" />
+          <Table3D className={`${styles.felt} casino-felt`} seatAngles={HOLDEM_SEAT_ANGLES} />
           {ordered.map((seat, pos) =>
             pos === 0 ? null : <Seat key={seat.seatIndex} seat={seat} pos={pos} state={state} countdown={countdown?.fraction ?? null} />,
           )}

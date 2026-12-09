@@ -28,6 +28,10 @@ import {
   dealerTotalLabel,
   totalLabel,
 } from './parts';
+import { Table3D } from '../table3d/Table3D';
+
+/** Seat directions on the 3D table's printed felt (90 = you, then clockwise). */
+const BJ_SOLO_SEAT_ANGLES: number[] = [];
 
 export interface BlackjackSoloProps {
   playerName: string;
@@ -172,7 +176,7 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
 
       <main className={styles.main}>
         <section className={styles.table} aria-label="Meja blackjack">
-          <div className={`${styles.felt} casino-felt`} aria-hidden="true" />
+          <Table3D className={`${styles.felt} casino-felt`} shape="half" seatAngles={BJ_SOLO_SEAT_ANGLES} />
 
           <div className={styles.dealer}>
             <span className={styles.nameTag}>Bandar</span>

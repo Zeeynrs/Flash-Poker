@@ -42,6 +42,10 @@ import {
   type TrickPileEntry,
 } from './thrownPile';
 import styles from './GameTable.module.css';
+import { Table3D } from './table3d/Table3D';
+
+/** Seat directions on the 3D table's printed felt (90 = you, then clockwise). */
+const CAPSA_SEAT_ANGLES = [90, 180, 270, 0];
 
 export type SortMode = 'rank' | 'suit';
 
@@ -728,7 +732,7 @@ export function GameTable({
       <div className={styles.body}>
         <main className={styles.arena}>
           <section className={`${styles.tableZone} ${blasting ? styles.tableShake : ''}`} aria-label="Meja">
-            <div className={`${styles.felt} casino-felt`} aria-hidden="true" />
+            <Table3D className={`${styles.felt} casino-felt`} seatAngles={CAPSA_SEAT_ANGLES} />
             {blasting && bombEnd && (
               <BombBlast
                 bomberName={state.seats[bombEnd.bomberSeat]?.name ?? 'Pemain'}
