@@ -62,6 +62,7 @@ Bagikan URL `https://*.trycloudflare.com` yang dihasilkan kepada teman untuk ber
 ## 4. Ringkasan Aturan Capsa Banting
 
 - **Dek & Pembagian:** 52 kartu standar tanpa joker. Setiap dari 4 pemain mendapat 13 kartu per ronde.
+- **Tidak Boleh Pegang Empat `2`:** jika pembagian membuat satu pemain memegang keempat kartu `2`, pembagian itu batal dan kartu langsung dikocok serta dibagi ulang (meja menampilkan pemberitahuan "Kartu dibagi ulang").
 - **Urutan Angka:** `3 < 4 < 5 < 6 < 7 < 8 < 9 < 10 < J < Q < K < A < 2`.
 - **Kombinasi Valid:**
   - **Single** (1 kartu), **Pair** (2 kartu sama).

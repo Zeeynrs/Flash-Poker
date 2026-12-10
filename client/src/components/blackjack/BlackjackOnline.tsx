@@ -8,6 +8,7 @@ import {
   type BlackjackTableState,
 } from '@capsa/shared';
 import { playSound } from '../../audio/sound';
+import { celebrateWin } from '../WinCelebration';
 import type { BjTransport, BlackjackSnapshot } from '../../transport/bjTransport';
 import { AvatarFrame, frameTagClass } from '../../cosmetics/Frame';
 import { DIAMONDS_PER_WIN, awardDiamonds, seatFaceSet, seatFrame } from '../../cosmetics/store';
@@ -85,15 +86,24 @@ function useTableSounds(state: BlackjackTableState): void {
       const me = state.seats[state.viewerSeatIndex];
       if (me?.inRound) {
         const net = seatNet(me);
-        window.setTimeout(() => playSound(net > 0 ? 'finish' : net === 0 ? 'select' : 'pass'), 250);
         const wins = me.hands.filter((h) => h.outcome === 'win' || h.outcome === 'blackjack').length;
+        let celebrated = false;
         if (wins > 0) {
-          awardDiamonds(
+          const fresh = awardDiamonds(
             `bj:${state.roomCode}:${state.roundNumber}:${state.viewerSeatIndex}`,
             wins * DIAMONDS_PER_WIN,
             'Menang Blackjack',
           );
+          if (fresh && net > 0) {
+            celebrated = true;
+            const natural = me.hands.some((h) => h.outcome === 'blackjack');
+            window.setTimeout(
+              () => celebrateWin({ title: natural ? 'BLACKJACK!' : 'MENANG!', detail: `+${formatChips(net)} chip`, big: natural }),
+              250,
+            );
+          }
         }
+        if (!celebrated) window.setTimeout(() => playSound(net > 0 ? 'finish' : net === 0 ? 'select' : 'pass'), 250);
       }
     }
   }, [state]);

@@ -85,6 +85,42 @@ export type PassActionResult =
 const SEAT_COUNT = 4;
 const CARDS_PER_SEAT = 13;
 const FULL_DECK_SIZE = SEAT_COUNT * CARDS_PER_SEAT;
+/** Rank value of a 2 (the highest card in Capsa). */
+const RANK_TWO = 15;
+const MAX_REDEALS = 50;
+
+/** Shown at the start of a round whose first deal gave one player all four 2s. */
+export const FOUR_TWOS_REDEAL_LABEL = 'Kartu dibagi ulang: ada pemain yang mendapat empat kartu 2';
+
+/** True when dealing `deck` in 13-card blocks would give one seat all four 2s. */
+export function dealtHasAllFourTwos(deck: readonly Card[]): boolean {
+  for (let seatIndex = 0; seatIndex < SEAT_COUNT; seatIndex++) {
+    const start = seatIndex * CARDS_PER_SEAT;
+    let twos = 0;
+    for (const card of deck.slice(start, start + CARDS_PER_SEAT)) {
+      if (card.rank === RANK_TWO) twos++;
+    }
+    if (twos === 4) return true;
+  }
+  return false;
+}
+
+/** Swap one 2 out of the hand holding all four with the first other card of the next hand. */
+function breakUpFourTwos(deck: readonly Card[]): Card[] {
+  const next = [...deck];
+  for (let seatIndex = 0; seatIndex < SEAT_COUNT; seatIndex++) {
+    const start = seatIndex * CARDS_PER_SEAT;
+    const hand = next.slice(start, start + CARDS_PER_SEAT);
+    if (hand.filter((c) => c.rank === RANK_TWO).length !== 4) continue;
+    const twoAt = start + hand.findIndex((c) => c.rank === RANK_TWO);
+    const otherStart = ((seatIndex + 1) % SEAT_COUNT) * CARDS_PER_SEAT;
+    const otherHand = next.slice(otherStart, otherStart + CARDS_PER_SEAT);
+    const otherAt = otherStart + otherHand.findIndex((c) => c.rank !== RANK_TWO);
+    [next[twoAt], next[otherAt]] = [next[otherAt]!, next[twoAt]!];
+    break;
+  }
+  return next;
+}
 
 function cloneCard(card: Card): Card {
   return { ...card };
@@ -140,9 +176,24 @@ export function createRoundState(params: CreateRoundParams): RoundState {
     throw new Error(`Expected ${SEAT_COUNT} seatConfigs, received ${params.seatConfigs.length}.`);
   }
 
-  const deck = params.fixedDeck
+  let deck = params.fixedDeck
     ? params.fixedDeck.map(cloneCard)
     : shuffleDeck(createDeck(), params.rng);
+
+  // House rule: nobody may be dealt all four 2s. Such a deal is void and the cards are shuffled
+  // and dealt again straight away. (A fixed deck is used as given: tests set up exact hands.)
+  let redealt = false;
+  if (!params.fixedDeck) {
+    for (let attempt = 0; attempt < MAX_REDEALS && dealtHasAllFourTwos(deck); attempt++) {
+      deck = shuffleDeck(createDeck(), params.rng);
+      redealt = true;
+    }
+    if (dealtHasAllFourTwos(deck)) {
+      // Only reachable with a degenerate rng that keeps producing the same deal.
+      deck = breakUpFourTwos(deck);
+      redealt = true;
+    }
+  }
 
   if (deck.length !== FULL_DECK_SIZE) {
     throw new Error(`Expected a ${FULL_DECK_SIZE}-card deck, received ${deck.length}.`);
@@ -228,7 +279,7 @@ export function createRoundState(params: CreateRoundParams): RoundState {
     twoDemoted: false,
     finishOrder: [],
     winnerSeat: null,
-    lastActionLabel: null,
+    lastActionLabel: redealt ? FOUR_TWOS_REDEAL_LABEL : null,
     roundSummary: null,
   };
 }

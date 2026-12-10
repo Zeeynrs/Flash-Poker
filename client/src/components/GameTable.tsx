@@ -12,6 +12,7 @@ import {
 } from '@capsa/shared';
 import type { ConnectionStatus } from '../transport/types';
 import { playSound, useSoundEnabled } from '../audio/sound';
+import { celebrateWin } from './WinCelebration';
 import { useTheme } from '../theme/themes';
 import { AvatarFrame } from '../cosmetics/Frame';
 import { DIAMONDS_PER_WIN, awardDiamonds, hashKey, seatFaceSet, useEquippedFrame } from '../cosmetics/store';
@@ -367,11 +368,12 @@ export function GameTable({
     const mine = summary.results.find((r) => r.seatIndex === state.viewerSeatIndex);
     if (mine?.finishRank !== 1) return;
     const fingerprint = summary.results.map((r) => `${r.seatIndex}:${r.remainingCards.map((c) => c.id).join('.')}`).join('|');
-    awardDiamonds(
+    const fresh = awardDiamonds(
       `capsa:${state.roomCode ?? 'solo'}:${summary.roundNumber}:${hashKey(fingerprint)}`,
       DIAMONDS_PER_WIN,
       'Juara 1 Capsa',
     );
+    if (fresh) celebrateWin({ title: 'JUARA 1!', detail: 'Kartu habis duluan', big: true });
   }, [state.roomPhase, state.roundSummary, state.viewerSeatIndex, state.roomCode]);
 
   const myFrame = useEquippedFrame();

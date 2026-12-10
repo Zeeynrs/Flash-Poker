@@ -12,6 +12,7 @@ import {
   type VideoPokerState,
 } from '@capsa/shared';
 import { playSound } from '../audio/sound';
+import { celebrateWin } from './WinCelebration';
 import { DIAMONDS_PER_WIN, awardDiamonds, hashKey } from '../cosmetics/store';
 import { addChips, formatChips, spendChips, useChips } from '../wallet/wallet';
 import { Button3D } from './Button3D';
@@ -76,12 +77,20 @@ export function VideoPokerScreen({ onBack }: VideoPokerScreenProps) {
     setGame(done);
     if (done.payout > 0) {
       addChips(done.payout);
-      awardDiamonds(
+      const fresh = awardDiamonds(
         `vp:${hashKey(done.hand.map((c) => c.id).join(','))}:${Date.now()}`,
         DIAMONDS_PER_WIN,
         `${done.result ? HAND_LABELS[done.result] : 'Menang'} di Video Poker`,
       );
-      window.setTimeout(() => playSound('finish'), 420);
+      // A plain pair of jacks only returns the stake: no fanfare for breaking even.
+      const net = done.payout - videoPokerStake(done.betLevel);
+      if (fresh && net > 0) {
+        const big = done.result === 'royal_flush' || done.result === 'straight_flush' || done.result === 'four_kind';
+        const title = done.result ? `${HAND_LABELS[done.result].toUpperCase()}!` : 'MENANG!';
+        window.setTimeout(() => celebrateWin({ title, detail: `+${formatChips(done.payout)} chip`, big }), 420);
+      } else {
+        window.setTimeout(() => playSound('finish'), 420);
+      }
     } else {
       window.setTimeout(() => playSound('pass'), 420);
     }

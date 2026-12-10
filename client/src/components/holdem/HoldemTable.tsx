@@ -9,6 +9,7 @@ import {
   type HoldemTableState,
 } from '@capsa/shared';
 import { playSound } from '../../audio/sound';
+import { celebrateWin } from '../WinCelebration';
 import { AvatarFrame } from '../../cosmetics/Frame';
 import { DIAMONDS_PER_WIN, awardDiamonds, hashKey, seatCardBack, seatFaceSet, useEquippedFrame } from '../../cosmetics/store';
 import { formatChips } from '../../wallet/wallet';
@@ -93,15 +94,21 @@ function useHoldemSounds(state: HoldemTableState): void {
     }
     if (state.phase === 'between' && before.phase === 'playing') {
       const me = state.seats[state.viewerSeatIndex];
-      if (me?.inHand) window.setTimeout(() => playSound(me.won > 0 ? 'finish' : 'pass'), 200);
+      let celebrated = false;
       if (me?.inHand && me.won > 0) {
         const board = state.community.map((c) => c.id).join(',');
-        awardDiamonds(
+        const fresh = awardDiamonds(
           `he:${state.roomCode ?? 'solo'}:${state.handNumber}:${hashKey(board)}`,
           DIAMONDS_PER_WIN,
           "Menang pot Hold'em",
         );
+        if (fresh) {
+          celebrated = true;
+          const won = me.won;
+          window.setTimeout(() => celebrateWin({ title: 'MENANG POT!', detail: `+${formatChips(won)} chip` }), 200);
+        }
       }
+      if (me?.inHand && !celebrated) window.setTimeout(() => playSound(me.won > 0 ? 'finish' : 'pass'), 200);
     }
   }, [state]);
 }

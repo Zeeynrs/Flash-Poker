@@ -221,8 +221,9 @@ describe('RoomManager', () => {
     it('activates temporary bot after 60s grace period OR immediately when host requests, and cancels bot timer when human reclaims seat', () => {
       // Deterministic deal:
       // Seat 0 holds 3S (opens Round 1), Seat 1 is second human, Seats 2 & 3 are bots.
+      // Seat 0 also holds one 2 so the padding cannot give a bot all four (that deal is redealt).
       const deck = buildFixedDeckFromHands([
-        [card(3, 'S'), card(4, 'D'), card(6, 'D')],
+        [card(3, 'S'), card(4, 'D'), card(6, 'D'), card(15, 'S')],
         [card(5, 'D'), card(7, 'D'), card(9, 'D')],
         [card(8, 'D'), card(10, 'D')],
         [card(11, 'D'), card(12, 'D')],

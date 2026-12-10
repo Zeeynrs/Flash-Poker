@@ -7,6 +7,8 @@ import {
   calculateBombPenalties,
   calculateRoundPenalties,
   createRoundState,
+  dealtHasAllFourTwos,
+  FOUR_TWOS_REDEAL_LABEL,
   toClientGameState,
   type RoundSeatInternal,
 } from '../src/gameEngine';
@@ -714,5 +716,66 @@ describe('gameEngine deterministic round state machine', () => {
         }
       }
     });
+  });
+});
+
+describe('house rule: no hand may hold all four 2s', () => {
+  // Fisher-Yates with an rng just under 1 swaps every card with itself, so the deck keeps
+  // createDeck() order: ranks ascending, which puts all four 2s in the last seat's 13 cards.
+  const identityRng = () => 0.999999;
+  const twosPerSeat = (state: ReturnType<typeof createRoundState>) =>
+    state.seats.map((seat) => seat.hand.filter((c) => c.rank === 15).length);
+
+  it('detects a deal that gives one seat all four 2s', () => {
+    expect(dealtHasAllFourTwos(createDeck())).toBe(true);
+    const deck = createDeck();
+    // Swap one 2 into the first seat's block.
+    [deck[0], deck[51]] = [deck[51]!, deck[0]!];
+    expect(dealtHasAllFourTwos(deck)).toBe(false);
+  });
+
+  it('shuffles and deals again straight away, and tells the table why', () => {
+    let calls = 0;
+    // First shuffle: unchanged deck (four 2s in seat 3). After that: an ordinary random shuffle.
+    const rng = () => (calls++ < 51 ? identityRng() : Math.random());
+    const state = createRoundState({
+      roundNumber: 1,
+      suitMode: 'ranked',
+      seatConfigs: makeSeats(),
+      shouldCollectThrees: false,
+      rng,
+    });
+    expect(twosPerSeat(state).every((n) => n < 4)).toBe(true);
+    expect(state.lastActionLabel).toBe(FOUR_TWOS_REDEAL_LABEL);
+    const ids = state.seats.flatMap((s) => s.hand.map((c) => c.id));
+    expect(new Set(ids).size).toBe(52);
+  });
+
+  it('still never deals four 2s to one seat with an rng that keeps repeating the same deal', () => {
+    const state = createRoundState({
+      roundNumber: 1,
+      suitMode: 'ranked',
+      seatConfigs: makeSeats(),
+      shouldCollectThrees: false,
+      rng: identityRng,
+    });
+    expect(twosPerSeat(state).every((n) => n < 4)).toBe(true);
+    expect(state.lastActionLabel).toBe(FOUR_TWOS_REDEAL_LABEL);
+    expect(new Set(state.seats.flatMap((s) => s.hand.map((c) => c.id))).size).toBe(52);
+  });
+
+  it('deals a fixed (test) deck exactly as given, without a redeal or notice', () => {
+    const deck = createDeck();
+    [deck[0], deck[51]] = [deck[51]!, deck[0]!];
+    // A fixed deck is dealt exactly as given: no redeal, no notice.
+    const state = createRoundState({
+      roundNumber: 1,
+      suitMode: 'ranked',
+      seatConfigs: makeSeats(),
+      shouldCollectThrees: false,
+      fixedDeck: deck,
+    });
+    expect(state.lastActionLabel).toBeNull();
+    expect(twosPerSeat(state)).toEqual([1, 0, 0, 3]);
   });
 });

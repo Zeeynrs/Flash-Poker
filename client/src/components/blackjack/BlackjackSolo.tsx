@@ -14,6 +14,7 @@ import {
   type Card,
 } from '@capsa/shared';
 import { playSound } from '../../audio/sound';
+import { celebrateWin } from '../WinCelebration';
 import { DIAMONDS_PER_WIN, awardDiamonds, hashKey } from '../../cosmetics/store';
 import { addChips, formatChips, spendChips, useChips } from '../../wallet/wallet';
 import { Button3D } from '../Button3D';
@@ -63,12 +64,22 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
     const payout = blackjackSeatPayout(seat);
     const staked = seat.hands.reduce((sum, h) => sum + h.bet, 0);
     if (payout > 0) addChips(payout);
-    window.setTimeout(() => playSound(payout > staked ? 'finish' : payout === staked ? 'select' : 'pass'), 200);
+    const net = payout - staked;
     const wins = seat.hands.filter((h) => h.outcome === 'win' || h.outcome === 'blackjack').length;
+    let celebrated = false;
     if (wins > 0) {
       const cards = [...settled.dealer, ...seat.hands.flatMap((h) => h.cards)].map((c) => c.id).join(',');
-      awardDiamonds(`bj-solo:${hashKey(cards)}:${Date.now()}`, wins * DIAMONDS_PER_WIN, 'Menang Blackjack');
+      const fresh = awardDiamonds(`bj-solo:${hashKey(cards)}:${Date.now()}`, wins * DIAMONDS_PER_WIN, 'Menang Blackjack');
+      if (fresh && net > 0) {
+        celebrated = true;
+        const natural = seat.hands.some((h) => h.outcome === 'blackjack');
+        window.setTimeout(
+          () => celebrateWin({ title: natural ? 'BLACKJACK!' : 'MENANG!', detail: `+${formatChips(net)} chip`, big: natural }),
+          200,
+        );
+      }
     }
+    if (!celebrated) window.setTimeout(() => playSound(net > 0 ? 'finish' : net === 0 ? 'select' : 'pass'), 200);
   }, []);
 
   // Dealer plays step by step so the reveal and each draw are visible.

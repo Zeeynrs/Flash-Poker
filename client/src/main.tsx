@@ -5,6 +5,7 @@ import './styles/global.css';
 import { App } from './App';
 import { AdminGate } from './cosmetics/AdminPanel';
 import { DiamondToasts } from './cosmetics/Diamond';
+import { WinCelebration } from './components/WinCelebration';
 import { installUiScale } from './uiScale';
 
 // Scale the whole UI to the window before the first render (large screens only).
@@ -19,6 +20,7 @@ if (!rootElement) {
 createRoot(rootElement).render(
   <StrictMode>
     <App />
+    <WinCelebration />
     <DiamondToasts />
     <AdminGate />
   </StrictMode>,

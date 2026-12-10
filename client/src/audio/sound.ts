@@ -1,6 +1,17 @@
 import { useSyncExternalStore } from 'react';
 
-export type SoundKind = 'play' | 'bomb' | 'pass' | 'turn' | 'finish' | 'tick' | 'select' | 'flick' | 'sweep';
+export type SoundKind =
+  | 'play'
+  | 'bomb'
+  | 'pass'
+  | 'turn'
+  | 'finish'
+  | 'tick'
+  | 'select'
+  | 'flick'
+  | 'sweep'
+  | 'win'
+  | 'bigwin';
 
 const STORAGE_KEY = 'capsa_banting_sound';
 
@@ -142,6 +153,20 @@ export function playSound(kind: SoundKind): void {
       break;
     case 'tick':
       tone(audio, t, 1000, 0.04, 0.05, 'square');
+      break;
+    case 'win':
+      // Rising arpeggio, a held major chord and a sprinkle of coin chimes.
+      [523, 659, 784, 1046].forEach((f, i) => tone(audio, t + i * 0.08, f, 0.18, 0.13, 'triangle'));
+      [1046, 1318, 1568].forEach((f) => tone(audio, t + 0.34, f, 0.6, 0.06, 'triangle'));
+      [2093, 2637, 3136, 2637, 3520].forEach((f, i) => tone(audio, t + 0.42 + i * 0.07, f, 0.09, 0.03, 'sine'));
+      break;
+    case 'bigwin':
+      // Two-step fanfare ending on a bright chord, with a shimmer of falling coins.
+      [392, 523, 659, 784].forEach((f, i) => tone(audio, t + i * 0.07, f, 0.16, 0.12, 'triangle'));
+      [523, 659, 784, 1046].forEach((f, i) => tone(audio, t + 0.36 + i * 0.08, f, 0.2, 0.13, 'triangle'));
+      [1046, 1318, 1568, 2093].forEach((f) => tone(audio, t + 0.7, f, 0.9, 0.05, 'triangle'));
+      noise(audio, t + 0.7, 0.8, 0.05, 7000);
+      for (let i = 0; i < 8; i++) tone(audio, t + 0.75 + i * 0.08, 2400 + ((i * 377) % 1400), 0.08, 0.03, 'sine');
       break;
   }
 }
