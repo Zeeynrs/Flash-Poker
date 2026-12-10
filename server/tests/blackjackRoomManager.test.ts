@@ -219,6 +219,19 @@ describe('BlackjackRoomManager', () => {
     h.manager.handleMessage('c1', { type: 'bj_leave' });
     expect(h.manager.getRoomCount()).toBe(0);
   });
+  it('seats at most 3 players and turns a 4th away', () => {
+    h = new Harness();
+    h.manager.handleMessage('c0', { type: 'bj_create', playerName: 'Host' });
+    const code = h.last('c0', 'bj_joined')!.roomCode;
+    h.manager.handleMessage('c1', { type: 'bj_join', roomCode: code, playerName: 'Rina' });
+    h.manager.handleMessage('c2', { type: 'bj_join', roomCode: code, playerName: 'Doni' });
+    expect(h.state('c0').seats).toHaveLength(3);
+    expect(h.state('c0').seats.every((s) => !s.isEmpty)).toBe(true);
+
+    h.manager.handleMessage('c3', { type: 'bj_join', roomCode: code, playerName: 'Sari' });
+    expect(h.last('c3', 'bj_joined')).toBeUndefined();
+    expect(h.error('c3')).toBe('Meja sudah penuh.');
+  });
 });
 
 describe('parseBlackjackMessage', () => {

@@ -30,7 +30,7 @@ import {
 import { Table3D } from '../table3d/Table3D';
 
 /** Seat directions on the 3D table's printed felt (90 = you, then clockwise). */
-const BJ_ONLINE_SEAT_ANGLES = [130, 105, 75, 50];
+const BJ_ONLINE_SEAT_ANGLES = [125, 90, 55];
 
 export interface BlackjackOnlineProps {
   snapshot: BlackjackSnapshot;

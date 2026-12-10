@@ -2,7 +2,7 @@ import { createDeck, shuffleDeck } from './cards';
 import type { Card } from './types';
 
 /**
- * Blackjack engine: multi-deck shoe, up to 4 seats against a bot dealer.
+ * Blackjack engine: multi-deck shoe, several seats against a bot dealer (3 online).
  * House rules: dealer stands on all 17, blackjack pays 3:2, double on any first two cards,
  * split up to 4 hands (split aces receive one card each), no insurance or surrender.
  */

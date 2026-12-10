@@ -94,7 +94,7 @@ describe('equipped J-Q-K skins at online tables', () => {
     manager.handleMessage('b', { type: 'bj_join', roomCode: code, playerName: 'Budi' });
     manager.handleMessage('a', { type: 'bj_add_bot' });
     const seats = box.last('b', 'bj_state').state.seats;
-    expect(seats.map((s) => s.faceSet)).toEqual(['kerajaan', undefined, undefined, undefined]);
+    expect(seats.map((s) => s.faceSet)).toEqual(['kerajaan', undefined, undefined]);
     manager.dispose();
   });
 

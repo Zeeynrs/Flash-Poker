@@ -421,19 +421,77 @@
 }
 
 @media (max-width: 720px) and (not ((orientation: landscape) and (max-height: 559px))) {
+  /* Phone held upright: the whole half-moon table, the cards and the controls on one screen.
+   * The table box keeps a half-moon's proportions (wide, not tall) so the 3D table is never
+   * stretched or cut off, and the controls sit at the bottom of the screen. */
   .main {
-    padding: 8px 8px 14px;
+    container-type: inline-size;
+    padding: 6px 8px 10px;
     gap: 8px;
   }
+  /* A half-moon is wide and shallow: any deeper and it turns into a long U. The table keeps
+     that shape at the full screen width; spare height goes evenly above and below it. */
   .table {
-    --table-card-w: 58px;
-    --table-card-h: 82px;
-    min-height: 360px;
-    padding: 16px 10px 18px;
+    --table-card-w: 44px;
+    --table-card-h: 62px;
+    flex: 0 0 auto;
+    height: calc(100cqw / 1.36);
+    min-height: 0;
+    margin-block: auto;
+    gap: 4px;
+    padding: 6px 8px 8px;
   }
   .felt {
     border-radius: 28px 28px 50% 50% / 28px 28px 40% 40%;
     border-width: calc(var(--felt-rim-w) * 0.65);
+  }
+  .dealer,
+  .player {
+    gap: 4px;
+  }
+  .nameTag {
+    padding: 2px 10px;
+    font-size: 0.78rem;
+  }
+  .total {
+    padding: 1px 7px;
+    font-size: 0.8rem;
+  }
+  .hands {
+    gap: 8px;
+    min-height: calc(var(--table-card-h) + 4px);
+  }
+  .playerHand {
+    gap: 2px;
+    padding: 3px 4px;
+  }
+  .handBet,
+  .outcome {
+    font-size: 0.68rem;
+  }
+  .placeBet {
+    font-size: 0.85rem;
+  }
+  .betRing {
+    width: 40px;
+    height: 40px;
+  }
+  .stack {
+    bottom: 6px;
+    width: 32px;
+    height: 32px;
+  }
+  .stackChip {
+    width: 32px;
+    height: 32px;
+    border-width: 4px;
+  }
+  /* The rules are printed in the 3D cloth: keep the text for screen readers, out of the flow. */
+  :global([data-table3d='ready']) .rules {
+    position: absolute;
+    top: 40%;
+    left: 50%;
+    translate: -50% 0;
   }
   .rules strong {
     font-size: 0.83rem;
@@ -442,19 +500,38 @@
   .rules span {
     font-size: 0.7rem;
   }
+  .dock {
+    margin-top: auto;
+    gap: 8px;
+    padding: 8px;
+  }
+  .messageRow {
+    min-height: 26px;
+  }
   .actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    min-height: 0;
+  }
+  .actions > :global(.btn3d) {
+    min-height: 44px;
+  }
+  .betting {
     gap: 8px;
   }
   .chipRow {
     flex-wrap: wrap;
     justify-content: center;
-    gap: 7px;
+    gap: 8px;
   }
   .betChip {
-    width: 48px;
-    height: 48px;
-    font-size: 0.9rem;
+    width: 46px;
+    height: 46px;
+    border-width: 5px;
+    font-size: 0.85rem;
+  }
+  .betButtons {
+    gap: 8px;
   }
   .betButtons > * {
     flex: 1 1 0;
@@ -465,6 +542,28 @@
   }
   .message {
     font-size: 0.8rem;
+  }
+}
+
+/* Shorter phones: the deal / place-bet button shares its row with the others. */
+@media (max-width: 720px) and (max-height: 700px) and (not ((orientation: landscape) and (max-height: 559px))) {
+  .betButtons {
+    align-items: stretch;
+  }
+  .dealBtn {
+    flex: 1.6 1 0;
+  }
+  .betChip {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+/* Taller phones: the table has room to grow, so the cards grow with it. */
+@media (max-width: 720px) and (min-height: 760px) and (not ((orientation: landscape) and (max-height: 559px))) {
+  .table {
+    --table-card-w: 52px;
+    --table-card-h: 74px;
   }
 }
 

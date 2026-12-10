@@ -20,15 +20,23 @@
   position: relative;
   z-index: 1;
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: end;
   gap: 10px;
-  width: 100%;
+  /* Three seats along the half-moon's curve: drawn in from the sides, the outer two lifted to
+     where the table is still wide, the middle one lifted off the rail at the front. Lifted with
+     transforms so the table (and the controls below it) keep their height. */
+  width: 76%;
+}
+
+.seats > :nth-child(2) {
+  transform: translateY(-40px);
 }
 
 .seats > :nth-child(1),
-.seats > :nth-child(4) {
+.seats > :nth-child(3) {
   margin-bottom: 22px;
+  transform: translateY(-62px);
 }
 
 .spot {
@@ -288,13 +296,35 @@
     --table-card-h: 54px;
     min-height: 0;
   }
+  /* Same curved row as on desktop, scaled down to the phone's whole (shorter) half-moon. */
   .seats {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 4px;
+    width: 76%;
+    gap: 4px;
+  }
+  .seats > :nth-child(2) {
+    transform: translateY(-36px);
   }
   .seats > :nth-child(1),
-  .seats > :nth-child(4) {
+  .seats > :nth-child(3) {
     margin-bottom: 0;
+    transform: translateY(-72px);
+  }
+  .spot {
+    gap: 4px;
+    padding: 2px;
+  }
+  .spotStatus {
+    padding: 2px 8px;
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+  .spotEmptyLabel {
+    font-size: 0.68rem;
+    white-space: nowrap;
+  }
+  .spotTag {
+    padding: 2px 6px;
+    font-size: 0.7rem;
   }
   .waiting {
     grid-template-columns: minmax(0, 1fr);

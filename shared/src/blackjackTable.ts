@@ -4,7 +4,7 @@ import type { Card } from './types';
 
 /** Online Blackjack table (server authoritative). Everyone gets the same table stack. */
 
-export const BJ_TABLE_SEATS = 4;
+export const BJ_TABLE_SEATS = 3;
 export const BJ_STARTING_STACK = 1_000;
 export const BJ_MIN_BET = 10;
 export const BJ_MAX_BET = 500;

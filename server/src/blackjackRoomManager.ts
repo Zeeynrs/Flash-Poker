@@ -105,7 +105,7 @@ function emptySeat(seatIndex: number): BjSeat {
 }
 
 /**
- * Authoritative online Blackjack tables: up to 4 seats (humans and bots) against a dealer bot.
+ * Authoritative online Blackjack tables: up to BJ_TABLE_SEATS (3) seats (humans and bots) against a dealer bot.
  * Rounds loop betting → playing → dealer → settled → betting while anyone is seated.
  */
 export class BlackjackRoomManager {
