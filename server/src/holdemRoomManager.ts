@@ -6,7 +6,8 @@ import {
 } from '@capsa/shared';
 import { generatePlayerToken, generateRoomCode, lookOf, normalizePlayerName } from './protocol';
 
-const DEFAULT_GRACE_PERIOD_MS = 60_000;
+/** How long a dropped player keeps their seat (phones lock, switch apps, change networks). */
+const DEFAULT_GRACE_PERIOD_MS = 180_000;
 const DEFAULT_IDLE_TTL_MS = 3_600_000;
 
 export interface HoldemRoomManagerOptions {

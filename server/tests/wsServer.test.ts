@@ -4,7 +4,7 @@ import http from 'node:http';
 import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import WebSocket from 'ws';
 import type { ClientToServerMessage, ServerToClientMessage } from '../src/protocol';
 import { createAppServer } from '../src/index';
@@ -374,5 +374,30 @@ describe('HTTP + WebSocket server integration', () => {
     );
     await oversizedClient.closed;
     expect(normalClient.ws.readyState).toBe(WebSocket.OPEN);
+  });
+
+  it('answers app-level pings and survives a message that throws inside a room manager', async () => {
+    const app = createAppServer({ port: 0, host: '127.0.0.1', heartbeatIntervalMs: 0 });
+    cleanups.push(() => app.close());
+    const { port } = await app.start();
+
+    const client = new WsTestClient(`ws://127.0.0.1:${port}/ws`);
+    await client.open();
+    client.sendRaw('{"type":"ping"}');
+    await client.waitForMessage('pong' as ServerToClientMessage['type']);
+
+    const original = app.roomManager.handleMessage.bind(app.roomManager);
+    app.roomManager.handleMessage = () => {
+      throw new Error('boom');
+    };
+    const errorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    client.send({ type: 'create_room', playerName: 'Andi' });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(errorSpy).toHaveBeenCalled();
+    errorSpy.mockRestore();
+
+    app.roomManager.handleMessage = original;
+    client.send({ type: 'create_room', playerName: 'Andi' });
+    await client.waitForMessage('joined');
   });
 });

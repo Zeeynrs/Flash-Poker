@@ -1,5 +1,6 @@
 import type { ClientGameState, SuitMode } from '@capsa/shared';
 import { withEquippedLook } from '../cosmetics/store';
+import { isPageHidden, onWake, SocketWatch } from './liveness';
 import type { ConnectionStatus, GameTransport, TransportSnapshot } from './types';
 
 interface StoredSession {
@@ -129,6 +130,8 @@ export class WsTransport implements GameTransport {
   private reconnectAttempts = 0;
   private intentionalClose = false;
   private disposed = false;
+  private watch: SocketWatch | null = null;
+  private readonly stopWake: () => void;
 
   private snapshot: TransportSnapshot = {
     state: null,
@@ -138,6 +141,7 @@ export class WsTransport implements GameTransport {
 
   constructor(wsUrl?: string) {
     this.wsUrl = wsUrl ?? getDefaultWsUrl();
+    this.stopWake = onWake(() => this.handleWake());
     const existing = readSession();
     if (existing) {
       this.savedSession = existing;
@@ -166,12 +170,9 @@ export class WsTransport implements GameTransport {
 
   dispose(): void {
     this.disposed = true;
+    this.stopWake();
     this.clearReconnectTimer();
-    this.intentionalClose = true;
-    if (this.socket) {
-      this.socket.close();
-      this.socket = null;
-    }
+    this.closeSocketIntentionally();
     this.listeners.clear();
   }
 
@@ -315,6 +316,8 @@ export class WsTransport implements GameTransport {
       if (this.socket !== ws || this.disposed) {
         return;
       }
+      this.watch?.stop();
+      this.watch = new SocketWatch(ws, () => this.handleSocketLost(ws));
       if (this.pendingInitialMessage) {
         // Join/create/reconnect carry the equipped cosmetics so the rest of the table sees them.
         ws.send(JSON.stringify(withEquippedLook(this.pendingInitialMessage)));
@@ -326,35 +329,67 @@ export class WsTransport implements GameTransport {
       if (this.socket !== ws || this.disposed) {
         return;
       }
+      this.watch?.heard();
       this.handleRawMessage(String(event.data));
     });
 
-    ws.addEventListener('close', () => {
-      if (this.socket !== ws) {
-        return;
-      }
-      this.socket = null;
-      if (this.intentionalClose || this.disposed) {
-        return;
-      }
-
-      if (this.savedSession) {
-        this.scheduleReconnect();
-        return;
-      }
-
-      this.pendingInitialMessage = null;
-      this.snapshot = {
-        ...this.snapshot,
-        connectionStatus: 'error',
-        error: this.snapshot.error ?? 'Gagal terhubung ke server.',
-      };
-      this.emit();
-    });
+    ws.addEventListener('close', () => this.handleSocketLost(ws));
 
     ws.addEventListener('error', () => {
       // Handled via close event for reconnect / error state transitions.
     });
+  }
+
+  /** The socket closed on its own or stopped answering pings: resume the seat if we have one. */
+  private handleSocketLost(ws: WebSocket): void {
+    if (this.socket !== ws) {
+      return;
+    }
+    this.socket = null;
+    this.watch?.stop();
+    this.watch = null;
+    if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) {
+      ws.close();
+    }
+    if (this.intentionalClose || this.disposed) {
+      return;
+    }
+
+    if (this.savedSession) {
+      this.scheduleReconnect();
+      return;
+    }
+
+    this.pendingInitialMessage = null;
+    this.snapshot = {
+      ...this.snapshot,
+      connectionStatus: 'error',
+      error: this.snapshot.error ?? 'Gagal terhubung ke server.',
+    };
+    this.emit();
+  }
+
+  /** Back from the background or the network returned: check the socket now instead of waiting. */
+  private handleWake(): void {
+    if (this.disposed || !this.savedSession) {
+      return;
+    }
+    if (this.socket?.readyState === WebSocket.OPEN) {
+      this.watch?.probe();
+      return;
+    }
+    if (this.socket?.readyState === WebSocket.CONNECTING) {
+      return;
+    }
+    this.reconnectAttempts = 0;
+    this.openConnection(
+      {
+        type: 'reconnect_room',
+        roomCode: this.savedSession.roomCode,
+        playerToken: this.savedSession.playerToken,
+      },
+      'reconnecting',
+    );
   }
 
   private handleRawMessage(raw: string): void {
@@ -454,7 +489,11 @@ export class WsTransport implements GameTransport {
       BASE_RECONNECT_DELAY_MS * 2 ** this.reconnectAttempts,
       MAX_RECONNECT_DELAY_MS,
     );
-    this.reconnectAttempts++;
+    // While the page is hidden the phone may have no network at all; keep trying without
+    // using up attempts, and the wake handler retries at once when the player returns.
+    if (!isPageHidden()) {
+      this.reconnectAttempts++;
+    }
 
     this.snapshot = {
       ...this.snapshot,
@@ -490,6 +529,8 @@ export class WsTransport implements GameTransport {
 
   private closeSocketIntentionally(): void {
     this.intentionalClose = true;
+    this.watch?.stop();
+    this.watch = null;
     if (this.socket) {
       this.socket.close();
       this.socket = null;

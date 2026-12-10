@@ -27,6 +27,9 @@ const DEFAULT_PORT = 3000;
 const DEFAULT_HOST = '0.0.0.0';
 const DEFAULT_HEARTBEAT_INTERVAL_MS = 25_000;
 const MAX_WS_PAYLOAD_BYTES = 16 * 1024;
+/** App-level heartbeat from the client (see client/src/transport/liveness.ts). */
+const PING_FRAME = '{"type":"ping"}';
+const PONG_FRAME = '{"type":"pong"}';
 
 const MIME_TYPES: Record<string, string> = {
   '.html': 'text/html; charset=utf-8',
@@ -365,7 +368,21 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
     });
 
     ws.on('message', (data: RawData) => {
+      aliveSockets.set(ws, true);
       const raw = rawDataToString(data);
+      if (raw === PING_FRAME) {
+        if (ws.readyState === WebSocket.OPEN) ws.send(PONG_FRAME);
+        return;
+      }
+      try {
+        routeMessage(raw);
+      } catch (err) {
+        // One bad message or game bug must not take the whole server (and every table) down.
+        console.error('Gagal memproses pesan WebSocket:', err);
+      }
+    });
+
+    const routeMessage = (raw: string): void => {
       if (isHoldemMessageType(raw)) {
         const heMessage = parseHoldemMessage(raw);
         if (heMessage) {
@@ -396,13 +413,17 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
         return;
       }
       roomManager.handleMessage(clientId, parsed);
-    });
+    };
 
     ws.on('close', () => {
       clients.delete(clientId);
-      roomManager.handleDisconnect(clientId);
-      blackjackManager.handleDisconnect(clientId);
-      holdemManager.handleDisconnect(clientId);
+      for (const manager of [roomManager, blackjackManager, holdemManager]) {
+        try {
+          manager.handleDisconnect(clientId);
+        } catch (err) {
+          console.error('Gagal memproses pemain terputus:', err);
+        }
+      }
     });
 
     ws.on('error', () => {
@@ -501,6 +522,13 @@ function isMainModule(): boolean {
 }
 
 if (isMainModule()) {
+  // Tables live in memory: a crash would drop every player at once. Log and keep serving.
+  process.on('uncaughtException', (err) => {
+    console.error('Galat tak tertangani (server tetap berjalan):', err);
+  });
+  process.on('unhandledRejection', (reason) => {
+    console.error('Promise ditolak tanpa penanganan (server tetap berjalan):', reason);
+  });
   const port = Number(process.env.PORT) || DEFAULT_PORT;
   const app = createAppServer({
     port,

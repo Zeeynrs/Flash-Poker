@@ -315,4 +315,79 @@ describe('WsTransport', () => {
     expect(MockWebSocket.instances).toHaveLength(1);
     transport.dispose();
   });
+
+  function joinedTransport(): { transport: WsTransport; socket: MockWebSocket } {
+    const transport = new WsTransport('ws://localhost:3000/ws');
+    transport.createRoom('Andi', 'ranked');
+    const socket = MockWebSocket.instances.at(-1)!;
+    socket.emitOpen();
+    socket.emitMessage({ type: 'joined', roomCode: 'ABCDE', seatIndex: 0, playerToken: 'tok-1', isHost: true });
+    socket.emitMessage({ type: 'state', state: makeDummyState('playing') });
+    return { transport, socket };
+  }
+
+  it('pings the server and reconnects when a silently dead socket stops answering', () => {
+    const { transport, socket } = joinedTransport();
+
+    vi.advanceTimersByTime(20_000);
+    expect(socket.sent.at(-1)).toBe('{"type":"ping"}');
+    vi.advanceTimersByTime(8_000);
+    expect(socket.closeCalls).toBe(1);
+    expect(transport.getSnapshot().connectionStatus).toBe('reconnecting');
+
+    vi.advanceTimersByTime(1_000);
+    const retry = MockWebSocket.instances.at(-1)!;
+    expect(retry).not.toBe(socket);
+    retry.emitOpen();
+    expect(JSON.parse(retry.sent[0]!)).toMatchObject({ type: 'reconnect_room', roomCode: 'ABCDE', playerToken: 'tok-1' });
+    transport.dispose();
+  });
+
+  it('keeps a socket that answers its pings', () => {
+    const { transport, socket } = joinedTransport();
+    for (let i = 0; i < 5; i++) {
+      vi.advanceTimersByTime(20_000);
+      socket.emitMessage({ type: 'pong' });
+    }
+    expect(socket.closeCalls).toBe(0);
+    expect(MockWebSocket.instances.at(-1)).toBe(socket);
+    expect(transport.getSnapshot().connectionStatus).toBe('connected');
+    transport.dispose();
+  });
+
+  it('reconnects at once when the page becomes visible again instead of waiting out the backoff', () => {
+    const docListeners = new Map<string, () => void>();
+    const winListeners = new Map<string, () => void>();
+    const doc = {
+      visibilityState: 'hidden',
+      addEventListener: (type: string, cb: () => void) => docListeners.set(type, cb),
+      removeEventListener: (type: string) => docListeners.delete(type),
+    };
+    vi.stubGlobal('document', doc);
+    vi.stubGlobal('window', {
+      sessionStorage: storage,
+      location: { protocol: 'http:', host: 'localhost:3000' },
+      addEventListener: (type: string, cb: () => void) => winListeners.set(type, cb),
+      removeEventListener: (type: string) => winListeners.delete(type),
+    });
+
+    const { transport, socket } = joinedTransport();
+    // Phone locked: the socket dies and every retry fails while hidden, without using up attempts.
+    socket.emitDrop();
+    for (let i = 0; i < 15; i++) {
+      vi.advanceTimersByTime(15_000);
+      MockWebSocket.instances.at(-1)!.emitDrop();
+    }
+    expect(storage.getItem(SESSION_STORAGE_KEY)).not.toBeNull();
+    const before = MockWebSocket.instances.length;
+
+    doc.visibilityState = 'visible';
+    docListeners.get('visibilitychange')!();
+    expect(MockWebSocket.instances.length).toBe(before + 1);
+    const resumed = MockWebSocket.instances.at(-1)!;
+    resumed.emitOpen();
+    expect(JSON.parse(resumed.sent[0]!)).toMatchObject({ type: 'reconnect_room', roomCode: 'ABCDE' });
+    transport.dispose();
+    expect(docListeners.size).toBe(0);
+  });
 });

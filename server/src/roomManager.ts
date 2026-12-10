@@ -22,7 +22,8 @@ import {
 } from './protocol';
 
 const SEAT_COUNT = 4;
-const DEFAULT_GRACE_PERIOD_MS = 60_000;
+/** How long a dropped player keeps their seat (phones lock, switch apps, change networks). */
+const DEFAULT_GRACE_PERIOD_MS = 180_000;
 const DEFAULT_BOT_DELAY_MS = 850;
 const DEFAULT_IDLE_TTL_MS = 3_600_000;
 

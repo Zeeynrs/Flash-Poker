@@ -1,4 +1,5 @@
 import { withEquippedLook } from '../cosmetics/store';
+import { isPageHidden, onWake, SocketWatch } from './liveness';
 import type { ConnectionStatus } from './types';
 
 /** Snapshot of an online table (Blackjack, Hold'em, ...). */
@@ -75,6 +76,8 @@ export class RoomTransport<S> {
   private attempts = 0;
   private intentionalClose = false;
   private disposed = false;
+  private watch: SocketWatch | null = null;
+  private readonly stopWake: () => void;
   private snapshot: RoomSnapshot<S> = { state: null, connectionStatus: 'idle', error: null };
 
   constructor(
@@ -83,6 +86,7 @@ export class RoomTransport<S> {
     url?: string,
   ) {
     this.url = url ?? defaultUrl();
+    this.stopWake = onWake(() => this.handleWake());
     const existing = readRoomSession(sessionKey);
     if (existing) {
       this.session = existing;
@@ -101,6 +105,7 @@ export class RoomTransport<S> {
 
   dispose(): void {
     this.disposed = true;
+    this.stopWake();
     this.clearReconnect();
     this.closeSocket();
     this.listeners.clear();
@@ -141,27 +146,49 @@ export class RoomTransport<S> {
     this.socket = ws;
     ws.addEventListener('open', () => {
       if (this.socket !== ws) return;
+      this.watch?.stop();
+      this.watch = new SocketWatch(ws, () => this.handleSocketLost(ws));
       // Join/create/reconnect carry the equipped cosmetics so the rest of the table sees them.
       if (this.pending) ws.send(JSON.stringify(withEquippedLook(this.pending)));
       this.pending = null;
     });
     ws.addEventListener('message', (event) => {
-      if (this.socket === ws) this.handle(String(event.data));
-    });
-    ws.addEventListener('close', () => {
       if (this.socket !== ws) return;
-      this.socket = null;
-      if (this.intentionalClose || this.disposed) return;
-      if (this.session) {
-        this.scheduleReconnect();
-        return;
-      }
-      this.update({
-        ...this.snapshot,
-        connectionStatus: 'error',
-        error: this.snapshot.error ?? 'Gagal terhubung ke server.',
-      });
+      this.watch?.heard();
+      this.handle(String(event.data));
     });
+    ws.addEventListener('close', () => this.handleSocketLost(ws));
+  }
+
+  /** The socket closed on its own or stopped answering pings: resume the seat if we have one. */
+  private handleSocketLost(ws: WebSocket): void {
+    if (this.socket !== ws) return;
+    this.socket = null;
+    this.watch?.stop();
+    this.watch = null;
+    if (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING) ws.close();
+    if (this.intentionalClose || this.disposed) return;
+    if (this.session) {
+      this.scheduleReconnect();
+      return;
+    }
+    this.update({
+      ...this.snapshot,
+      connectionStatus: 'error',
+      error: this.snapshot.error ?? 'Gagal terhubung ke server.',
+    });
+  }
+
+  /** Back from the background or the network returned: check the socket now instead of waiting. */
+  private handleWake(): void {
+    if (this.disposed || !this.session) return;
+    if (this.socket?.readyState === WebSocket.OPEN) {
+      this.watch?.probe();
+      return;
+    }
+    if (this.socket?.readyState === WebSocket.CONNECTING) return;
+    this.attempts = 0;
+    this.open({ type: `${this.prefix}_reconnect`, ...this.session }, 'reconnecting');
   }
 
   private handle(raw: string): void {
@@ -222,7 +249,8 @@ export class RoomTransport<S> {
       return;
     }
     const delay = Math.min(BASE_RECONNECT_DELAY_MS * 2 ** this.attempts, MAX_RECONNECT_DELAY_MS);
-    this.attempts++;
+    // While hidden the phone may have no network; don't use up attempts (wake retries at once).
+    if (!isPageHidden()) this.attempts++;
     this.update({ ...this.snapshot, connectionStatus: 'reconnecting' });
     const session = this.session;
     this.reconnectTimer = setTimeout(() => {
@@ -241,6 +269,8 @@ export class RoomTransport<S> {
 
   private closeSocket(): void {
     this.intentionalClose = true;
+    this.watch?.stop();
+    this.watch = null;
     if (this.socket) {
       this.socket.close();
       this.socket = null;
