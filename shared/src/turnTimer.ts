@@ -1,5 +1,6 @@
 import { SUIT_STRENGTH_MAP, getEffectiveRankValue, sortCardsByRank } from './cards';
 import { findAllPlayableCombos, type BotAction } from './bot';
+import { leavesTwoForLast } from './combos';
 import type { RoundState } from './gameEngine';
 import type { Card, Combo, SuitMode } from './types';
 
@@ -14,7 +15,7 @@ export const COLLECT_THREES_INTRO_MS = 2_600;
 
 /**
  * Action applied when a human player's turn timer runs out:
- * pass when there is a combo on the table, otherwise lead the lowest single card.
+ * pass when there is a combo on the table, otherwise lead the lowest single card that does not leave a 2 for last.
  */
 export function chooseTimeoutAction(state: RoundState, seatIndex: number): BotAction {
   const seat = state.seats[seatIndex];
@@ -24,7 +25,9 @@ export function chooseTimeoutAction(state: RoundState, seatIndex: number): BotAc
   if (state.lastPlayedCombo !== null) {
     return { type: 'pass' };
   }
-  const lowest = sortCardsByRank(seat.hand, state.twoDemoted)[0];
+  const lowest = sortCardsByRank(seat.hand, state.twoDemoted).find(
+    (card) => !leavesTwoForLast(seat.hand, [card], state.twoDemoted),
+  );
   return lowest ? { type: 'play', cardIds: [lowest.id] } : { type: 'pass' };
 }
 

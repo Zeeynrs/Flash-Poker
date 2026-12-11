@@ -78,6 +78,7 @@ Bagikan URL `https://*.trycloudflare.com` yang dihasilkan kepada teman untuk ber
 - **Aturan `2` Turun (Sambungan 5 Kartu `2–3`):**
   - Begitu seseorang memainkan **Straight Flush 5 kartu yang menyambungkan `2` dengan `3`** (`A-2-3-4-5`, `2-3-4-5-6`, `Q-K-A-2-3`, atau `K-A-2-3-4`), untuk sisa ronde tersebut angka **`2` turun menjadi angka terkecil** (`2 < 3 < 4 < ... < A`).
   - Setelah `2` turun, **Bom tidak berlaku lagi** (Four of a Kind dan Straight Flush 5 kartu menjadi kombinasi biasa yang hanya melawan sesamanya). Pada ronde baru berikutnya, `2` kembali menjadi kartu tertinggi.
+- **Kartu `2` Tidak Boleh Disisakan di Akhir:** selama `2` masih menjadi kartu tertinggi, pemain tidak boleh menghabiskan kartu dengan kombinasi yang berisi `2`, dan tidak boleh mengeluarkan kartu yang membuat sisa tangannya hanya kartu `2`. Kartu `2` harus dimainkan lebih dulu. Setelah `2` turun, aturan ini tidak berlaku.
 - **Kena Bom = Ronde Langsung Selesai:** Begitu kartu `2` satuan seseorang dipotong Bom (Four of a Kind / Straight Flush), ronde langsung berakhir. Yang kena bom **Kalah (`-1`)**, pengebom **`+1`**, pemain lain **`0`**; pemain yang sudah habis kartu sebelumnya tetap mendapat skor juaranya. Ronde berikutnya kumpul kartu `3` lagi.
 - **Kumpul `3` & Pembuka `3♠`:**
   - Berlaku pada **ronde pertama** dan **ronde setelah terjadinya Bom** (pemotongan `2` satuan menggunakan Four of a Kind atau Straight Flush).
@@ -91,7 +92,7 @@ Bagikan URL `https://*.trycloudflare.com` yang dihasilkan kepada teman untuk ber
   - Permainan berlanjut sampai 3 pemain habis kartu dan menyisakan 1 pemain yang kalah.
   - **Skor urutan selesai:** Juara 1 **`+2`**, Juara 2 **`+1`**, Juara 3 **`+0`**, Juara 4 (Kalah) **`-1`**. Juara 1 membuka ronde berikutnya jika tidak terjadi Bom.
 
-- **Batas Waktu Giliran:** Setiap pemain manusia punya **30 detik** per giliran (berlaku di Solo maupun Multiplayer, dihitung oleh server). Jika waktu habis: otomatis **Pass** bila ada kombinasi di meja, atau otomatis membuang **1 kartu terkecil** saat giliran bebas.
+- **Batas Waktu Giliran:** Setiap pemain manusia punya **30 detik** per giliran (berlaku di Solo maupun Multiplayer, dihitung oleh server). Jika waktu habis: otomatis **Pass** bila ada kombinasi di meja, atau otomatis membuang **1 kartu terkecil** yang sah saat giliran bebas.
 
 ## 5. Tampilan & Fitur Meja
 

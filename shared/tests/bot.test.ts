@@ -87,6 +87,9 @@ function createMulberry32(seed: number): () => number {
   };
 }
 
+/** rng that never rolls a voluntary pass, so strategy tests stay deterministic. */
+const alwaysFight = () => 0.99;
+
 describe('bot AI', () => {
   describe('findAllPlayableCombos', () => {
     it('enumerates singles, pairs, tris, straight_3, four-of-a-kind, straight_flush_pair, and straight_flush on a free turn', () => {
@@ -116,6 +119,15 @@ describe('bot AI', () => {
       expect(combos).toHaveLength(38);
     });
 
+    it('never offers a play that leaves a 2 for last', () => {
+      const hand = [card(5, 'D'), card(15, 'S')];
+      const free = findAllPlayableCombos(hand, null, 'ranked');
+      expect(free.map((c) => c.cards.map((x) => x.id))).toEqual([['2S']]);
+
+      const demoted = findAllPlayableCombos(hand, null, 'ranked', true);
+      expect(demoted).toHaveLength(2);
+    });
+
     it('filters to strictly beating combos including bombs on single 2 and respects suitMode', () => {
       const hand = [
         card(7, 'D'),
@@ -124,6 +136,7 @@ describe('bot AI', () => {
         card(7, 'S'),
         card(15, 'H'),
         card(15, 'S'),
+        card(9, 'D'),
       ];
       const tableTwoHearts = evaluateCombo([card(15, 'H')], 'ranked')!;
       const tableTwoClubs = evaluateCombo([card(15, 'C')], 'ranked')!;
@@ -163,7 +176,7 @@ describe('bot AI', () => {
         ],
       });
 
-      const action = chooseBotAction(state, 0);
+      const action = chooseBotAction(state, 0, alwaysFight);
       expect(action.type).toBe('play');
       if (action.type === 'play') {
         expect(action.cardIds).toHaveLength(5);
@@ -187,7 +200,7 @@ describe('bot AI', () => {
         ],
       });
 
-      const pairAction = chooseBotAction(stateWithPair, 0);
+      const pairAction = chooseBotAction(stateWithPair, 0, alwaysFight);
       expect(pairAction).toEqual({ type: 'play', cardIds: ['4D', '4C'] });
 
       const stateWithFourKind = makeCustomRoundState({
@@ -207,7 +220,7 @@ describe('bot AI', () => {
         ],
       });
 
-      const fourKindGuardAction = chooseBotAction(stateWithFourKind, 0);
+      const fourKindGuardAction = chooseBotAction(stateWithFourKind, 0, alwaysFight);
       expect(fourKindGuardAction).toEqual({ type: 'play', cardIds: ['4D'] });
     });
 
@@ -222,7 +235,7 @@ describe('bot AI', () => {
         ],
       });
 
-      const action = chooseBotAction(state, 0);
+      const action = chooseBotAction(state, 0, alwaysFight);
       expect(action.type).toBe('play');
       if (action.type === 'play') {
         expect(new Set(action.cardIds)).toEqual(new Set(['7D', '7C', '7H', '7S']));
@@ -244,7 +257,7 @@ describe('bot AI', () => {
         ],
       });
 
-      const action = chooseBotAction(state, 0);
+      const action = chooseBotAction(state, 0, alwaysFight);
       expect(action).toEqual({ type: 'play', cardIds: ['7C'] });
     });
 
@@ -261,7 +274,7 @@ describe('bot AI', () => {
         ],
       });
 
-      const action = chooseBotAction(state, 0);
+      const action = chooseBotAction(state, 0, alwaysFight);
       expect(action).toEqual({ type: 'pass' });
     });
 
@@ -286,7 +299,7 @@ describe('bot AI', () => {
         ],
       });
 
-      const urgentAction = chooseBotAction(urgentState, 0);
+      const urgentAction = chooseBotAction(urgentState, 0, alwaysFight);
       expect(urgentAction.type).toBe('play');
       if (urgentAction.type === 'play') {
         expect(new Set(urgentAction.cardIds)).toEqual(new Set(['8D', '8C', '8H', '8S']));
@@ -312,11 +325,60 @@ describe('bot AI', () => {
         ],
       });
 
-      const controlAction = chooseBotAction(controlState, 0);
+      const controlAction = chooseBotAction(controlState, 0, alwaysFight);
       expect(controlAction.type).toBe('play');
       if (controlAction.type === 'play') {
         expect(new Set(controlAction.cardIds)).toEqual(new Set(['9D', '9C', '9H', '9S']));
       }
+    });
+
+    it('sometimes holds back instead of beating when nobody is close to going out', () => {
+      const state = makeCustomRoundState({
+        currentTurnSeat: 0,
+        lastPlayedSeat: 3,
+        lastPlayedCards: [card(6, 'H')],
+        hands: [
+          [card(4, 'D'), card(7, 'C'), card(10, 'H'), card(14, 'S'), card(15, 'D')],
+          [card(5, 'D'), card(6, 'C'), card(8, 'H'), card(9, 'S'), card(11, 'D')],
+          [card(5, 'C'), card(6, 'D'), card(8, 'S'), card(9, 'H'), card(12, 'C')],
+          [card(10, 'D'), card(11, 'C'), card(12, 'H'), card(13, 'S'), card(14, 'D')],
+        ],
+      });
+
+      expect(chooseBotAction(state, 0, () => 0)).toEqual({ type: 'pass' });
+      expect(chooseBotAction(state, 0, alwaysFight)).toEqual({ type: 'play', cardIds: ['7C'] });
+    });
+
+    it('always fights back when an opponent has <= 3 cards', () => {
+      const state = makeCustomRoundState({
+        currentTurnSeat: 0,
+        lastPlayedSeat: 3,
+        lastPlayedCards: [card(6, 'H'), card(6, 'S')],
+        hands: [
+          [card(4, 'D'), card(7, 'C'), card(7, 'H'), card(10, 'H'), card(14, 'S')],
+          [card(5, 'D'), card(6, 'C'), card(8, 'H'), card(9, 'S'), card(11, 'D')],
+          [card(5, 'C'), card(6, 'D'), card(8, 'S'), card(9, 'H'), card(12, 'C')],
+          [card(10, 'D'), card(11, 'C'), card(12, 'H')],
+        ],
+      });
+
+      expect(chooseBotAction(state, 0, () => 0)).toEqual({ type: 'play', cardIds: ['7C', '7H'] });
+    });
+
+    it('beats a single without splitting a pair when another card can do it', () => {
+      const state = makeCustomRoundState({
+        currentTurnSeat: 0,
+        lastPlayedSeat: 3,
+        lastPlayedCards: [card(6, 'H')],
+        hands: [
+          [card(4, 'D'), card(7, 'C'), card(7, 'H'), card(9, 'S'), card(14, 'S')],
+          [card(5, 'D'), card(6, 'C'), card(8, 'H'), card(9, 'H'), card(11, 'D')],
+          [card(5, 'C'), card(6, 'D'), card(8, 'S'), card(9, 'D'), card(12, 'C')],
+          [card(10, 'D'), card(11, 'C'), card(12, 'H'), card(13, 'S'), card(14, 'D')],
+        ],
+      });
+
+      expect(chooseBotAction(state, 0, alwaysFight)).toEqual({ type: 'play', cardIds: ['9S'] });
     });
 
     it('avoids wasting a straight flush bomb early on a low straight_flush when opponents have > 3 cards and hand is large', () => {
@@ -346,7 +408,7 @@ describe('bot AI', () => {
         ],
       });
 
-      const action = chooseBotAction(state, 0);
+      const action = chooseBotAction(state, 0, alwaysFight);
       expect(action.type).toBe('play');
     });
   });
@@ -364,7 +426,7 @@ describe('bot AI', () => {
         ],
       });
 
-      const singlesAction = chooseBotAction(singlesOnlyState, 0);
+      const singlesAction = chooseBotAction(singlesOnlyState, 0, alwaysFight);
       expect(singlesAction).toEqual({ type: 'play', cardIds: ['2S'] });
 
       // Has a multi-card combo (Pair 5) and a low single (4D) when opponent has 1 card -> plays Pair 5, not 4D
@@ -378,7 +440,7 @@ describe('bot AI', () => {
         ],
       });
 
-      const multiAction = chooseBotAction(multiCardState, 0);
+      const multiAction = chooseBotAction(multiCardState, 0, alwaysFight);
       expect(multiAction.type).toBe('play');
       if (multiAction.type === 'play') {
         expect(new Set(multiAction.cardIds)).toEqual(new Set(['5C', '5H']));
@@ -398,7 +460,7 @@ describe('bot AI', () => {
         ],
       });
 
-      const action = chooseBotAction(state, 0);
+      const action = chooseBotAction(state, 0, alwaysFight);
       expect(action).toEqual({ type: 'play', cardIds: ['2D'] });
     });
 
@@ -415,7 +477,7 @@ describe('bot AI', () => {
       });
 
       // With 2 demoted, bot sheds 2S first on a free turn (lowest rank) instead of 5D
-      const action = chooseBotAction(state, 0);
+      const action = chooseBotAction(state, 0, alwaysFight);
       expect(action).toEqual({ type: 'play', cardIds: ['2S'] });
     });
   });
@@ -450,7 +512,7 @@ describe('bot AI', () => {
           expect(steps).toBeLessThan(maxSteps);
 
           const activeSeat = state.currentTurnSeat;
-          const action = chooseBotAction(state, activeSeat);
+          const action = chooseBotAction(state, activeSeat, rng);
 
           if (action.type === 'play') {
             const res = applyPlay(state, activeSeat, action.cardIds);

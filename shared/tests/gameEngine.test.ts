@@ -588,9 +588,37 @@ describe('gameEngine deterministic round state machine', () => {
       });
     });
 
+    it('forbids leaving a 2 for last: no closing play with a 2, no hand of only 2s', () => {
+      const state = createRoundState({
+        roundNumber: 3,
+        suitMode: 'ranked',
+        seatConfigs: makeSeats([0, 0, 0, 0]),
+        shouldCollectThrees: false,
+        forcedStarterSeat: 0,
+      });
+      const withHand = (hand: Card[], twoDemoted = false) => ({
+        ...state,
+        twoDemoted,
+        lastPlayedCombo: null,
+        lastPlayedSeat: null,
+        seats: state.seats.map((s) => (s.seatIndex === 0 ? { ...s, hand } : s)),
+      });
+
+      const closeWithTwo = applyPlay(withHand([card(15, 'S')]), 0, ['2S']);
+      expect(closeWithTwo.ok).toBe(false);
+      if (!closeWithTwo.ok) expect(closeWithTwo.error).toContain('Kartu 2');
+
+      expect(applyPlay(withHand([card(5, 'D'), card(15, 'S')]), 0, ['5D']).ok).toBe(false);
+      expect(applyPlay(withHand([card(5, 'D'), card(15, 'S')]), 0, ['2S']).ok).toBe(true);
+      expect(applyPlay(withHand([card(5, 'D'), card(5, 'C'), card(15, 'S'), card(15, 'H')]), 0, ['5D', '5C']).ok).toBe(false);
+
+      // Once 2 has dropped to the smallest card the rule no longer applies.
+      expect(applyPlay(withHand([card(15, 'S')], true), 0, ['2S']).ok).toBe(true);
+    });
+
     it('continues playing after 1st & 2nd finish with free turn on next active player until 1 loser remains', () => {
       const fixedDeck = buildFixedDeckFromHands([
-        [card(15, 'S')],
+        [card(14, 'S')],
         [card(4, 'D'), card(8, 'D')],
         [card(5, 'D'), card(7, 'D')],
         [card(6, 'D'), card(9, 'D')],
@@ -608,15 +636,15 @@ describe('gameEngine deterministic round state machine', () => {
       const almostWonState = {
         ...state,
         seats: state.seats.map((s) => {
-          if (s.seatIndex === 0) return { ...s, hand: [card(15, 'S')] };
+          if (s.seatIndex === 0) return { ...s, hand: [card(14, 'S')] };
           if (s.seatIndex === 1) return { ...s, hand: [card(4, 'D'), card(8, 'D')] };
           if (s.seatIndex === 2) return { ...s, hand: [card(5, 'D'), card(7, 'D')] };
           return { ...s, hand: [card(6, 'D'), card(9, 'D')] };
         }),
       };
 
-      // Seat 0 empties hand with 2♠ -> 1st place! Game continues; trick resets so Seat 1 can play anything (4♦)!
-      const win1 = applyPlay(almostWonState, 0, ['2S']);
+      // Seat 0 empties hand with A♠ -> 1st place! Game continues; trick resets so Seat 1 can play anything (4♦)!
+      const win1 = applyPlay(almostWonState, 0, ['AS']);
       expect(win1.ok).toBe(true);
       if (!win1.ok) return;
 
@@ -626,7 +654,7 @@ describe('gameEngine deterministic round state machine', () => {
       expect(win1.state.lastPlayedSeat).toBeNull();
       expect(win1.state.currentTurnSeat).toBe(1);
 
-      // Seat 1 plays 4♦ (free turn even though Seat 0 closed with 2♠!), Seat 2 plays 5♦, Seat 3 plays 6♦ -> wraps to Seat 1 (skips finished Seat 0!)
+      // Seat 1 plays 4♦ (free turn even though Seat 0 closed with A♠!), Seat 2 plays 5♦, Seat 3 plays 6♦ -> wraps to Seat 1 (skips finished Seat 0!)
       const p1 = applyPlay(win1.state, 1, ['4D']);
       expect(p1.ok).toBe(true);
       if (!p1.ok) return;

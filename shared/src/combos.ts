@@ -477,6 +477,26 @@ export function isBombCut(
 /**
  * Return `true` when playing `combo` connects `2` and `3` in a 5-card Straight Flush, demoting `2` to smallest.
  */
+/**
+ * "Kartu 2 tidak boleh disisakan di akhir": while 2 is still the strongest card, a play is illegal if it
+ * empties the hand with a 2 in it, or leaves a hand made only of 2s.
+ */
+export function leavesTwoForLast(
+  hand: readonly Card[],
+  playedCards: readonly Card[],
+  twoDemoted = false,
+): boolean {
+  if (twoDemoted) {
+    return false;
+  }
+  const playedIds = new Set(playedCards.map((card) => card.id));
+  const rest = hand.filter((card) => !playedIds.has(card.id));
+  if (rest.length === 0) {
+    return playedCards.some((card) => card.rank === 15);
+  }
+  return rest.every((card) => card.rank === 15);
+}
+
 export function doesPlayDemoteTwo(combo: Combo): boolean {
   return combo.type === 'straight_flush' && combo.connectsTwoAndThree === true;
 }

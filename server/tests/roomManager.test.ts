@@ -451,14 +451,14 @@ describe('RoomManager', () => {
       manager.handleMessage('c2', { type: 'pass_turn' });
       vi.advanceTimersByTime(100); // Bot 3 passes -> Seat 0 regains control
 
-      // Play Tris A
-      manager.handleMessage('c0', { type: 'play_cards', cardIds: ['AC', 'AH', 'AS'] });
+      // Play Tris 2 (a 2 may not be the closing play)
+      manager.handleMessage('c0', { type: 'play_cards', cardIds: ['2C', '2H', '2S'] });
       manager.handleMessage('c1', { type: 'pass_turn' });
       manager.handleMessage('c2', { type: 'pass_turn' });
       vi.advanceTimersByTime(100); // Bot 3 passes -> Seat 0 regains control
 
-      // Seat 0 closes out 1st place with Tris 2 -> game continues, Seat 1 gets a free turn!
-      manager.handleMessage('c0', { type: 'play_cards', cardIds: ['2C', '2H', '2S'] });
+      // Seat 0 closes out 1st place with Tris A -> game continues, Seat 1 gets a free turn!
+      manager.handleMessage('c0', { type: 'play_cards', cardIds: ['AC', 'AH', 'AS'] });
       expect(harness.lastState('c0').roomPhase).toBe('playing');
       expect(harness.lastState('c0').finishOrder).toEqual([0]);
       expect(harness.lastState('c1').currentTurnSeat).toBe(1);
@@ -736,12 +736,12 @@ describe('RoomManager', () => {
       vi.advanceTimersByTime(50);
       vi.advanceTimersByTime(50);
 
-      manager.handleMessage('c0', { type: 'play_cards', cardIds: ['AC', 'AH', 'AS'] });
+      manager.handleMessage('c0', { type: 'play_cards', cardIds: ['2C', '2H', '2S'] });
       manager.handleMessage('c1', { type: 'pass_turn' });
       vi.advanceTimersByTime(50);
       vi.advanceTimersByTime(50);
 
-      manager.handleMessage('c0', { type: 'play_cards', cardIds: ['2C', '2H', '2S'] });
+      manager.handleMessage('c0', { type: 'play_cards', cardIds: ['AC', 'AH', 'AS'] });
       // Seat 0 finished 1st; convert Seat 1 to Bot so the remaining 3 bots finish the round automatically
       manager.handleMessage('c1', { type: 'leave_room' });
       let guard = 0;

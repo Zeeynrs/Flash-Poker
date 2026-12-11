@@ -10,6 +10,7 @@ import {
   doesPlayDemoteTwo,
   evaluateCombo,
   isBombCut,
+  leavesTwoForLast,
 } from './combos';
 import type {
   Card,
@@ -457,6 +458,10 @@ export function applyPlay(
   const combo = evaluateCombo(selectedCards, state.suitMode, state.twoDemoted);
   if (!combo) {
     return { ok: false, error: 'Kombinasi kartu tidak valid.' };
+  }
+
+  if (leavesTwoForLast(seat.hand, selectedCards, state.twoDemoted)) {
+    return { ok: false, error: 'Kartu 2 tidak boleh disisakan di akhir — mainkan kartu 2 lebih dulu.' };
   }
 
   let bombed = false;

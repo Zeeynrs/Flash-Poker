@@ -3,6 +3,7 @@ import {
   canBeatCombo,
   evaluateCombo,
   isConsecutiveSameSuitThree,
+  leavesTwoForLast,
   matchFiveCardStraightFlush,
   splitStraightFlushThreeAndPair,
 } from './combos';
@@ -138,7 +139,8 @@ function isValidFiveCardTuple(
 }
 
 /**
- * Enumerate all valid Capsa Banting combos from `hand`, filtered to combos that beat `tableCombo` when provided.
+ * Enumerate all legal Capsa Banting combos from `hand`, filtered to combos that beat `tableCombo` when provided
+ * and that do not leave a 2 for last.
  */
 export function findAllPlayableCombos(
   hand: readonly Card[],
@@ -163,6 +165,9 @@ export function findAllPlayableCombos(
       return;
     }
     if (tableCombo !== null && !canBeatCombo(combo, tableCombo, suitMode, twoDemoted)) {
+      return;
+    }
+    if (leavesTwoForLast(hand, cards, twoDemoted)) {
       return;
     }
     combos.push(combo);
@@ -422,6 +427,22 @@ function shouldSpendBombEarly(
   return false;
 }
 
+/**
+ * Chance (0..1) that a relaxed bot passes instead of beating with `combo`: there is always some,
+ * and more when beating would split a pair/tris or spend an A/K.
+ */
+function holdBackChance(combo: Combo, rankCounts: ReadonlyMap<Rank, number>, twoDemoted: boolean): number {
+  let chance = 0.2;
+  if (countBrokenSetPenalty(combo, rankCounts) > 0) chance += 0.3;
+  const effRank =
+    combo.type === 'straight_3' || combo.type === 'straight_flush_pair'
+      ? combo.primaryRank
+      : getEffectiveRankValue(combo.primaryRank, twoDemoted);
+  if (effRank >= 13) chance += 0.2;
+  if (combo.cards.length >= 5) chance -= 0.1; // dumping a big combo is usually worth it
+  return Math.max(0, Math.min(0.7, chance));
+}
+
 function chooseResponseAction(
   playable: readonly Combo[],
   tableCombo: Combo,
@@ -430,6 +451,7 @@ function chooseResponseAction(
   minOpponentCards: number,
   suitMode: SuitMode,
   twoDemoted: boolean,
+  rng: () => number,
 ): BotAction {
   if (playable.length === 0) {
     return { type: 'pass' };
@@ -497,10 +519,22 @@ function chooseResponseAction(
     }
   }
 
-  // Normal response: prefer lowest clean non-power non-bomb beating combo
-  const cleanPick = pickLowest(nonBombNoPowerClean, suitMode, twoDemoted);
+  // Not under pressure: the bot does not always fight back just because it can.
+  const relaxed = minOpponentCards > 3 && hand.length > 3;
+
+  // Normal response: prefer the lowest clean beating combo that keeps pairs/tris intact.
+  const unbroken = nonBombNoPowerClean.filter((combo) => countBrokenSetPenalty(combo, rankCounts) === 0);
+  const cleanPick = pickLowest(unbroken.length > 0 ? unbroken : nonBombNoPowerClean, suitMode, twoDemoted);
   if (cleanPick) {
+    if (relaxed && rng() < holdBackChance(cleanPick, rankCounts, twoDemoted)) {
+      return { type: 'pass' };
+    }
     return toPlayAction(cleanPick);
+  }
+
+  // Only 2s / bombs can beat it: when nobody is close to going out, the bot often saves them.
+  if (relaxed && rng() < 0.5) {
+    return { type: 'pass' };
   }
 
   // Table has a single 2 while 2 is still active: beat with higher 2 or bomb it
@@ -553,7 +587,11 @@ function chooseResponseAction(
 /**
  * Choose a strictly legal casual-smart `BotAction` for `seatIndex` given the current `RoundState`.
  */
-export function chooseBotAction(state: RoundState, seatIndex: number): BotAction {
+export function chooseBotAction(
+  state: RoundState,
+  seatIndex: number,
+  rng: () => number = Math.random,
+): BotAction {
   if (state.phase !== 'playing') {
     return { type: 'pass' };
   }
@@ -589,5 +627,6 @@ export function chooseBotAction(state: RoundState, seatIndex: number): BotAction
     minOpponentCards,
     state.suitMode,
     twoDemoted,
+    rng,
   );
 }

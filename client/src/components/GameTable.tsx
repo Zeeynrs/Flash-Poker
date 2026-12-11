@@ -4,6 +4,7 @@ import {
   describeCombo,
   evaluateCombo,
   formatCardLabel,
+  leavesTwoForLast,
   listSuggestedCombos,
   sortCardsByRank,
   sortCardsBySuit,
@@ -442,7 +443,12 @@ export function GameTable({
     return canBeatCombo(evaluatedCombo, state.lastPlayedCombo, state.suitMode, state.twoDemoted);
   }, [evaluatedCombo, state.lastPlayedCombo, state.suitMode, state.twoDemoted]);
 
-  const canPlayCombo = isViewerTurn && evaluatedCombo !== null && comboBeatsTable;
+  const twoLeftForLast = useMemo(
+    () => selectedCards.length > 0 && leavesTwoForLast(state.hand, selectedCards, state.twoDemoted),
+    [state.hand, selectedCards, state.twoDemoted],
+  );
+
+  const canPlayCombo = isViewerTurn && evaluatedCombo !== null && comboBeatsTable && !twoLeftForLast;
   const canPass = isViewerTurn && state.lastPlayedCombo !== null;
   const noPlayableCombo = useMemo(() => mustPass(state), [state]);
   // One auto-pass per decision; "Main sendiri" cancels it for this decision only.
@@ -542,7 +548,9 @@ export function GameTable({
     hint = { tone: 'info', text: `Tidak ada kartu yang bisa mengalahkan ${tableLabel ?? 'meja'} — pilih Pass` };
   } else if (selectedCards.length > 0 && isPlaying && !viewerFinished) {
     const label = evaluatedCombo ? describeCombo(evaluatedCombo, state.twoDemoted) : null;
-    if (label && comboBeatsTable) {
+    if (label && twoLeftForLast) {
+      hint = { tone: 'bad', text: 'Kartu 2 tidak boleh disisakan di akhir — mainkan kartu 2 lebih dulu' };
+    } else if (label && comboBeatsTable) {
       hint = isViewerTurn
         ? { tone: 'ok', text: tableLabel ? `${label} — bisa mengalahkan ${tableLabel}` : `${label} siap dibanting` }
         : { tone: 'info', text: `${label} — tunggu giliran Anda` };
