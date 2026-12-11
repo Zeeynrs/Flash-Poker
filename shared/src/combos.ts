@@ -124,8 +124,15 @@ function hasUniqueCardIds(cards: readonly Card[]): boolean {
   return true;
 }
 
+/** `true` for 3 rank-sorted cards `3, A, 2`: the wrap-around run `A-2-3`. */
+function isAceTwoThree(sortedNormal: readonly Card[]): boolean {
+  const [c0, c1, c2] = sortedNormal;
+  return sortedNormal.length === 3 && c0?.rank === 3 && c1?.rank === 14 && c2?.rank === 15;
+}
+
 /**
- * Return `true` when 3 rank-sorted cards share the same suit and consecutive ranks (`3-4-5`..`K-A-2`, or `3-4-5`..`Q-K-A` when `twoDemoted` is true).
+ * Return `true` when 3 rank-sorted cards share the same suit and consecutive ranks: `A-2-3` (lowest),
+ * `3-4-5`..`K-A-2`. When `twoDemoted` is true only `3-4-5`..`Q-K-A` count, since 2 no longer follows A.
  */
 export function isConsecutiveSameSuitThree(
   sortedNormal: readonly Card[],
@@ -135,15 +142,33 @@ export function isConsecutiveSameSuitThree(
   if (!c0 || !c1 || !c2 || sortedNormal.length !== 3) {
     return false;
   }
+  if (c0.suit !== c1.suit || c1.suit !== c2.suit) {
+    return false;
+  }
   if (twoDemoted && c2.rank === 15) {
     return false;
   }
-  return (
-    c0.suit === c1.suit &&
-    c1.suit === c2.suit &&
-    c1.rank === c0.rank + 1 &&
-    c2.rank === c1.rank + 1
-  );
+  if (isAceTwoThree(sortedNormal)) {
+    return true;
+  }
+  return c1.rank === c0.rank + 1 && c2.rank === c1.rank + 1;
+}
+
+/**
+ * Top card of a valid 3-card run given rank-sorted: the 3 for `A-2-3` (so it ranks below `3-4-5`),
+ * otherwise the highest card.
+ */
+export function threeRunTopCard(sortedNormal: readonly Card[]): Card {
+  return (isAceTwoThree(sortedNormal) ? sortedNormal[0] : sortedNormal[2])!;
+}
+
+/** Cards of a valid 3-card run in play order (`A-2-3` instead of rank-sorted `3-A-2`). */
+function threeRunInOrder(sortedNormal: Card[]): Card[] {
+  if (!isAceTwoThree(sortedNormal)) {
+    return sortedNormal;
+  }
+  const [three, ace, two] = sortedNormal as [Card, Card, Card];
+  return [ace, two, three];
 }
 
 /**
@@ -199,10 +224,7 @@ export function splitStraightFlushThreeAndPair(
         }
       }
       if (remaining.length === 3 && isConsecutiveSameSuitThree(remaining, twoDemoted)) {
-        const seqTop = remaining[2];
-        if (seqTop) {
-          return { seqTop, pairRank: a.rank };
-        }
+        return { seqTop: threeRunTopCard(remaining), pairRank: a.rank };
       }
     }
   }
@@ -366,12 +388,14 @@ export function evaluateCombo(
       };
     }
     if (isConsecutiveSameSuitThree(sortedNormal, twoDemoted)) {
+      const ordered = threeRunInOrder(sortedNormal);
+      const top = threeRunTopCard(sortedNormal);
       return {
         type: 'straight_3',
-        cards: sortedNormal,
-        primaryRank: c2.rank,
-        primarySuit: c2.suit,
-        tieBreakerRanks: [c2.rank, c1.rank, c0.rank],
+        cards: ordered,
+        primaryRank: top.rank,
+        primarySuit: top.suit,
+        tieBreakerRanks: ordered.map((card) => card.rank).reverse(),
       };
     }
     return null;
@@ -514,11 +538,11 @@ export function describeCombo(combo: Combo, twoDemoted = false): string {
     case 'tris':
       return `Tris ${rankLabel}`;
     case 'straight_3':
-      return `Beruntun ${rankLabel}${formatSuitSymbol(combo.primarySuit)}`;
+      return `Beruntun ${combo.primaryRank === 3 ? 'A-2-3' : rankLabel}${formatSuitSymbol(combo.primarySuit)}`;
     case 'full_house':
       return `Full House ${rankLabel}`;
     case 'straight_flush_pair':
-      return `Beruntun ${rankLabel}${formatSuitSymbol(combo.primarySuit)} + Pair`;
+      return `Beruntun ${combo.primaryRank === 3 ? 'A-2-3' : rankLabel}${formatSuitSymbol(combo.primarySuit)} + Pair`;
     case 'four_kind':
       return twoDemoted ? `4×${rankLabel}` : `Bom 4×${rankLabel}`;
     case 'straight_flush': {

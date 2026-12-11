@@ -128,11 +128,35 @@ describe('combos evaluator & comparator', () => {
 
       // Mixed suits rejected
       expect(evaluateCombo([card(4, 'D'), card(5, 'S'), card(6, 'D')], 'ranked')).toBeNull();
-      // 3-card wrap-arounds remain rejected
-      expect(evaluateCombo([card(14, 'S'), card(15, 'S'), card(3, 'S')], 'ranked')).toBeNull();
+      // 2-3-4 is not a run
       expect(evaluateCombo([card(15, 'S'), card(3, 'S'), card(4, 'S')], 'ranked')).toBeNull();
-      // When 2 is demoted, K-A-2 is no longer high
+      // When 2 is demoted, K-A-2 and A-2-3 are no longer runs
       expect(evaluateCombo([card(13, 'S'), card(14, 'S'), card(15, 'S')], 'ranked', true)).toBeNull();
+      expect(evaluateCombo([card(14, 'S'), card(15, 'S'), card(3, 'S')], 'ranked', true)).toBeNull();
+    });
+
+    it('accepts A-2-3 of one suit as the lowest 3-card run', () => {
+      const a23 = evaluateCombo([card(15, 'H'), card(3, 'H'), card(14, 'H')], 'ranked')!;
+      expect(a23.type).toBe('straight_3');
+      expect(a23.cards.map((c) => c.rank)).toEqual([14, 15, 3]);
+      expect(a23.primaryRank).toBe(3);
+      expect(describeCombo(a23)).toBe('Beruntun A-2-3♥');
+      expect(evaluateCombo([card(14, 'H'), card(15, 'S'), card(3, 'H')], 'ranked')).toBeNull();
+
+      const seq345 = evaluateCombo([card(3, 'D'), card(4, 'D'), card(5, 'D')], 'ranked')!;
+      expect(canBeatCombo(seq345, a23, 'ranked')).toBe(true);
+      expect(canBeatCombo(a23, seq345, 'ranked')).toBe(false);
+      const a23S = evaluateCombo([card(14, 'S'), card(15, 'S'), card(3, 'S')], 'ranked')!;
+      expect(canBeatCombo(a23S, a23, 'ranked')).toBe(true);
+      expect(canBeatCombo(a23S, a23, 'unranked')).toBe(false);
+
+      // Also works as the run of "Beruntun + Pair"
+      const withPair = evaluateCombo(
+        [card(14, 'C'), card(15, 'C'), card(3, 'C'), card(9, 'D'), card(9, 'H')],
+        'ranked',
+      )!;
+      expect(withPair.type).toBe('straight_flush_pair');
+      expect(withPair.primaryRank).toBe(3);
     });
 
     it('only compares against another straight_3 (cannot cross-beat tris) and respects suitMode', () => {

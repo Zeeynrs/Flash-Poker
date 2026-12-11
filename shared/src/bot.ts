@@ -240,6 +240,13 @@ export function findAllPlayableCombos(
         pushIfPlayable([a, b, c]);
       }
     }
+    // Wrap-around A-2-3 (its cards are not adjacent in rank order).
+    const three = suitGroup.find((card) => card.rank === 3);
+    const ace = suitGroup.find((card) => card.rank === 14);
+    const two = suitGroup.find((card) => card.rank === 15);
+    if (three && ace && two && suitGroup.length > 3 && isConsecutiveSameSuitThree([three, ace, two], twoDemoted)) {
+      pushIfPlayable([three, ace, two]);
+    }
   }
 
   // 5-card combos (full_house, straight_flush_pair, straight_flush)

@@ -119,6 +119,12 @@ describe('bot AI', () => {
       expect(combos).toHaveLength(38);
     });
 
+    it('finds the A-2-3 run even when other cards of that suit sit between 3 and A', () => {
+      const hand = [card(3, 'S'), card(7, 'S'), card(10, 'S'), card(14, 'S'), card(15, 'S'), card(9, 'D')];
+      const runs = findAllPlayableCombos(hand, null, 'ranked').filter((c) => c.type === 'straight_3');
+      expect(runs.map((c) => c.cards.map((x) => x.id))).toEqual([['AS', '2S', '3S']]);
+    });
+
     it('never offers a play that leaves a 2 for last', () => {
       const hand = [card(5, 'D'), card(15, 'S')];
       const free = findAllPlayableCombos(hand, null, 'ranked');

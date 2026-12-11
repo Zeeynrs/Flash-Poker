@@ -68,7 +68,7 @@ Bagikan URL `https://*.trycloudflare.com` yang dihasilkan kepada teman untuk ber
   - **Single** (1 kartu), **Pair** (2 kartu sama).
   - **Kombinasi 3 Kartu** *(sejajar, hanya melawan jenis masing-masing)*:
     - **Tris** (3 kartu angka sama) — hanya dilawan dengan Tris lebih tinggi.
-    - **Beruntun 3 Kartu Kembang Sama** (misal `4♠-5♠-6♠`, valid dari `3-4-5` hingga `K-A-2`) — hanya dilawan dengan sesama Beruntun 3 kartu yang lebih tinggi.
+    - **Beruntun 3 Kartu Kembang Sama** (misal `4♠-5♠-6♠`, valid dari `A-2-3` (terkecil), `3-4-5`, hingga `K-A-2`; setelah `2` turun hanya `3-4-5` hingga `Q-K-A`) — hanya dilawan dengan sesama Beruntun 3 kartu yang lebih tinggi.
   - **Kombinasi 5 Kartu** *(terpisah, tidak ada Flush biasa maupun Straight beda kembang)*:
     - **Full House** (`Tris + Pair`) — hanya dilawan dengan sesama Full House.
     - **Beruntun + Pair / Bantalan** (`3 Beruntun kembang sama + Pair`) — hanya dilawan dengan sesama Beruntun + Pair.
