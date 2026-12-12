@@ -30,8 +30,8 @@ export const FACE_SETS: readonly ShopItem<'faces'>[] = [
   { id: 'klasik', category: 'faces', name: 'Klasik', description: 'Tampilan polos bawaan.', price: 0 },
   { id: 'kerajaan', category: 'faces', name: 'Kerajaan', description: 'Raja, ratu, dan ksatria ala kartu remi.', price: 15 },
   { id: 'hewan', category: 'faces', name: 'Hewan Lucu', description: 'Rubah, kucing, dan singa bermahkota.', price: 20 },
-  { id: 'wayang', category: 'faces', name: 'Wayang', description: 'Siluet wayang dengan motif batik parang.', price: 20 },
-  { id: 'neon', category: 'faces', name: 'Neon', description: 'Lampu neon synthwave yang menyala.', price: 50 },
+  { id: 'wayang', category: 'faces', name: 'Wayang', description: 'Tokoh wayang dengan ukiran emas dan kain batik.', price: 20 },
+  { id: 'neon', category: 'faces', name: 'Neon', description: 'Potret futuristis dengan cahaya neon.', price: 50 },
 ];
 
 export const CARD_BACKS: readonly ShopItem<'backs'>[] = [

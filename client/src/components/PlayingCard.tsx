@@ -66,15 +66,16 @@ export function PlayingCard({
   }
 
   const isRed = card.suit === 'D' || card.suit === 'H';
-  const rankLabel = formatRankLabel(card.rank);
+  const { rank } = card;
+  const rankLabel = formatRankLabel(rank);
   const suitSymbol = formatSuitSymbol(card.suit);
   const colorClass = isRed ? styles.red : styles.black;
   const label = `${rankLabel} ${SUIT_NAMES[card.suit]}`;
 
-  const hasArt = activeFaceSet !== 'klasik' && isFaceRank(card.rank);
+  const hasArt = activeFaceSet !== 'klasik' && isFaceRank(rank);
   const content = (
     <>
-      {hasArt && <FaceArt set={activeFaceSet} rank={card.rank} suit={card.suit} className={styles.faceArt} />}
+      {hasArt && <FaceArt set={activeFaceSet} suit={card.suit} rank={rank} className={styles.faceArt} />}
       <span className={`${styles.corner} ${hasArt ? styles.cornerOnArt : ''}`} aria-hidden="true">
         <span className={styles.rank}>{rankLabel}</span>
         <span className={styles.suitSmall}>{suitSymbol}</span>

@@ -39,22 +39,28 @@
 
 .faceArt {
   position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  border-radius: inherit;
+  inset: 2.5% 4%;
+  overflow: hidden;
+  border-radius: calc(var(--w) * .076);
   pointer-events: none;
 }
 
-.corner {
-  z-index: 1;
+.faceArt svg {
+  display: block;
+  width: 100%;
+  height: 100%;
 }
 
-/* Keep the rank/suit readable where it overlaps the picture frame. */
-.cornerOnArt {
-  padding: 1px 1px 2px;
-  border-radius: 4px;
-  background: var(--card-face);
+.faceArt::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 max(1px, calc(var(--w) * .01)) #deb664;
+}
+
+.card:has(.faceArt)::after {
+  display: none;
 }
 
 .red {
@@ -90,6 +96,7 @@
 
 .corner {
   position: absolute;
+  z-index: 1;
   top: calc(var(--w) * 0.07);
   left: calc(var(--w) * 0.08);
   display: flex;
@@ -105,6 +112,26 @@
   right: calc(var(--w) * 0.08);
   bottom: calc(var(--w) * 0.07);
   transform: rotate(180deg);
+}
+
+/* Ivory corner tabs keep both indices separate from the painted artwork. */
+.cornerOnArt {
+  top: 0;
+  left: 0;
+  gap: 0;
+  width: 27%;
+  padding: 3% 0 5%;
+  border-radius: calc(var(--w) * .09) 0 50% 0;
+  background: var(--card-face);
+  box-shadow: 1px 1px 0 #cba055;
+}
+
+.cornerOnArt.cornerBottom {
+  inset: auto 0 0 auto;
+}
+
+.cornerOnArt .rank {
+  font-weight: 800;
 }
 
 .rank {
@@ -135,6 +162,10 @@
 
 .sizeMini .rank {
   font-size: 13px;
+}
+
+.sizeMini .cornerOnArt {
+  width: 40%;
 }
 
 .sizeMini .suitSmall {

@@ -1,4 +1,6 @@
-import { useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Expand, X } from 'lucide-react';
+import { formatRankLabel } from '@capsa/shared';
 import type { CardBackId, Card, FaceSetId, FrameId, Rank, Suit } from '@capsa/shared';
 import { DiamondIcon } from '../cosmetics/Diamond';
 import { AvatarFrame } from '../cosmetics/Frame';
@@ -25,7 +27,7 @@ export interface ShopScreenProps {
 }
 
 const CATEGORIES: { id: ShopCategory; label: string; hint: string }[] = [
-  { id: 'faces', label: 'Kartu J-Q-K', hint: 'Gambar J, Q, dan K di kartumu. Terlihat juga oleh lawan.' },
+  { id: 'faces', label: 'Kartu J-Q-K', hint: 'Ketuk gambar untuk memperbesar. Lawan juga bisa melihat desain yang kamu pakai.' },
   { id: 'backs', label: 'Belakang Kartu', hint: 'Desain kartu tertutupmu. Lawan melihatnya di kursimu.' },
   { id: 'felts', label: 'Warna Meja', hint: 'Warna kain meja di layarmu sendiri, di semua game.' },
   { id: 'frames', label: 'Bingkai Avatar', hint: 'Bingkai di sekeliling avatarmu. Terlihat oleh semua pemain.' },
@@ -63,10 +65,17 @@ function Preview({ item, playerName }: { item: ShopItem; playerName: string }): 
 
 export function ShopScreen({ playerName, onBack }: ShopScreenProps) {
   const cosmetics = useCosmetics();
+  const dialog = useRef<HTMLDialogElement>(null);
+  const [preview, setPreview] = useState<ShopItem<'faces'> | null>(null);
+  const [portraitIndex, setPortraitIndex] = useState(0);
   const [category, setCategory] = useState<ShopCategory>('faces');
   const [notice, setNotice] = useState<string | null>(null);
   const active = CATEGORIES.find((c) => c.id === category)!;
   const items = SHOP_ITEMS[category] as readonly ShopItem[];
+
+  useEffect(() => {
+    if (preview) dialog.current?.showModal();
+  }, [preview]);
 
   const buy = (item: ShopItem) => {
     const error = buyItem(item);
@@ -127,12 +136,27 @@ export function ShopScreen({ playerName, onBack }: ShopScreenProps) {
             const short = item.price - cosmetics.diamonds;
             return (
               <li key={`${category}:${item.id}`} className={`${styles.item} ${equipped ? styles.itemEquipped : ''}`}>
-                <div
-                  className={styles.preview}
-                  data-felt={category === 'felts' ? item.id : undefined}
-                  aria-hidden="true"
-                >
-                  <Preview item={item} playerName={playerName} />
+                <div className={styles.artwork}>
+                  <div
+                    className={styles.preview}
+                    data-felt={category === 'felts' ? item.id : undefined}
+                    aria-hidden="true"
+                  >
+                    <Preview item={item} playerName={playerName} />
+                  </div>
+                  {category === 'faces' && (
+                    <button
+                      className={styles.expand}
+                      aria-label={`Perbesar kartu ${item.name}`}
+                      aria-haspopup="dialog"
+                      onClick={() => {
+                        setPreview(item as ShopItem<'faces'>);
+                        setPortraitIndex(0);
+                      }}
+                    >
+                      <Expand size={16} />
+                    </button>
+                  )}
                 </div>
                 <div className={styles.info}>
                   <div className={styles.nameRow}>
@@ -172,6 +196,38 @@ export function ShopScreen({ playerName, onBack }: ShopScreenProps) {
             );
           })}
         </ul>
+        <dialog
+          ref={dialog}
+          className={styles.gallery}
+          aria-labelledby="portrait-title"
+          onClose={() => setPreview(null)}
+          onClick={(event) => {
+            if (event.target === event.currentTarget) dialog.current?.close();
+          }}
+        >
+          {preview && (
+            <div className={styles.galleryBody}>
+              <header>
+                <h2 id="portrait-title">{preview.name}</h2>
+                <button aria-label="Tutup pratinjau" onClick={() => dialog.current?.close()}><X size={22} /></button>
+              </header>
+              <div className={styles.portraits}>
+                {PREVIEW.map((c, i) => (
+                  <div key={c.id} data-active={portraitIndex === i}>
+                    <PlayingCard card={c} size="table" faceSet={preview.id} />
+                  </div>
+                ))}
+              </div>
+              <div className={styles.rankPicker} role="group" aria-label="Pilih kartu">
+                {PREVIEW.map((c, i) => (
+                  <button key={c.id} aria-pressed={portraitIndex === i} onClick={() => setPortraitIndex(i)}>
+                    {formatRankLabel(c.rank)}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </dialog>
       </main>
     </div>
   );

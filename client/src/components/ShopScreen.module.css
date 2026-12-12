@@ -268,3 +268,117 @@
   .hero { gap: 6px; }
   .balance { align-self: start; }
 }
+
+.artwork {
+  position: relative;
+  container-type: inline-size;
+}
+
+.artwork:has(.expand) .preview {
+  --table-card-w: min(32cqw, 88px);
+  min-height: max(130px, calc(var(--table-card-h) + 66px));
+}
+
+.artwork:has(.expand) .preview > * + * {
+  margin-left: calc(var(--table-card-w) * -.15);
+}
+
+.expand {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: flex-end;
+  padding: 5px;
+  border: none;
+  color: white;
+  background: transparent;
+  cursor: zoom-in;
+}
+
+.expand svg {
+  box-sizing: content-box;
+  padding: 6px;
+  border-radius: 50%;
+  background: #071b17c9;
+}
+
+.expand:hover svg, .expand:focus-visible svg {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.gallery {
+  width: min(800px, 96%);
+  max-width: none;
+  max-height: calc(96 * var(--vh));
+  padding: 0;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-lg);
+  background: var(--panel);
+  color: var(--fg);
+}
+
+.gallery::backdrop { background: #050609d9; }
+:global(html):has(.gallery[open]) { overflow: hidden; }
+
+.galleryBody {
+  padding: 18px 24px 34px;
+  container-type: inline-size;
+}
+
+.gallery header, .portraits, .rankPicker {
+  display: flex;
+  align-items: center;
+}
+
+.gallery header {
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+
+.gallery h2 {
+  margin: 0;
+  font: 700 1.5rem var(--font-heading);
+}
+
+.gallery button {
+  display: grid;
+  place-items: center;
+  min-height: 44px;
+  min-width: 44px;
+  border: 0;
+  border-radius: var(--r-btn);
+  background: var(--sec-face);
+  color: var(--sec-ink);
+}
+
+.gallery button:hover { background: var(--chip-border); }
+
+.portraits {
+  --table-card-w: min(31cqw, calc(51 * var(--vh)));
+  --table-card-h: calc(var(--table-card-w) * 1.42);
+  justify-content: center;
+  gap: 3cqw;
+}
+
+.rankPicker { display: none; }
+
+@container (max-width: 510px) {
+  .portraits {
+    --table-card-w: min(94cqw, calc(43 * var(--vh)), 280px);
+  }
+  .portraits > [data-active='false'] { display: none; }
+  .rankPicker {
+    display: flex;
+    gap: 8px;
+    margin-top: 24px;
+  }
+  .rankPicker button {
+    flex: 1;
+    font: 700 1.2rem var(--font-display);
+  }
+  .rankPicker button[aria-pressed='true'] {
+    background: var(--accent);
+    color: var(--accent-ink);
+  }
+}
