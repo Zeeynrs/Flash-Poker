@@ -15,6 +15,7 @@ import {
 } from '@capsa/shared';
 import { playSound } from '../../audio/sound';
 import { celebrateWin } from '../WinCelebration';
+import { flightLayerClass, flyChips } from '../win/chipFlight';
 import { DIAMONDS_PER_WIN, awardDiamonds, hashKey } from '../../cosmetics/store';
 import { addChips, formatChips, spendChips, useChips } from '../../wallet/wallet';
 import { Button3D } from '../Button3D';
@@ -27,6 +28,7 @@ import {
   ChipStack,
   DealerHand,
   HandView,
+  blackjackWinShow,
   dealerTotalLabel,
   totalLabel,
 } from './parts';
@@ -52,6 +54,7 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
   const [lastBet, setLastBet] = useState(0);
   const [notice, setNotice] = useState<string | null>(null);
   const [shuffled, setShuffled] = useState(false);
+  const flightRef = useRef<HTMLDivElement>(null);
 
   const setRound = useCallback((next: BlackjackRound | null) => {
     roundRef.current = next;
@@ -74,10 +77,10 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
       if (fresh && net > 0) {
         celebrated = true;
         const natural = seat.hands.some((h) => h.outcome === 'blackjack');
-        window.setTimeout(
-          () => celebrateWin({ title: natural ? 'BLACKJACK!' : 'MENANG!', detail: `+${formatChips(net)} chip`, big: natural }),
-          200,
-        );
+        // A natural is decided while the opening cards are still flying in, so wait for them.
+        const wait = natural ? 900 : 250;
+        flyChips(flightRef, 'dealer', 'bet', { delay: wait, label: `+${formatChips(net)}`, count: natural ? 18 : 12 });
+        window.setTimeout(() => celebrateWin(blackjackWinShow(seat.hands, net)), wait + 750);
       }
     }
     if (!celebrated) window.setTimeout(() => playSound(net > 0 ? 'finish' : net === 0 ? 'select' : 'pass'), 200);
@@ -188,11 +191,12 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
       <ScreenHeader title="Blackjack · Solo" onBack={onBack} backLabel="Menu Blackjack" />
 
       <main className={styles.main}>
+        <div ref={flightRef} className={flightLayerClass} aria-hidden="true" />
         <section className={styles.table} aria-label="Meja blackjack">
           <Table3D className={`${styles.felt} casino-felt`} shape="half" seatAngles={BJ_SOLO_SEAT_ANGLES} />
 
           <div className={styles.dealer}>
-            <span className={styles.nameTag}>Bandar</span>
+            <span className={styles.nameTag} data-fly="dealer">Bandar</span>
             <div className={styles.handRow}>
               {round ? (
                 <DealerHand cards={round.dealer.map((card, i) => (i === 1 && !round.holeRevealed ? null : card))} />
@@ -227,7 +231,7 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
               )}
             </div>
 
-            <div className={`${styles.betRing} ${bet > 0 ? styles.betRingOn : ''}`}>
+            <div className={`${styles.betRing} ${bet > 0 ? styles.betRingOn : ''}`} data-fly="bet">
               {bet > 0 && <ChipStack amount={bet} />}
             </div>
             <span className={styles.nameTag}>

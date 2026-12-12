@@ -279,6 +279,81 @@
   opacity: 0.78;
 }
 
+/* The round's first finisher wears a crown that drops onto the avatar. */
+.champion {
+  position: absolute;
+  z-index: 3;
+  left: 50%;
+  bottom: 70%;
+  width: 64%;
+  translate: -50% 0;
+}
+
+.championCrown {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  transform-origin: 50% 100%;
+  filter: drop-shadow(0 3px 5px rgba(0, 0, 0, 0.5));
+  animation: championCrown 0.95s 0.35s both;
+}
+
+.champion::before,
+.champion::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 150%;
+  width: 190%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border: 4px solid #ffd75e;
+  border-radius: 50%;
+  opacity: 0;
+  animation: championRing 0.9s 0.68s ease-out 2 both;
+}
+
+.champion::after {
+  border-width: 2px;
+  animation-delay: 0.88s;
+}
+
+@keyframes championCrown {
+  0% {
+    opacity: 0;
+    transform: translateY(-260%) rotate(-28deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  38% {
+    transform: none;
+  }
+  46% {
+    transform: scale(1.22, 0.68);
+  }
+  64% {
+    transform: translateY(-26%) rotate(9deg);
+  }
+  80% {
+    transform: scale(1.08, 0.9);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes championRing {
+  0% {
+    opacity: 0.95;
+    scale: 0.5;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+
 .avatarWrap {
   position: relative;
 }
@@ -303,6 +378,16 @@
 
 .avatarActive {
   background: conic-gradient(var(--ring) calc(var(--pct, 1) * 360deg), rgba(127, 127, 127, 0.28) 0);
+}
+
+/* The glow is drawn once and only fades: animating box-shadow itself repaints every frame. */
+.avatarActive::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 18px 2px color-mix(in srgb, var(--ring) 55%, transparent);
+  pointer-events: none;
   animation: turnGlow 1.6s ease-in-out infinite;
 }
 
@@ -335,10 +420,10 @@
 @keyframes turnGlow {
   0%,
   100% {
-    box-shadow: 0 0 0 0 rgba(255, 210, 80, 0);
+    opacity: 0;
   }
   50% {
-    box-shadow: 0 0 18px 2px color-mix(in srgb, var(--ring) 55%, transparent);
+    opacity: 1;
   }
 }
 
@@ -367,6 +452,12 @@
   color: var(--accent-ink);
 }
 
+/* Below the crown instead of over it. */
+.rankBadge.rankBadgeFirst {
+  top: 34%;
+  left: calc(100% - 8px);
+}
+
 .passBadge {
   top: auto;
   bottom: -2px;
@@ -380,6 +471,11 @@
 .seat_right .passBadge {
   left: auto;
   right: calc(100% - 16px);
+}
+
+.seat_right .rankBadge.rankBadgeFirst {
+  left: auto;
+  right: calc(100% - 8px);
 }
 
 @keyframes wiggle {
@@ -1584,6 +1680,9 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tableShake,
+  .championCrown,
+  .champion::before,
+  .champion::after,
   .seatBombed .avatar,
   .selfPanel.seatBombed,
   .seatBomber .seatPlate,
@@ -1594,7 +1693,7 @@
   .bubble,
   .lowBadge,
   .turnBannerSelf,
-  .avatarActive,
+  .avatarActive::before,
   .popover,
   .hint {
     animation: none;

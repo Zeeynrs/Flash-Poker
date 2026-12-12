@@ -15,6 +15,7 @@ import {
 import type { ConnectionStatus } from '../transport/types';
 import { playSound, useSoundEnabled } from '../audio/sound';
 import { celebrateWin } from './WinCelebration';
+import { Crown } from './win/Crown';
 import { useTheme } from '../theme/themes';
 import { AvatarFrame } from '../cosmetics/Frame';
 import { DIAMONDS_PER_WIN, awardDiamonds, hashKey, seatFaceSet, useEquippedFrame } from '../cosmetics/store';
@@ -83,12 +84,15 @@ function Avatar({
   active,
   size = 'md',
   frame,
+  champion = false,
 }: {
   seat: SeatSnapshot;
   countdown: TurnCountdown;
   active: boolean;
   size?: 'md' | 'sm';
   frame: SeatSnapshot['frame'];
+  /** Finished first this round: wears the crown. */
+  champion?: boolean;
 }) {
   const timed = active && countdown.seatIndex === seat.seatIndex && countdown.limitMs > 0;
   const fraction = timed ? countdown.fraction : active ? 1 : 0;
@@ -106,6 +110,11 @@ function Avatar({
     >
       <span className={styles.avatarFace}>{initials(seat.name)}</span>
       <AvatarFrame frame={frame} />
+      {champion && (
+        <span className={styles.champion}>
+          <Crown className={styles.championCrown} />
+        </span>
+      )}
     </span>
   );
 }
@@ -149,7 +158,7 @@ function OpponentSeat({
         styles[`seat_${position}`],
         isTurn ? styles.seatTurn : '',
         passed ? styles.seatPassed : '',
-        finishRank !== null && !blast ? styles.seatDone : '',
+        finishRank !== null && finishRank !== 1 && !blast ? styles.seatDone : '',
         blast === 'bombed' ? styles.seatBombed : '',
         blast === 'bomber' ? styles.seatBomber : '',
       ]
@@ -158,14 +167,16 @@ function OpponentSeat({
       aria-label={`${seat.name}, ${seat.cardCount} kartu${isTurn ? ', sedang giliran' : ''}`}
     >
       <div className={styles.avatarWrap}>
-        <Avatar seat={seat} countdown={countdown} active={isTurn} frame={seat.frame} />
+        <Avatar seat={seat} countdown={countdown} active={isTurn} frame={seat.frame} champion={finishRank === 1 && !seat.bombRole} />
         {lowCards && <span className={styles.lowBadge}>Tinggal {seat.cardCount}!</span>}
         {seat.bombRole === 'bombed' ? (
           <span className={styles.lowBadge}>Kena bom!</span>
         ) : seat.bombRole === 'bomber' ? (
           <span className={styles.rankBadge}>Pengebom!</span>
         ) : (
-          finishRank !== null && <span className={styles.rankBadge}>Juara {finishRank}</span>
+          finishRank !== null && (
+            <span className={`${styles.rankBadge} ${finishRank === 1 ? styles.rankBadgeFirst : ''}`}>Juara {finishRank}</span>
+          )
         )}
         {passed && <span className={styles.passBadge}>PASS</span>}
       </div>
@@ -362,7 +373,20 @@ export function GameTable({
   }, [state]);
   const showIntro = introRound === state.roundNumber;
 
-  // Bomb blast: plays on every player's screen when the shared state says the round ended by a bomb.
+  // Celebrate the moment the viewer runs out of cards first, not only when the whole round ends.
+  // Only a change seen live counts, so a refresh or reconnect never replays it.
+  const firstFinisher = state.finishOrder[0] ?? null;
+  const seenFirstRef = useRef({ round: state.roundNumber, seat: firstFinisher });
+  const celebratedRoundRef = useRef<number | null>(null);
+  useEffect(() => {
+    const before = seenFirstRef.current;
+    seenFirstRef.current = { round: state.roundNumber, seat: firstFinisher };
+    if (before.round !== state.roundNumber || before.seat !== null || firstFinisher !== state.viewerSeatIndex) return;
+    celebratedRoundRef.current = state.roundNumber;
+    // Let the last cards land on the table first.
+    window.setTimeout(() => celebrateWin({ title: 'JUARA 1!', detail: 'Kartu habis duluan', big: true, piece: 'crown' }), 450);
+  }, [state.roundNumber, firstFinisher, state.viewerSeatIndex]);
+
   // +5 diamonds for finishing first. The key is built from the round's own data, so the same win
   // is never paid twice (refresh, reconnect) while a new deal always gets a new key.
   useEffect(() => {
@@ -376,10 +400,13 @@ export function GameTable({
       DIAMONDS_PER_WIN,
       'Juara 1 Capsa',
     );
-    if (fresh) celebrateWin({ title: 'JUARA 1!', detail: 'Kartu habis duluan', big: true });
+    if (fresh && celebratedRoundRef.current !== summary.roundNumber) {
+      celebrateWin({ title: 'JUARA 1!', detail: 'Kartu habis duluan', big: true, piece: 'crown' });
+    }
   }, [state.roomPhase, state.roundSummary, state.viewerSeatIndex, state.roomCode]);
 
   const myFrame = useEquippedFrame();
+  // Bomb blast: plays on every player's screen when the shared state says the round ended by a bomb.
   const bombEnd = state.roomPhase === 'round_end' ? (state.roundSummary?.bombEnd ?? null) : null;
   const [blastRound, setBlastRound] = useState<number | null>(null);
   const blastSeenRef = useRef<number | null>(null);
@@ -880,7 +907,14 @@ export function GameTable({
               }`}
             >
               {viewerSeat && (
-                <Avatar seat={viewerSeat} countdown={countdown} active={isViewerTurn} size="sm" frame={myFrame} />
+                <Avatar
+                  seat={viewerSeat}
+                  countdown={countdown}
+                  active={isViewerTurn}
+                  size="sm"
+                  frame={myFrame}
+                  champion={viewerSeat.finishRank === 1 && !viewerSeat.bombRole}
+                />
               )}
               <div className={styles.selfText}>
                 <span className={styles.selfName}>

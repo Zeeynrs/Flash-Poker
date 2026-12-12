@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import {
   evaluateBestHand,
   formatRankLabel,
@@ -10,6 +10,7 @@ import {
 } from '@capsa/shared';
 import { playSound } from '../../audio/sound';
 import { celebrateWin } from '../WinCelebration';
+import { flightLayerClass, flyChips } from '../win/chipFlight';
 import { AvatarFrame } from '../../cosmetics/Frame';
 import { DIAMONDS_PER_WIN, awardDiamonds, hashKey, seatCardBack, seatFaceSet, useEquippedFrame } from '../../cosmetics/store';
 import { formatChips } from '../../wallet/wallet';
@@ -81,7 +82,14 @@ function useCountdown(state: HoldemTableState) {
   return countdown;
 }
 
-function useHoldemSounds(state: HoldemTableState): void {
+/** The five cards behind a winner's hand; empty when everyone else folded (nothing was shown). */
+function winningCards(seat: HoldemSeatView, community: readonly Card[]): readonly Card[] {
+  const hole = seat.hole.filter((c): c is Card => c !== null);
+  if (seat.won <= 0 || !seat.handLabel || hole.length !== 2 || community.length < 3) return [];
+  return evaluateBestHand([...hole, ...community]).cards;
+}
+
+function useHoldemSounds(state: HoldemTableState, flightRef: RefObject<HTMLDivElement | null>): void {
   const prev = useRef<HoldemTableState | null>(null);
   useEffect(() => {
     const before = prev.current;
@@ -95,6 +103,12 @@ function useHoldemSounds(state: HoldemTableState): void {
     }
     if (state.phase === 'between' && before.phase === 'playing') {
       const me = state.seats[state.viewerSeatIndex];
+      // At a showdown the winning cards light up first, then the pot moves.
+      const showdown = state.seats.some((s) => s.handLabel);
+      const wait = showdown ? 800 : 200;
+      for (const seat of state.seats) {
+        if (seat.won > 0) flyChips(flightRef, 'pot', `seat-${seat.seatIndex}`, { delay: wait, label: `+${formatChips(seat.won)}`, count: 14 });
+      }
       let celebrated = false;
       if (me?.inHand && me.won > 0) {
         const board = state.community.map((c) => c.id).join(',');
@@ -105,8 +119,18 @@ function useHoldemSounds(state: HoldemTableState): void {
         );
         if (fresh) {
           celebrated = true;
-          const won = me.won;
-          window.setTimeout(() => celebrateWin({ title: 'MENANG POT!', detail: `+${formatChips(won)} chip` }), 200);
+          const cards = winningCards(me, state.community);
+          const gain = `+${formatChips(me.won)} chip`;
+          window.setTimeout(
+            () =>
+              celebrateWin(
+                cards.length > 0
+                  ? { title: 'MENANG POT!', detail: `${me.handLabel} · ${gain}`, cards }
+                  : { title: 'MENANG POT!', detail: gain, piece: 'chips', brief: true },
+              ),
+            // After a fold the next hand starts in 2.5 s, so that show has to be quick.
+            wait + (showdown ? 800 : 450),
+          );
         }
       }
       if (me?.inHand && !celebrated) window.setTimeout(() => playSound(me.won > 0 ? 'finish' : 'pass'), 200);
@@ -119,11 +143,13 @@ function Seat({
   pos,
   state,
   countdown,
+  showdownClass,
 }: {
   seat: HoldemSeatView;
   pos: number;
   state: HoldemTableState;
   countdown: number | null;
+  showdownClass: (card: Card) => string | undefined;
 }) {
   const isTurn = state.turnSeat === seat.seatIndex;
   const isSelf = seat.seatIndex === state.viewerSeatIndex;
@@ -168,7 +194,7 @@ function Seat({
                 card={card}
                 size="table"
                 faceSet={seatFaceSet(seat, state.viewerSeatIndex)}
-                className={styles.reveal}
+                className={`${styles.reveal} ${showdownClass(card) ?? ''}`}
               />
             ) : (
               <PlayingCard key={`b${i}`} faceDown size="table" cardBack={seatCardBack(seat, state.viewerSeatIndex)} />
@@ -178,6 +204,7 @@ function Seat({
       )}
       <span
         className={`${styles.avatar} ${isTurn ? styles.avatarTurn : ''}`}
+        data-fly={`seat-${seat.seatIndex}`}
         style={{ '--avatar-bg': SEAT_COLORS[seat.seatIndex % SEAT_COLORS.length], '--pct': ring } as CSSProperties}
         aria-hidden="true"
       >
@@ -220,7 +247,8 @@ export function HoldemTable({
 }: HoldemTableProps) {
   const countdown = useCountdown(state);
   const myFrame = useEquippedFrame();
-  useHoldemSounds(state);
+  const flightRef = useRef<HTMLDivElement>(null);
+  useHoldemSounds(state, flightRef);
   const [confirmLeave, setConfirmLeave] = useState(false);
   const me = state.seats[state.viewerSeatIndex]!;
   const legal = state.legal;
@@ -263,6 +291,12 @@ export function HoldemTable({
   }, [state.seats, state.viewerSeatIndex]);
 
   const winners = state.phase === 'between' ? state.seats.filter((s) => s.won > 0) : [];
+  const litCards = useMemo(
+    () => new Set(state.phase === 'between' ? state.seats.flatMap((s) => winningCards(s, state.community).map((c) => c.id)) : []),
+    [state.phase, state.seats, state.community],
+  );
+  /** At a showdown the winning five stand out and the rest step back. */
+  const showdownClass = (card: Card) => (litCards.size === 0 ? '' : litCards.has(card.id) ? styles.cardLit : styles.cardDim);
   const leave = () => {
     if (!confirmLeave && me.inHand && state.phase === 'playing') {
       setConfirmLeave(true);
@@ -330,14 +364,24 @@ export function HoldemTable({
       )}
 
       <main className={`${styles.main} ${styles.tableMain}`}>
+        <div ref={flightRef} className={flightLayerClass} aria-hidden="true" />
         <section className={styles.table} aria-label="Meja Texas Hold'em">
           <Table3D className={`${styles.felt} casino-felt`} seatAngles={HOLDEM_SEAT_ANGLES} variant="overhead" />
           {ordered.map((seat, pos) =>
-            pos === 0 ? null : <Seat key={seat.seatIndex} seat={seat} pos={pos} state={state} countdown={countdown?.fraction ?? null} />,
+            pos === 0 ? null : (
+              <Seat
+                key={seat.seatIndex}
+                seat={seat}
+                pos={pos}
+                state={state}
+                countdown={countdown?.fraction ?? null}
+                showdownClass={showdownClass}
+              />
+            ),
           )}
 
           <div className={styles.center}>
-            <span className={styles.pot}>
+            <span className={`${styles.pot} ${winners.length > 0 ? styles.potWon : ''}`} data-fly="pot">
               <span className={styles.chip} aria-hidden="true" />
               Pot {formatChips(state.pot)}
             </span>
@@ -345,7 +389,7 @@ export function HoldemTable({
               {[0, 1, 2, 3, 4].map((i) => {
                 const card = state.community[i];
                 return card ? (
-                  <PlayingCard key={card.id} card={card} size="table" className={styles.boardCard} />
+                  <PlayingCard key={card.id} card={card} size="table" className={`${styles.boardCard} ${showdownClass(card) ?? ''}`} />
                 ) : (
                   <span key={`slot${i}`} className={styles.slot} />
                 );
@@ -386,7 +430,10 @@ export function HoldemTable({
           <div className={styles.selfRow}>
             <div className={styles.selfInfo}>
               <span
-                className={`${styles.avatar} ${state.turnSeat === me.seatIndex ? styles.avatarTurn : ''}`}
+                className={`${styles.avatar} ${state.turnSeat === me.seatIndex ? styles.avatarTurn : ''} ${
+                  winners.includes(me) ? styles.avatarWinner : ''
+                }`}
+                data-fly={`seat-${me.seatIndex}`}
                 style={
                   {
                     '--avatar-bg': SEAT_COLORS[me.seatIndex % SEAT_COLORS.length],
@@ -415,7 +462,7 @@ export function HoldemTable({
                     key={card.id}
                     card={card}
                     size="hand"
-                    className={`${styles.myCard} ${me.folded ? styles.myCardFolded : ''}`}
+                    className={`${styles.myCard} ${me.folded ? styles.myCardFolded : (showdownClass(card) ?? '')}`}
                     style={{ '--fan-rot': `${i === 0 ? -5 : 5}deg` } as CSSProperties}
                   />
                 ))

@@ -3,6 +3,7 @@ import { blackjackTotal, type BlackjackAction, type BlackjackHand, type Card } f
 import { formatChips } from '../../wallet/wallet';
 import type { FaceSetId } from '../../cosmetics/FaceArt';
 import { PlayingCard } from '../PlayingCard';
+import type { WinCelebrationOptions } from '../WinCelebration';
 import styles from '../BlackjackScreen.module.css';
 
 export const CHIP_VALUES = [10, 25, 50, 100, 500] as const;
@@ -43,6 +44,18 @@ export function outcomeLabel(hand: BlackjackHand): { text: string; tone: Outcome
     default:
       return null;
   }
+}
+
+/** What the win overlay shows for a won round: the hand that won and how much it made. */
+export function blackjackWinShow(hands: readonly BlackjackHand[], net: number): WinCelebrationOptions {
+  const natural = hands.find((h) => h.outcome === 'blackjack');
+  const best = natural ?? hands.find((h) => h.outcome === 'win');
+  return {
+    title: natural ? 'BLACKJACK!' : 'MENANG!',
+    detail: `+${formatChips(net)} chip`,
+    big: natural !== undefined,
+    ...(best ? { cards: best.cards } : {}),
+  };
 }
 
 /** Fly-in delay so the opening deal goes player, dealer, player, dealer. */

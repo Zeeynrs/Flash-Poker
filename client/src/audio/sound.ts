@@ -10,6 +10,7 @@ export type SoundKind =
   | 'select'
   | 'flick'
   | 'sweep'
+  | 'chips'
   | 'win'
   | 'bigwin';
 
@@ -153,6 +154,13 @@ export function playSound(kind: SoundKind): void {
       break;
     case 'tick':
       tone(audio, t, 1000, 0.04, 0.05, 'square');
+      break;
+    case 'chips':
+      // A handful of chips clinking together.
+      for (let i = 0; i < 9; i++) {
+        tone(audio, t + 0.1 + i * 0.06, 2600 + ((i * 613) % 1500), 0.05, 0.045, 'triangle');
+        noise(audio, t + 0.1 + i * 0.06, 0.02, 0.07, 6500);
+      }
       break;
     case 'win':
       // Rising arpeggio, a held major chord and a sprinkle of coin chimes.

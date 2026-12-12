@@ -586,6 +586,11 @@
 }
 
 /* Calm version: the place stays, the movement stops. */
+/* Pauses while a win is celebrated in front of it. */
+:global([data-celebrating]) .scene * {
+  animation-play-state: paused !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .scene,
   .scene * {

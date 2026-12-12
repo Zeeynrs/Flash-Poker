@@ -1,0 +1,30 @@
+.layer {
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.chip {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 26px;
+  height: 26px;
+  border: 4px dashed #fff;
+  border-radius: 50%;
+  background: var(--chip);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.35), 0 3px 0 rgba(0, 0, 0, 0.4), 0 8px 12px rgba(0, 0, 0, 0.35);
+  will-change: transform;
+}
+
+.label {
+  position: absolute;
+  padding: 2px 12px;
+  border-radius: 999px;
+  background: #14100a;
+  box-shadow: 0 0 0 2px #ffd75e, 0 6px 16px rgba(0, 0, 0, 0.45);
+  color: #ffe08a;
+  font: 800 1.05rem/1.5 var(--font-display);
+  white-space: nowrap;
+}

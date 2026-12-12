@@ -1,5 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import type { Card } from '@capsa/shared';
 import { playSound } from '../audio/sound';
+import { PlayingCard } from './PlayingCard';
+import { Crown } from './win/Crown';
 import styles from './WinCelebration.module.css';
 
 export interface WinCelebrationOptions {
@@ -9,13 +12,19 @@ export interface WinCelebrationOptions {
   detail?: string;
   /** Longer show with more coins and a bigger fanfare (blackjack, royal flush, ...). */
   big?: boolean;
+  /** Short show for small, frequent wins. */
+  brief?: boolean;
+  /** Showpiece above the headline: a crown that drops in, or stacks of chips. */
+  piece?: 'crown' | 'chips';
+  /** Winning cards, thrown down one by one above the headline (instead of `piece`). */
+  cards?: readonly Card[];
 }
 
-interface Shown {
+interface Shown extends WinCelebrationOptions {
   id: number;
   title: string;
-  detail: string | undefined;
   big: boolean;
+  ms: number;
 }
 
 const listeners = new Set<(options: WinCelebrationOptions) => void>();
@@ -32,8 +41,9 @@ function prefersReducedMotion(): boolean {
   return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 }
 
-const SHOW_MS = 2600;
-const BIG_SHOW_MS = 3400;
+const BRIEF_SHOW_MS = 1850;
+const SHOW_MS = 2900;
+const BIG_SHOW_MS = 3800;
 
 /** Full-screen win overlay (headline, coin and confetti shower, fanfare). It never blocks taps. */
 export function WinCelebration() {
@@ -46,10 +56,11 @@ export function WinCelebration() {
     const listener = (options: WinCelebrationOptions) => {
       const id = ++counter;
       const big = options.big === true;
-      setShown({ id, title: options.title ?? 'MENANG!', detail: options.detail, big });
+      const ms = big ? BIG_SHOW_MS : options.brief ? BRIEF_SHOW_MS : SHOW_MS;
+      setShown({ ...options, id, title: options.title ?? 'MENANG!', big, ms });
       playSound(big ? 'bigwin' : 'win');
       window.clearTimeout(timer);
-      timer = window.setTimeout(() => setShown((s) => (s?.id === id ? null : s)), big ? BIG_SHOW_MS : SHOW_MS);
+      timer = window.setTimeout(() => setShown((s) => (s?.id === id ? null : s)), ms);
     };
     listeners.add(listener);
     return () => {
@@ -60,22 +71,100 @@ export function WinCelebration() {
 
   const showId = shown?.id;
   const big = shown?.big ?? false;
+  const ms = shown?.ms ?? SHOW_MS;
   useEffect(() => {
     const canvas = canvasRef.current;
     if (showId === undefined || !canvas || prefersReducedMotion()) return;
-    return runShower(canvas, big);
-  }, [showId, big]);
+    return runShower(canvas, big, ms - 300);
+  }, [showId, big, ms]);
+
+  // The backdrop holds still behind the show (TableAmbience.module.css), leaving the device free to draw it smoothly.
+  const showing = shown !== null;
+  useEffect(() => {
+    if (!showing) return;
+    document.documentElement.dataset.celebrating = '';
+    return () => {
+      delete document.documentElement.dataset.celebrating;
+    };
+  }, [showing]);
 
   if (!shown) return null;
   return (
-    <div key={shown.id} className={`${styles.overlay} ${shown.big ? styles.big : ''}`} role="status" aria-live="polite">
+    <div
+      key={shown.id}
+      className={`${styles.overlay} ${shown.big ? styles.big : ''}`}
+      style={{ '--show': `${shown.ms}ms` } as CSSProperties}
+      role="status"
+      aria-live="polite"
+    >
       <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" />
       <div className={styles.banner}>
         <span className={styles.rays} aria-hidden="true" />
-        <span className={styles.title}>{shown.title}</span>
+        {shown.cards?.length ? (
+          <ThrownCards cards={shown.cards} />
+        ) : shown.piece === 'crown' ? (
+          <span className={styles.crownDrop} aria-hidden="true">
+            <span className={styles.shock} />
+            <Crown className={styles.crown} />
+          </span>
+        ) : shown.piece === 'chips' ? (
+          <ChipTowers />
+        ) : null}
+        <span className={styles.title}>
+          {/* The outline is its own layer: stroking the gradient text would show every overlap inside the letters. */}
+          <span className={styles.titleEdge} aria-hidden="true">
+            {shown.title}
+          </span>
+          <span className={styles.titleFill}>{shown.title}</span>
+        </span>
         {shown.detail && <span className={styles.detail}>{shown.detail}</span>}
       </div>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------- showpieces
+
+function ThrownCards({ cards }: { cards: readonly Card[] }) {
+  const middle = (cards.length - 1) / 2;
+  return (
+    <span className={styles.cards} style={{ '--count': cards.length } as CSSProperties} aria-hidden="true">
+      {cards.map((card, i) => (
+        <span
+          key={card.id}
+          className={styles.thrown}
+          style={{ '--i': i, '--rot': `${(i - middle) * 7}deg`, '--drop': `${Math.abs(i - middle) ** 2 * 4}px` } as CSSProperties}
+        >
+          <PlayingCard card={card} size="table" />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/** Chips per stack and their colour. */
+const TOWERS = [
+  { height: 4, color: '#2f6fd6' },
+  { height: 7, color: '#d63b3b' },
+  { height: 5, color: '#1f9d55' },
+];
+
+function ChipTowers() {
+  return (
+    <span className={styles.towers} aria-hidden="true">
+      {TOWERS.map((tower, t) => (
+        <span key={tower.color} className={styles.tower}>
+          {Array.from({ length: tower.height }, (_, i) => (
+            <svg key={i} className={styles.towerChip} style={{ '--n': i, '--i': i * 3 + t } as CSSProperties} viewBox="0 0 60 32">
+              <path d="M2,14 V20 A28,11 0 0 0 58,20 V14 Z" fill={tower.color} stroke="#1a120a" strokeWidth="1.5" />
+              <path d="M9,21 v6 l8,2.4 v-6 Z M26,25 v6 h8 v-6 Z M43,23.4 v6 l8,-2.4 v-6 Z" fill="#fff" />
+              <ellipse cx="30" cy="13" rx="28" ry="11" fill={tower.color} stroke="#1a120a" strokeWidth="1.5" />
+              <ellipse cx="30" cy="13" rx="23" ry="8.6" fill="none" stroke="#fff" strokeWidth="3.4" strokeDasharray="8 8" />
+            </svg>
+          ))}
+        </span>
+      ))}
+    </span>
   );
 }
 
@@ -162,7 +251,7 @@ function drawParticle(ctx: CanvasRenderingContext2D, p: Particle): void {
 }
 
 /** Burst of coins, chips and confetti from the headline; a big win also rains from the top. */
-function runShower(canvas: HTMLCanvasElement, big: boolean): () => void {
+function runShower(canvas: HTMLCanvasElement, big: boolean, duration: number): () => void {
   const ctx = canvas.getContext('2d');
   if (!ctx) return () => {};
   const w = canvas.clientWidth;
@@ -190,7 +279,6 @@ function runShower(canvas: HTMLCanvasElement, big: boolean): () => void {
     }
   }
 
-  const duration = big ? BIG_SHOW_MS - 300 : SHOW_MS - 300;
   const gravity = 1250 * scale;
   let start = 0;
   let last = 0;

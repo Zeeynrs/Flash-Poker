@@ -18,6 +18,7 @@
 }
 
 .main {
+  position: relative;
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -350,6 +351,55 @@
     translate: 0 -40px;
     rotate: -10deg;
   }
+}
+
+/* ---- Winning the pot ---- */
+
+.seatWinner .avatar,
+.avatarWinner {
+  box-shadow: 0 0 0 4px #ffd75e;
+}
+
+.seatWinner .avatar::before,
+.avatarWinner::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 30px 12px rgba(255, 215, 94, 0.8);
+  pointer-events: none;
+  animation: winnerPulse 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes winnerPulse {
+  from {
+    opacity: 0.35;
+  }
+}
+
+/* Showdown: the winning five glow and hop, the others step back. */
+.cardLit {
+  z-index: 2;
+  outline: 3px solid #ffd75e;
+  outline-offset: -1px;
+  animation: litHop 0.6s ease-in-out 3;
+}
+
+.cardDim {
+  filter: brightness(0.55) saturate(0.7);
+  transition: filter 0.3s ease;
+}
+
+@keyframes litHop {
+  40% {
+    translate: 0 -10px;
+  }
+}
+
+/* The chips have left for the winner. */
+.potWon {
+  opacity: 0.45;
+  transition: opacity 0.5s 1s ease;
 }
 
 .slot {
@@ -722,6 +772,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .seatWinner .avatar::before,
+  .avatarWinner::before,
+  .cardLit,
   .reveal,
   .boardCard,
   .bet {

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import {
   BLACKJACK_MAX_HANDS_PER_SEAT,
   blackjackBasicStrategy,
@@ -9,6 +9,7 @@ import {
 } from '@capsa/shared';
 import { playSound } from '../../audio/sound';
 import { celebrateWin } from '../WinCelebration';
+import { flightLayerClass, flyChips } from '../win/chipFlight';
 import type { BjTransport, BlackjackSnapshot } from '../../transport/bjTransport';
 import { AvatarFrame, frameTagClass } from '../../cosmetics/Frame';
 import { DIAMONDS_PER_WIN, awardDiamonds, seatFaceSet, seatFrame } from '../../cosmetics/store';
@@ -26,6 +27,7 @@ import {
   ChipStack,
   DealerHand,
   HandView,
+  blackjackWinShow,
   dealerTotalLabel,
   totalLabel,
 } from './parts';
@@ -71,7 +73,7 @@ function seatNet(seat: BlackjackTableSeat): number {
 }
 
 /** Sounds for new cards, the start of the viewer's turn and the viewer's result. */
-function useTableSounds(state: BlackjackTableState): void {
+function useTableSounds(state: BlackjackTableState, flightRef: RefObject<HTMLDivElement | null>): void {
   const prev = useRef<BlackjackTableState | null>(null);
   useEffect(() => {
     const before = prev.current;
@@ -84,6 +86,11 @@ function useTableSounds(state: BlackjackTableState): void {
       window.setTimeout(() => playSound('turn'), 150);
     }
     if (state.phase === 'settled' && before.phase !== 'settled') {
+      // Everyone sees the dealer pay each winner.
+      for (const seat of state.seats) {
+        const gain = seat.inRound ? seatNet(seat) : 0;
+        if (gain > 0) flyChips(flightRef, 'dealer', `bet-${seat.seatIndex}`, { delay: 250, label: `+${formatChips(gain)}` });
+      }
       const me = state.seats[state.viewerSeatIndex];
       if (me?.inRound) {
         const net = seatNet(me);
@@ -97,11 +104,7 @@ function useTableSounds(state: BlackjackTableState): void {
           );
           if (fresh && net > 0) {
             celebrated = true;
-            const natural = me.hands.some((h) => h.outcome === 'blackjack');
-            window.setTimeout(
-              () => celebrateWin({ title: natural ? 'BLACKJACK!' : 'MENANG!', detail: `+${formatChips(net)} chip`, big: natural }),
-              250,
-            );
+            window.setTimeout(() => celebrateWin(blackjackWinShow(me.hands, net)), 1000);
           }
         }
         if (!celebrated) window.setTimeout(() => playSound(net > 0 ? 'finish' : net === 0 ? 'select' : 'pass'), 250);
@@ -216,7 +219,7 @@ function SeatSpot({
           status && <span className={styles.spotStatus}>{status}</span>
         )}
       </div>
-      <div className={`${tableStyles.betRing} ${totalBet > 0 ? tableStyles.betRingOn : ''}`}>
+      <div className={`${tableStyles.betRing} ${totalBet > 0 ? tableStyles.betRingOn : ''}`} data-fly={`bet-${seat.seatIndex}`}>
         {totalBet > 0 && <ChipStack amount={totalBet} />}
       </div>
       <span
@@ -247,7 +250,8 @@ export function BlackjackOnline({ snapshot, transport, onLeave }: BlackjackOnlin
   const countdown = useTableCountdown(state);
   const [bet, setBet] = useState(0);
   const [confirmLeave, setConfirmLeave] = useState(false);
-  useTableSounds(state);
+  const flightRef = useRef<HTMLDivElement>(null);
+  useTableSounds(state, flightRef);
 
   const me = state.seats[state.viewerSeatIndex]!;
 
@@ -347,6 +351,7 @@ export function BlackjackOnline({ snapshot, transport, onLeave }: BlackjackOnlin
       )}
 
       <main className={tableStyles.main}>
+        <div ref={flightRef} className={flightLayerClass} aria-hidden="true" />
         {state.phase === 'waiting' ? (
           <WaitingView state={state} transport={transport} />
         ) : (
@@ -354,7 +359,7 @@ export function BlackjackOnline({ snapshot, transport, onLeave }: BlackjackOnlin
             <section className={`${tableStyles.table} ${styles.table}`} aria-label="Meja blackjack online">
               <Table3D className={`${tableStyles.felt} casino-felt`} shape="half" seatAngles={BJ_ONLINE_SEAT_ANGLES} />
               <div className={tableStyles.dealer}>
-                <span className={tableStyles.nameTag}>Bandar</span>
+                <span className={tableStyles.nameTag} data-fly="dealer">Bandar</span>
                 <div className={tableStyles.handRow}>
                   {state.dealer.length > 0 ? (
                     <DealerHand cards={state.dealer} />
