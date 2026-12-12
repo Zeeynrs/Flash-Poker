@@ -3,6 +3,7 @@ import { BjTransport, type BlackjackSnapshot } from '../transport/bjTransport';
 import { Button3D } from './Button3D';
 import { CloseIcon } from './Icons';
 import { ScreenHeader } from './ScreenHeader';
+import { GameArt } from './GameArt';
 import { BlackjackOnline } from './blackjack/BlackjackOnline';
 import { BlackjackSolo } from './blackjack/BlackjackSolo';
 import lobby from './LobbyScreen.module.css';
@@ -91,7 +92,7 @@ export function BlackjackScreen({ playerName, onBack }: BlackjackScreenProps) {
       <main className={lobby.container}>
         <section className={lobby.panel} aria-label="Menu Blackjack">
           <header className={lobby.header} data-game="blackjack">
-            <div className="game-art" aria-hidden="true" />
+            <GameArt game="blackjack" />
             <h1 className={lobby.title}>Blackjack</h1>
             <p className={lobby.subtitle}>Dekati 21 tanpa melewatinya. Lawan bandar sendiri atau bersama teman.</p>
           </header>

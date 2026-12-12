@@ -4,6 +4,7 @@ import type { ConnectionStatus } from '../transport/types';
 import { Button3D } from './Button3D';
 import { CloseIcon } from './Icons';
 import { ScreenHeader } from './ScreenHeader';
+import { GameArt } from './GameArt';
 import styles from './LobbyScreen.module.css';
 
 const NICKNAME_STORAGE_KEY = 'capsa_banting_nickname';
@@ -125,7 +126,7 @@ export function LobbyScreen({
       <main className={styles.container}>
         <section className={styles.panel} aria-label="Lobi Capsa Banting">
           <header className={styles.header} data-game="capsa">
-            <div className="game-art" aria-hidden="true" />
+            <GameArt game="capsa" />
             <h1 className={styles.title}>Capsa Banting</h1>
             <p className={styles.subtitle}>Habiskan kartumu lebih dulu. Main melawan 3 bot atau undang teman.</p>
           </header>

@@ -207,11 +207,10 @@ button:disabled {
   }
 }
 
-/* The four lobby illustrations share one 2 × 2 atlas. */
-[data-game='capsa'] { --scene: #0b2c23; --art-pos: 0 0; --tint: #67efb4; }
-[data-game='blackjack'] { --scene: #35151b; --art-pos: 100% 0; --tint: #ff9499; }
-[data-game='holdem'] { --scene: #0d213e; --art-pos: 0 100%; --tint: #82beff; }
-[data-game='videopoker'] { --scene: #28143b; --art-pos: 100% 100%; --tint: #d9a3ff; }
+[data-game='capsa'] { --scene: #0b2c23; --tint: #67efb4; }
+[data-game='blackjack'] { --scene: #35151b; --tint: #ff9499; }
+[data-game='holdem'] { --scene: #0d213e; --tint: #82beff; }
+[data-game='videopoker'] { --scene: #28143b; --tint: #d9a3ff; }
 
 .game-art {
   position: absolute;
@@ -220,9 +219,6 @@ button:disabled {
   translate: 0 -50%;
   width: 49%;
   aspect-ratio: 1;
-  background: url('/games.webp') var(--art-pos) / 200% no-repeat;
-  mask-image: linear-gradient(to right, transparent, black 19%),
-    linear-gradient(transparent, black 12%, black 88%, transparent);
-  mask-composite: intersect;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--tint) 26%, transparent), transparent);
   pointer-events: none;
 }

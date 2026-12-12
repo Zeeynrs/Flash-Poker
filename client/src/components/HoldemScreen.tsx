@@ -6,6 +6,7 @@ import { formatChips, getChips, spendChips, useChips } from '../wallet/wallet';
 import { Button3D } from './Button3D';
 import { CloseIcon } from './Icons';
 import { ScreenHeader } from './ScreenHeader';
+import { GameArt } from './GameArt';
 import { HoldemTable } from './holdem/HoldemTable';
 import { HoldemWaiting } from './holdem/HoldemWaiting';
 import lobby from './LobbyScreen.module.css';
@@ -171,7 +172,7 @@ export function HoldemScreen({ playerName, onBack }: HoldemScreenProps) {
       <main className={lobby.container}>
         <section className={lobby.panel} aria-label="Menu Texas Hold'em">
           <header className={lobby.header} data-game="holdem">
-            <div className="game-art" aria-hidden="true" />
+            <GameArt game="holdem" />
             <h1 className={lobby.title}>Texas Hold'em</h1>
             <p className={lobby.subtitle}>Lawan 5 bot atau main bersama teman. Taruhan tanpa batas dengan blind 10/20.</p>
           </header>

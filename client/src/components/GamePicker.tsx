@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { ArrowRight, BookOpen, ChevronDown, Globe, Info, UserRound, UsersRound, X } from 'lucide-react';
 import { ScreenHeader } from './ScreenHeader';
+import { GameArt } from './GameArt';
 import styles from './GamePicker.module.css';
 
 export type GameId = 'capsa' | 'blackjack' | 'holdem' | 'videopoker';
@@ -88,7 +89,7 @@ export function GamePicker({ playerName, onPick, onOpenShop }: GamePickerProps) 
         <ul className={styles.grid}>
           {GAMES.map((game) => (
             <li key={game.id} className={styles.card} data-game={game.id}>
-              <div aria-hidden="true" className="game-art" />
+              <GameArt game={game.id} />
               <div className={styles.modes}>
                 <span><UserRound /> Solo</span>
                 {game.id !== 'videopoker' && <span><Globe /> Daring</span>}
