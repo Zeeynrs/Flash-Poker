@@ -16,6 +16,7 @@ import { formatChips } from '../../wallet/wallet';
 import { Button3D } from '../Button3D';
 import { CloseIcon } from '../Icons';
 import { InvitePanel } from '../InvitePanel';
+import { TableAmbience } from '../ambience/TableAmbience';
 import { ScreenHeader } from '../ScreenHeader';
 import tableStyles from '../BlackjackScreen.module.css';
 import styles from './BlackjackOnline.module.css';
@@ -327,6 +328,7 @@ export function BlackjackOnline({ snapshot, transport, onLeave }: BlackjackOnlin
 
   return (
     <div className={tableStyles.screen}>
+      <TableAmbience />
       <ScreenHeader
         title="Blackjack Online"
         onBack={leave}

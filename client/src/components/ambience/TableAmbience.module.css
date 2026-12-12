@@ -1,0 +1,599 @@
+.scene {
+  --wall-h: 37cqh;
+  /* One stage unit: the 1600 × 340 wall scaled like `object-fit: cover`. Resolved where it is used. */
+  --u: max(100cqw / 1600, 37cqh / 340);
+  container-type: size;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* ============ Stage (back wall) ============ */
+
+.wall {
+  position: absolute;
+  inset: 0 0 auto;
+  height: var(--wall-h);
+  overflow: hidden;
+}
+
+/* Rests on the floor and stays centred. */
+.stage {
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: calc(1600 * var(--u));
+  height: calc(340 * var(--u));
+  margin-left: calc(-800 * var(--u));
+}
+
+.layer,
+.sprite {
+  position: absolute;
+}
+
+.layer {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+/* ============ Floor ============ */
+
+.floor {
+  position: absolute;
+  top: calc(var(--wall-h) - 1px);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  overflow: hidden;
+}
+
+.floorPattern {
+  position: absolute;
+  top: 0;
+  left: -60%;
+  width: 220%;
+  height: 260%;
+  transform: perspective(700px) rotateX(58deg);
+  transform-origin: 50% 0;
+}
+
+.floorLight,
+.shade {
+  position: absolute;
+  inset: 0;
+}
+
+.klasik .floorPattern {
+  background-color: #4a161c;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cg fill='none' stroke='%23b98538' stroke-width='3.5'%3E%3Cpath d='M80 8 152 80 80 152 8 80Z'/%3E%3Cpath d='M80 30 130 80 80 130 30 80Z' stroke='%237d3034'/%3E%3C/g%3E%3Cpath d='M80 48C98 68 104 76 96 86 90 92 84 88 82 84L88 104H72L78 84C76 88 70 92 64 86 56 76 62 68 80 48Z' fill='%23b98538'/%3E%3Cg fill='%237d3034'%3E%3Ccircle r='17'/%3E%3Ccircle cx='160' r='17'/%3E%3Ccircle cy='160' r='17'/%3E%3Ccircle cx='160' cy='160' r='17'/%3E%3C/g%3E%3Cg fill='%23d6a452'%3E%3Ccircle r='7'/%3E%3Ccircle cx='160' r='7'/%3E%3Ccircle cy='160' r='7'/%3E%3Ccircle cx='160' cy='160' r='7'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 92px 92px;
+  background-position: 50% 0;
+}
+
+.klasik .floorLight {
+  background: radial-gradient(ellipse 62% 70% at 50% 18%, rgba(255, 186, 92, 0.2), transparent 70%),
+    linear-gradient(rgba(20, 9, 8, 0.5), rgba(20, 9, 8, 0.82) 75%);
+}
+
+.klasik .shade {
+  background: radial-gradient(ellipse 85% 78% at 50% 40%, rgba(12, 8, 6, 0.16) 30%, rgba(12, 8, 6, 0.66) 100%);
+}
+
+.malam .floorPattern {
+  background-color: #111b29;
+  background-image: linear-gradient(#26384d 2px, transparent 2px), linear-gradient(90deg, #26384d 2px, transparent 2px),
+    linear-gradient(45deg, #16243400 25%, #1a293b 25% 50%, #16243400 50% 75%, #1a293b 75%);
+  background-size: 120px 120px, 120px 120px, 240px 240px;
+  background-position: 50% 0;
+}
+
+.malam .floorLight {
+  background: linear-gradient(transparent, rgba(6, 9, 15, 0.7) 80%);
+}
+
+/* A neon sign mirrored in the polished stone. Opacity only: animating one big floor layer is slow. */
+.reflection {
+  position: absolute;
+  top: 0;
+  width: calc(182 * var(--u));
+  height: 58%;
+  background: radial-gradient(ellipse 50% 100% at 50% 0, currentColor, transparent);
+  --lit: 0.36;
+  opacity: var(--lit);
+}
+
+.malam .shade {
+  background: radial-gradient(ellipse 90% 82% at 50% 40%, rgba(8, 11, 17, 0.08) 35%, rgba(8, 11, 17, 0.62) 100%);
+}
+
+.cerah .floorPattern {
+  background-color: #e9cfa3;
+  background-image: repeating-linear-gradient(90deg, #b98f5b 0 3px, transparent 3px 92px),
+    repeating-linear-gradient(90deg, #f0dab3 0 92px, #e4c896 92px 184px, #ecd3a8 184px 276px);
+  background-position: 50% 0;
+}
+
+/* Sunlight through leaves, drifting over the deck. */
+.cerah .floorLight {
+  inset: -12%;
+  background: radial-gradient(ellipse 13% 9% at 12% 24%, rgba(70, 110, 80, 0.28), transparent 72%),
+    radial-gradient(ellipse 10% 8% at 25% 52%, rgba(70, 110, 80, 0.24), transparent 72%),
+    radial-gradient(ellipse 15% 10% at 10% 78%, rgba(70, 110, 80, 0.26), transparent 72%),
+    radial-gradient(ellipse 12% 9% at 88% 30%, rgba(70, 110, 80, 0.28), transparent 72%),
+    radial-gradient(ellipse 11% 8% at 76% 60%, rgba(70, 110, 80, 0.22), transparent 72%),
+    radial-gradient(ellipse 14% 10% at 92% 82%, rgba(70, 110, 80, 0.26), transparent 72%);
+  animation: dapple 9s ease-in-out infinite alternate;
+}
+
+.cerah .shade {
+  background: radial-gradient(ellipse 60% 56% at 50% 48%, rgba(255, 255, 255, 0.2), transparent);
+}
+
+@keyframes dapple {
+  from {
+    transform: translate(-1.6%, -1%) rotate(-0.8deg);
+  }
+  to {
+    transform: translate(1.6%, 1.4%) rotate(0.8deg);
+  }
+}
+
+/* ============ People ============ */
+
+.sway {
+  transform-origin: 50% 100%;
+  animation: sway var(--t, 7s) ease-in-out var(--d, 0s) infinite alternate;
+}
+
+@keyframes sway {
+  0%,
+  18% {
+    transform: rotate(-1.4deg);
+  }
+  46%,
+  62% {
+    transform: rotate(0.6deg) translateY(-0.8%);
+  }
+  100% {
+    transform: rotate(2deg);
+  }
+}
+
+.cool {
+  filter: hue-rotate(175deg) saturate(0.7);
+}
+
+.barman {
+  animation: barman 34s ease-in-out infinite;
+}
+
+@keyframes barman {
+  0%,
+  22% {
+    transform: none;
+  }
+  32%,
+  52% {
+    transform: translateX(150%);
+  }
+  66%,
+  88% {
+    transform: translateX(-310%);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+.polish {
+  animation: polish 1.5s ease-in-out infinite alternate;
+}
+
+@keyframes polish {
+  to {
+    transform: translate(-4px, -5px);
+  }
+}
+
+/* Crosses the room, turns around off screen and walks back. */
+.waiter {
+  animation: waiter 52s linear infinite;
+}
+
+@keyframes waiter {
+  0% {
+    transform: translateX(calc(-180 * var(--u)));
+  }
+  42% {
+    transform: translateX(calc(1660 * var(--u)));
+  }
+  50% {
+    transform: translateX(calc(1660 * var(--u))) scaleX(-1);
+  }
+  92% {
+    transform: translateX(calc(-180 * var(--u))) scaleX(-1);
+  }
+  100% {
+    transform: translateX(calc(-180 * var(--u))) scaleX(-1);
+  }
+}
+
+.waiterBob {
+  animation: bob 0.46s ease-in-out infinite alternate;
+}
+
+@keyframes bob {
+  to {
+    transform: translateY(-1.2%);
+  }
+}
+
+.legFront,
+.legBack {
+  transform-origin: 70px 152px;
+  animation: stride 0.92s ease-in-out infinite alternate;
+}
+
+.legBack {
+  animation-direction: alternate-reverse;
+}
+
+@keyframes stride {
+  from {
+    transform: rotate(-15deg);
+  }
+  to {
+    transform: rotate(15deg);
+  }
+}
+
+/* ============ Bar ============ */
+
+.lamp {
+  transform-origin: 50% 0;
+  animation: lamp 7s ease-in-out var(--d, 0s) infinite alternate;
+}
+
+@keyframes lamp {
+  from {
+    transform: rotate(-1.5deg);
+  }
+  to {
+    transform: rotate(1.5deg);
+  }
+}
+
+.lampGlow {
+  position: absolute;
+  top: 34%;
+  left: -55%;
+  width: 210%;
+  height: 112%;
+  background: radial-gradient(ellipse at 50% 36%, rgba(255, 201, 110, 0.5), rgba(255, 176, 80, 0.14) 38%, transparent 68%);
+  animation: flicker 5.3s ease-in-out var(--d, 0s) infinite;
+}
+
+@keyframes flicker {
+  0%,
+  100% {
+    opacity: 0.86;
+  }
+  38% {
+    opacity: 1;
+  }
+  44% {
+    opacity: 0.8;
+  }
+  50% {
+    opacity: 0.98;
+  }
+}
+
+.dust {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255, 221, 160, 0.95), transparent 70%);
+  opacity: 0;
+  animation: dust var(--t) linear var(--d) infinite;
+}
+
+@keyframes dust {
+  0% {
+    opacity: 0;
+    transform: translate(0, 40px) scale(var(--s));
+  }
+  30% {
+    opacity: 0.6;
+  }
+  70% {
+    opacity: 0.45;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(46px, -90px) scale(var(--s));
+  }
+}
+
+/* ============ City ============ */
+
+/* Stepped, so the skyline repaints only when a group of windows switches. */
+.windows {
+  animation: windows 19s step-end var(--d) infinite;
+}
+
+@keyframes windows {
+  0% {
+    opacity: 0.8;
+  }
+  34% {
+    opacity: 0.08;
+  }
+  61% {
+    opacity: 0.8;
+  }
+  83% {
+    opacity: 0.3;
+  }
+}
+
+.plane {
+  animation: plane 46s linear infinite;
+}
+
+.plane > i {
+  position: absolute;
+  inset: 25%;
+  border-radius: 50%;
+  background: #ff6b6b;
+  box-shadow: 0 0 8px 2px #ff6b6b;
+  animation: beacon 1.6s step-end infinite;
+}
+
+@keyframes plane {
+  from {
+    transform: translate(calc(1640 * var(--u)), 0);
+  }
+  to {
+    transform: translate(calc(-60 * var(--u)), calc(-34 * var(--u)));
+  }
+}
+
+@keyframes beacon {
+  50% {
+    opacity: 0.2;
+  }
+}
+
+.neon {
+  filter: drop-shadow(0 0 7px currentColor);
+}
+
+.neonFlicker {
+  animation: neon 11s linear var(--d) infinite;
+}
+
+@keyframes neon {
+  0%,
+  71%,
+  74%,
+  77%,
+  100% {
+    opacity: var(--lit, 1);
+  }
+  72%,
+  75.5% {
+    opacity: calc(var(--lit, 1) * 0.35);
+  }
+}
+
+.road {
+  position: absolute;
+  top: calc(283 * var(--u));
+  right: 0;
+  left: 0;
+  height: calc(24 * var(--u));
+  overflow: hidden;
+  background: #070b14;
+  border-top: 2px solid #2b3b56;
+}
+
+.headlights,
+.taillights {
+  position: absolute;
+  left: 0;
+  width: 200%;
+  height: calc(5 * var(--u));
+  background-repeat: repeat-x;
+  background-size: 25% 100%;
+}
+
+.headlights {
+  top: calc(4 * var(--u));
+  background-image: radial-gradient(ellipse 12px 60% at 9% 50%, #fff3cf 30%, transparent), radial-gradient(ellipse 12px 60% at 31% 50%, #fff3cf 30%, transparent),
+    radial-gradient(ellipse 12px 60% at 42% 50%, #ffe7a8 30%, transparent), radial-gradient(ellipse 12px 60% at 74% 50%, #fff3cf 30%, transparent);
+  animation: traffic 17s linear infinite;
+}
+
+.taillights {
+  top: calc(13 * var(--u));
+  background-image: radial-gradient(ellipse 12px 60% at 16% 50%, #ff5148 30%, transparent), radial-gradient(ellipse 12px 60% at 27% 50%, #ff5148 30%, transparent),
+    radial-gradient(ellipse 12px 60% at 58% 50%, #ff6b4a 30%, transparent), radial-gradient(ellipse 12px 60% at 86% 50%, #ff5148 30%, transparent);
+  animation: traffic 23s linear infinite reverse;
+}
+
+/* A quarter of the double-width strip is one tile, so moving two tiles loops seamlessly. */
+@keyframes traffic {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.rain {
+  position: absolute;
+  inset: -240px 0 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='240'%3E%3Cg stroke='%23cfe4ff' stroke-linecap='round' stroke-width='1.2'%3E%3Cpath d='M14 20v22M52 96v17M88 8v26M121 140v21M160 62v24M33 180v20M72 210v16M142 214v18M104 74v14'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.22;
+  animation: rain 1.15s linear infinite;
+}
+
+.rainNear {
+  background-position: 70px 30px;
+  background-size: 270px 360px;
+  opacity: 0.16;
+  inset: -360px 0 0;
+  animation: rainNear 1s linear infinite;
+}
+
+@keyframes rain {
+  to {
+    transform: translateY(240px);
+  }
+}
+
+@keyframes rainNear {
+  to {
+    transform: translateY(360px);
+  }
+}
+
+/* ============ Terrace ============ */
+
+.cloud,
+.gull {
+  animation: drift var(--t) linear var(--d) infinite;
+}
+
+@keyframes drift {
+  from {
+    transform: translateX(calc(-240 * var(--u)));
+  }
+  to {
+    transform: translateX(calc(1640 * var(--u)));
+  }
+}
+
+.flap {
+  animation: flap 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes flap {
+  to {
+    transform: scaleY(0.35);
+  }
+}
+
+.boat {
+  animation: boat 120s linear -38s infinite;
+}
+
+@keyframes boat {
+  from {
+    transform: translateX(calc(1640 * var(--u)));
+  }
+  to {
+    transform: translateX(calc(-120 * var(--u)));
+  }
+}
+
+.boatRock {
+  transform-origin: 50% 90%;
+  animation: rock 3.6s ease-in-out infinite alternate;
+}
+
+@keyframes rock {
+  from {
+    transform: rotate(-3deg);
+  }
+  to {
+    transform: rotate(3deg) translateY(3%);
+  }
+}
+
+.waves {
+  position: absolute;
+  top: calc(212 * var(--u));
+  left: -260px;
+  width: calc(100% + 520px);
+  height: calc(64 * var(--u));
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='60'%3E%3Cg fill='none' stroke='%23e8fbff' stroke-linecap='round' stroke-width='2.4'%3E%3Cpath d='M12 8q12-5 24 0M96 14q16-6 32 0M196 6q12-5 24 0M50 28q18-6 36 0M158 32q20-7 40 0M8 48q20-7 40 0M112 52q18-6 36 0M214 50q16-6 32 0'/%3E%3C/g%3E%3C/svg%3E");
+  opacity: 0.62;
+  animation: waves 7s ease-in-out infinite alternate;
+}
+
+.wavesNear {
+  background-position: 120px 14px;
+  opacity: 0.4;
+  animation-duration: 5s;
+  animation-direction: alternate-reverse;
+}
+
+@keyframes waves {
+  from {
+    transform: translateX(-40px);
+  }
+  to {
+    transform: translateX(40px) translateY(3px);
+  }
+}
+
+.palm {
+  position: absolute;
+  top: calc(5cqh + 10px);
+  left: -34px;
+  width: clamp(150px, 21cqw, 320px);
+  aspect-ratio: 280 / 170;
+}
+
+.palmRight {
+  right: -34px;
+  left: auto;
+  transform: scaleX(-1);
+}
+
+.frond {
+  position: absolute;
+  inset: 0;
+  transform-origin: 3% 42%;
+  animation: frond 5.4s ease-in-out var(--d) infinite alternate;
+}
+
+.frond svg {
+  display: block;
+  width: 100%;
+  overflow: visible;
+}
+
+@keyframes frond {
+  from {
+    transform: rotate(calc(var(--a) - 2.6deg));
+  }
+  to {
+    transform: rotate(calc(var(--a) + 3.2deg));
+  }
+}
+
+/* Calm version: the place stays, the movement stops. */
+@media (prefers-reduced-motion: reduce) {
+  .scene,
+  .scene * {
+    animation-play-state: paused !important;
+  }
+  .rain,
+  .dust,
+  .waiter {
+    display: none;
+  }
+}

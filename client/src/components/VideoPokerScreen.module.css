@@ -1,5 +1,6 @@
 .screen {
   flex: 1;
+  isolation: isolate; /* keeps TableAmbience (z-index -1) in front of this background */
   background: var(--page-bg);
 }
 

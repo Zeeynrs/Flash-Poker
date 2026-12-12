@@ -99,6 +99,7 @@ Bagikan URL `https://*.trycloudflare.com` yang dihasilkan kepada teman untuk ber
 ## 5. Tampilan & Fitur Meja
 
 - **3 Tema yang bisa dipilih pemain:** *Felt Klasik* (bawaan), *Kasino Malam*, dan *Santai Cerah*. Pilih di Lobi atau lewat menu ⚙ saat bermain; pilihan tersimpan di perangkat masing-masing.
+- **Latar hidup di sekitar meja (semua permainan):** tiap tema punya tempatnya sendiri — bar malam (*Felt Klasik*), lantai atas menghadap kota saat hujan (*Kasino Malam*), dan teras tepi laut (*Santai Cerah*). Gerakannya berhenti jika perangkat memakai pengaturan "kurangi gerakan".
 - **Tombol & kartu 3D:** tombol terangkat dan tertekan saat diketuk; kartu terpilih terangkat dengan bayangan tebal (desktop: sedikit miring saat disorot).
 - **Bantuan bermain:** tombol **Saran** memilih kombinasi sah terkecil (ketuk lagi untuk alternatif lain), peringatan **"Tinggal N!"** saat lawan sisa ≤3 kartu, **riwayat langkah** per putaran, hitung mundur giliran di avatar pemain, serta **efek suara** dengan tombol mute.
 

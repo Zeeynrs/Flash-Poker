@@ -24,6 +24,16 @@
   opacity: 1;
 }
 
+/* Soft shadow on the floor of the room behind the table (see TableAmbience). */
+.ready::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 30% -7% -17%;
+  background: radial-gradient(closest-side, rgba(0, 0, 0, 0.5) 62%, transparent);
+  pointer-events: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .canvas {
     transition: none;

@@ -18,6 +18,7 @@ import { celebrateWin } from '../WinCelebration';
 import { DIAMONDS_PER_WIN, awardDiamonds, hashKey } from '../../cosmetics/store';
 import { addChips, formatChips, spendChips, useChips } from '../../wallet/wallet';
 import { Button3D } from '../Button3D';
+import { TableAmbience } from '../ambience/TableAmbience';
 import { ScreenHeader } from '../ScreenHeader';
 import styles from '../BlackjackScreen.module.css';
 import {
@@ -183,6 +184,7 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
 
   return (
     <div className={styles.screen}>
+      <TableAmbience />
       <ScreenHeader title="Blackjack · Solo" onBack={onBack} backLabel="Menu Blackjack" />
 
       <main className={styles.main}>

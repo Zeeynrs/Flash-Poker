@@ -45,6 +45,7 @@ import {
   type TrickPileEntry,
 } from './thrownPile';
 import styles from './GameTable.module.css';
+import { TableAmbience } from './ambience/TableAmbience';
 import { Table3D } from './table3d/Table3D';
 
 /** Seat directions on the 3D table's printed felt (90 = you, then clockwise). */
@@ -598,6 +599,7 @@ export function GameTable({
 
   return (
     <div className={styles.wrapper}>
+      <TableAmbience />
       <header className={styles.hud}>
         <div className={styles.hudLeft}>
           <h1 className={styles.brand}>Capsa Banting</h1>

@@ -17,6 +17,7 @@ import { DIAMONDS_PER_WIN, awardDiamonds, hashKey } from '../cosmetics/store';
 import { addChips, formatChips, spendChips, useChips } from '../wallet/wallet';
 import { Button3D } from './Button3D';
 import { PlayingCard } from './PlayingCard';
+import { TableAmbience } from './ambience/TableAmbience';
 import { ScreenHeader } from './ScreenHeader';
 import styles from './VideoPokerScreen.module.css';
 
@@ -153,6 +154,7 @@ export function VideoPokerScreen({ onBack }: VideoPokerScreenProps) {
 
   return (
     <div className={styles.screen}>
+      <TableAmbience />
       <ScreenHeader title="Video Poker" onBack={onBack}>
         <span className="chip">Minimal sepasang J</span>
       </ScreenHeader>

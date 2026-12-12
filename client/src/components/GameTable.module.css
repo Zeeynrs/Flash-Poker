@@ -6,6 +6,7 @@
   flex-direction: column;
   min-height: calc(100 * var(--vh));
   overflow-x: clip;
+  isolation: isolate; /* keeps TableAmbience (z-index -1) in front of this background */
   background: var(--page-bg);
 }
 
@@ -287,6 +288,8 @@
   --ring: var(--accent);
   position: relative;
   display: block;
+  /* Never squeezed into an oval when the text beside it needs more room. */
+  flex: none;
   width: var(--size);
   height: var(--size);
   padding: 4px;

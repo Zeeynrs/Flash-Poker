@@ -16,6 +16,7 @@ import { formatChips } from '../../wallet/wallet';
 import { Button3D } from '../Button3D';
 import { CloseIcon } from '../Icons';
 import { PlayingCard } from '../PlayingCard';
+import { TableAmbience } from '../ambience/TableAmbience';
 import { ScreenHeader } from '../ScreenHeader';
 import styles from './HoldemTable.module.css';
 import { Table3D } from '../table3d/Table3D';
@@ -307,6 +308,7 @@ export function HoldemTable({
 
   return (
     <div className={styles.screen}>
+      <TableAmbience />
       <ScreenHeader
         title={title}
         onBack={leave}
