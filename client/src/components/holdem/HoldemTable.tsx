@@ -436,7 +436,7 @@ export function HoldemTable({
                     <div className={styles.sizer}>
                       <div className={styles.presets}>
                         {presets.map((p) => (
-                          <Button3D key={p.label} size="sm" active={raiseTo === p.to} onClick={() => setRaiseTo(p.to)}>
+                          <Button3D key={p.label} size="sm" active={raiseTo === p.to} aria-pressed={raiseTo === p.to} onClick={() => setRaiseTo(p.to)}>
                             {p.label}
                           </Button3D>
                         ))}
@@ -465,21 +465,11 @@ export function HoldemTable({
                     </Button3D>
                     <Button3D
                       size="lg"
-                      variant={legal.check ? 'primary' : 'secondary'}
-                      disabled={!legal.check}
-                      onClick={() => onAction({ type: 'check' })}
-                      sub="gratis"
+                      variant="primary"
+                      onClick={() => onAction({ type: legal.check ? 'check' : 'call' })}
+                      sub={legal.check ? 'gratis' : formatChips(legal.callAmount)}
                     >
-                      Lewat
-                    </Button3D>
-                    <Button3D
-                      size="lg"
-                      variant={legal.check ? 'secondary' : 'primary'}
-                      disabled={legal.check}
-                      onClick={() => onAction({ type: 'call' })}
-                      sub={legal.check ? '—' : formatChips(legal.callAmount)}
-                    >
-                      Ikut
+                      {legal.check ? 'Lewat' : 'Ikut'}
                     </Button3D>
                     <Button3D
                       variant="secondary"

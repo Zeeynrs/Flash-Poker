@@ -16,25 +16,21 @@
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
-  padding: clamp(14px, calc(3.6 * var(--vw)), 40px);
-  border: max(1px, var(--outline-w)) solid var(--panel-border);
-  border-radius: var(--r-lg);
-  background: var(--panel-surface);
-  box-shadow: var(--shadow-panel);
+  padding-bottom: 10px;
 }
 
 .title {
   margin: 0;
   color: var(--fg);
-  font: 600 clamp(2rem, calc(4.8 * var(--vw)), 4.1rem)/0.99 var(--font-heading);
+  font: 720 clamp(1.65rem, calc(3.35 * var(--vw)), 2.85rem)/1.1 var(--font-heading);
   letter-spacing: -0.045em;
 }
 
 .subtitle {
-  max-width: 530px;
+  max-width: 680px;
   margin: 9px 0 0;
   color: var(--fg-muted);
-  font-size: clamp(0.8rem, calc(1.5 * var(--vw)), 1rem);
+  font-size: clamp(0.86rem, calc(1.5 * var(--vw)), 1rem);
 }
 
 .balance {
@@ -44,7 +40,7 @@
   padding: 12px 16px;
   border: 1px solid var(--panel-border);
   border-radius: var(--r-md);
-  background: var(--bg-bar);
+  background: var(--panel);
   color: var(--fg);
   font-variant-numeric: tabular-nums;
 }
@@ -68,6 +64,9 @@
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 7px;
   max-width: 700px;
+  padding: 5px;
+  border-radius: var(--r-lg);
+  background: var(--panel);
 }
 
 .hint {
@@ -121,7 +120,7 @@
   justify-content: center;
   min-height: 146px;
   padding: 8px 0 12px;
-  border-bottom: 1px solid var(--rim-light);
+  border-bottom: 1px solid var(--panel-border);
   background: var(--felt-grain), var(--felt);
 }
 
@@ -240,7 +239,7 @@
   }
 
   .tabs > :global(.btn3d) {
-    min-height: 39px;
+    min-height: 44px;
   }
 
   .preview {
@@ -253,6 +252,19 @@
   }
 
   .info > :global(.btn3d) {
-    min-height: 41px;
+    min-height: 46px;
   }
+}
+
+.tabs :global(.btn3d:not(.btn3d--active)) {
+  background: transparent;
+  color: var(--fg-muted);
+}
+.tabs :global(.btn3d:hover) { color: var(--accent-text); background: var(--panel-2); }
+.itemEquipped :global(.btn3d:disabled) { opacity: 1; background: var(--ok-bg); color: var(--ok-fg); }
+@media (max-width: 600px) {
+  .tabs { gap: 4px; }
+  .tabs :global(.btn3d__front) { padding-inline: 4px; }
+  .hero { gap: 6px; }
+  .balance { align-self: start; }
 }

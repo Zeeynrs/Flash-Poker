@@ -3,7 +3,7 @@ import { playSound } from '../audio/sound';
 import { formatDiamonds, onDiamondAward, useCosmetics, type DiamondAward } from './store';
 import styles from './Diamond.module.css';
 
-export function DiamondIcon({ size = 16 }: { size?: number }) {
+export function DiamondIcon({ size = 20 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden="true" className={styles.icon}>
       <path d="M6 3h12l4 6-10 12L2 9z" fill="#5ee7ff" />

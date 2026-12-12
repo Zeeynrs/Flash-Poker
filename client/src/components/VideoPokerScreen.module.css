@@ -41,6 +41,7 @@
 }
 
 .payouts {
+  overflow-x: auto;
   padding: 14px;
   min-width: 0;
   border: max(1px, var(--outline-w)) solid var(--panel-border);
@@ -158,10 +159,13 @@
 }
 
 .holdTag {
+  max-width: var(--table-card-w);
+  text-align: center;
+  font-family: var(--font-display);
   min-height: 22px;
-  padding: 2px 5px;
+  padding: 2px 3px;
   border-radius: var(--r-pill);
-  font-size: 0.63rem;
+  font-size: .7rem;
   font-weight: 800;
   letter-spacing: 0.03em;
 }
@@ -222,7 +226,7 @@
 
 .stat small {
   color: var(--fg-muted);
-  font-size: 0.69rem;
+  font-size: .84rem;
   font-weight: 700;
 }
 
@@ -233,7 +237,7 @@
 
 .buttons {
   display: grid;
-  grid-template-columns: 1fr 1fr minmax(0, 1.32fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 7px;
 }
 
@@ -242,9 +246,31 @@
   font-size: 0.85rem;
 }
 
-.buttons .mainBtn {
-  font-size: 1rem;
+.buttons .mainBtn { font-size: 1rem; }
+.buttons .mainBtn:only-child { grid-column: 1 / -1; }
+
+.stakes {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
 }
+
+.stakes button {
+  background: var(--panel);
+  color: var(--fg);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-sm);
+  min-height: 44px;
+  font: 650 1rem var(--font-display);
+}
+
+.stakes button[aria-pressed=true], .stakes button:enabled:hover {
+  background: var(--info-bg);
+  color: var(--info-fg);
+  border-color: var(--accent);
+}
+
+.stakes button:disabled:not([aria-pressed=true]) { opacity: .55; }
 
 @media (max-width: 960px) and (not ((orientation: landscape) and (max-height: 559px))) {
   .machine {
@@ -275,7 +301,8 @@
   }
 
   .paytable {
-    font-size: 0.68rem;
+    font-family: var(--font-ui);
+    font-size: .72rem;
   }
 
   .paytable th,
@@ -287,13 +314,8 @@
     padding-left: 4px;
   }
 
-  .buttons {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
 
-  .mainBtn {
-    grid-column: 1 / -1;
-  }
+  .buttons :global(.btn3d__front) { padding-inline: 5px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

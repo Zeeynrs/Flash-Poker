@@ -124,15 +124,10 @@ export function LobbyScreen({
       <ScreenHeader title="Flash Poker" brand onBack={onBack} backDisabled={isConnecting} />
       <main className={styles.container}>
         <section className={styles.panel} aria-label="Lobi Capsa Banting">
-          <header className={styles.header}>
-            <div className={styles.suitRow} aria-hidden="true">
-              <span className={styles.suitDark}>♠</span>
-              <span className={styles.suitRed}>♥</span>
-              <span className={styles.suitDark}>♣</span>
-              <span className={styles.suitRed}>♦</span>
-            </div>
+          <header className={styles.header} data-game="capsa">
+            <div className="game-art" aria-hidden="true" />
             <h1 className={styles.title}>Capsa Banting</h1>
-            <p className={styles.subtitle}>Pilih aturan kembang, lalu main lawan bot atau undang teman.</p>
+            <p className={styles.subtitle}>Habiskan kartumu lebih dulu. Main melawan 3 bot atau undang teman.</p>
           </header>
 
           {isReconnecting && (
@@ -168,13 +163,13 @@ export function LobbyScreen({
             <div className={styles.setup}>
               <div className={styles.section}>
                 <label htmlFor="player-nickname" className={styles.label}>
-                  Nama Pemain
+                  Nama pemain
                 </label>
                 <input
                   id="player-nickname"
                   type="text"
                   className={styles.input}
-                  placeholder="Contoh: Budi"
+                  placeholder="Masukkan nama kamu"
                   maxLength={20}
                   autoComplete="nickname"
                   value={nickname}
@@ -188,7 +183,7 @@ export function LobbyScreen({
 
               <div className={styles.section}>
                 <span className={styles.label} id="suit-mode-label">
-                  Aturan Kembang
+                  Aturan kembang
                 </span>
                 <div className={styles.toggleGroup} role="radiogroup" aria-labelledby="suit-mode-label">
                   <Button3D
@@ -221,11 +216,11 @@ export function LobbyScreen({
             </div>
             <div className={styles.play}>
               <div className={styles.actions}>
-                <Button3D variant="primary" size="lg" block onClick={handleSoloClick}>
-                  Main Solo (vs Bot)
+                <Button3D variant="primary" size="lg" block disabled={isBusy} onClick={handleSoloClick}>
+                  Main solo vs bot
                 </Button3D>
                 <Button3D size="md" block onClick={handleCreateClick} disabled={isBusy}>
-                  Buat Meja
+                  Buat meja daring
                 </Button3D>
               </div>
 
@@ -235,7 +230,7 @@ export function LobbyScreen({
                 <input
                   type="text"
                   className={styles.codeInput}
-                  placeholder="KODE MEJA"
+                  placeholder="Kode meja"
                   aria-label="Kode meja"
                   maxLength={8}
                   autoCapitalize="characters"

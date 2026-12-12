@@ -140,6 +140,10 @@ export function App() {
     connectionStatus === 'reconnecting' && state !== null && state.roomPhase !== 'waiting';
   // An active or resuming Capsa table always wins over the other screens.
   const inCapsaSession = state !== null || connectionStatus === 'reconnecting';
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [screen, state?.roomPhase]);
+
   const goToPicker = () => setScreen('picker');
 
   if (!inCapsaSession && screen === 'picker') {

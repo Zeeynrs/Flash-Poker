@@ -15,10 +15,7 @@ export interface Button3DProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   sub?: ReactNode;
 }
 
-/**
- * Pressable 3D button: a raised face over a darker edge that sinks when pressed.
- * Colours come from the active theme tokens (see styles/global.css `.btn3d`).
- */
+/** Shared game action with an optional second line. */
 export function Button3D({
   variant = 'secondary',
   size = 'md',
@@ -45,8 +42,6 @@ export function Button3D({
 
   return (
     <button type={type} className={classes} {...rest}>
-      <span className="btn3d__shadow" aria-hidden="true" />
-      <span className="btn3d__edge" aria-hidden="true" />
       <span className="btn3d__front">
         <span>{children}</span>
         {sub != null && <span className="btn3d__sub">{sub}</span>}

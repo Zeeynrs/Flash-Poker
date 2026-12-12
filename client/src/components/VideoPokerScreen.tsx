@@ -149,7 +149,7 @@ export function VideoPokerScreen({ onBack }: VideoPokerScreenProps) {
     tone = 'lose';
   }
 
-  const highlightRow = game.phase === 'betting' ? null : game.result;
+  const highlightRow = game.phase === 'betting' || game.betLevel !== betLevel ? null : game.result;
 
   return (
     <div className={styles.screen}>
@@ -178,7 +178,7 @@ export function VideoPokerScreen({ onBack }: VideoPokerScreenProps) {
                 const held = game.held[index] ?? false;
                 return (
                   <div key={`${dealSerial}-${entry.id}`} className={styles.slot}>
-                    <span className={`${styles.holdTag} ${held ? styles.holdTagOn : ''}`}>{held ? 'DITAHAN' : ''}</span>
+                    <span className={`${styles.holdTag} ${held ? styles.holdTagOn : ''}`}>{held ? 'Ditahan' : ''}</span>
                     <PlayingCard
                       card={entry}
                       size="table"
@@ -196,29 +196,41 @@ export function VideoPokerScreen({ onBack }: VideoPokerScreenProps) {
             <div className={styles.controls}>
               <div className={styles.stats}>
                 <div className={styles.stat}>
-                  <small>TARUHAN</small>
+                  <small>Taruhan</small>
                   <b>{formatChips(stake)}</b>
                 </div>
                 <div className={styles.stat}>
-                  <small>MENANG</small>
+                  <small>Menang</small>
                   <b>{formatChips(game.phase === 'result' ? game.payout : 0)}</b>
                 </div>
               </div>
+              <div className={styles.stakes} role="group" aria-label="Pilih taruhan">
+                {LEVELS.map((level) => (
+                  <button
+                    type="button"
+                    key={level}
+                    aria-label={`Taruhan ${videoPokerStake(level)} chip`}
+                    aria-pressed={betLevel === level}
+                    disabled={!canChangeBet || chips < videoPokerStake(level)}
+                    onClick={() => {
+                      setBetLevel(level);
+                      setNotice(null);
+                    }}
+                  >
+                    {videoPokerStake(level)}
+                  </button>
+                ))}
+              </div>
               <div className={styles.buttons}>
-                <Button3D
-                  size="lg"
-                  disabled={!canChangeBet}
-                  onClick={() => setBetLevel((level) => (level % VIDEO_POKER_MAX_LEVEL) + 1)}
-                >
-                  Taruhan +1
-                </Button3D>
-                <Button3D
-                  size="lg"
-                  disabled={!canChangeBet || chips < videoPokerStake(VIDEO_POKER_MAX_LEVEL)}
-                  onClick={() => deal(VIDEO_POKER_MAX_LEVEL)}
-                >
-                  Taruhan Maks
-                </Button3D>
+                {canChangeBet && (
+                  <Button3D
+                    size="lg"
+                    disabled={chips < videoPokerStake(VIDEO_POKER_MAX_LEVEL)}
+                    onClick={() => deal(VIDEO_POKER_MAX_LEVEL)}
+                  >
+                    Bagikan maks. ({videoPokerStake(VIDEO_POKER_MAX_LEVEL)})
+                  </Button3D>
+                )}
                 <Button3D
                   variant="primary"
                   size="lg"
@@ -226,7 +238,7 @@ export function VideoPokerScreen({ onBack }: VideoPokerScreenProps) {
                   onClick={mainAction}
                   disabled={game.phase !== 'holding' && chips < stake}
                 >
-                  {game.phase === 'holding' ? 'TUKAR' : game.phase === 'result' ? 'BAGIKAN LAGI' : 'BAGIKAN'}
+                  {game.phase === 'holding' ? 'Tukar' : game.phase === 'result' ? 'Bagikan lagi' : 'Bagikan'}
                 </Button3D>
               </div>
             </div>

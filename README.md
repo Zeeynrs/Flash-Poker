@@ -1,6 +1,8 @@
 # Flash Poker — Capsa Banting, Blackjack, Texas Hold'em & Video Poker
 
-Permainan kartu **Capsa Banting** untuk 4 pemain (bisa dimainkan **Solo Offline melawan Bot AI** maupun **Multiplayer Online / LAN** lewat browser PC, tablet, dan HP).
+Mainkan keempat permainan di browser PC, tablet, atau HP. Capsa Banting, Blackjack, dan Texas Hold'em mendukung mode solo dan daring. Video Poker khusus solo.
+
+Lihat tampilan lobi di [desktop](docs/screenshots/home-desktop.jpg) atau [ponsel](docs/screenshots/home-mobile.jpg). Pilih **Cara bermain** untuk membaca aturan singkat. Di layar kecil, kontrol suara ada di menu pengaturan.
 
 ## Prasyarat
 
@@ -102,17 +104,17 @@ Bagikan URL `https://*.trycloudflare.com` yang dihasilkan kepada teman untuk ber
 
 ## 6. Game Lain di Flash Poker
 
-Layar awal sekarang adalah **menu pilih game**. Capsa Banting menjadi salah satu game di dalamnya; tautan undangan (`?room=KODE`) tetap langsung membuka lobi Capsa.
+Di lobi, pilih permainan untuk membuka menunya. Tautan undangan (`?room=KODE`, `?bj=KODE`, atau `?he=KODE`) langsung membuka menu permainan dan mengisi kode meja.
 
 - **Chip virtual:** saldo chip mainan disimpan di perangkat (mulai 1.000). Tidak bisa dibeli atau diuangkan; jika saldo di bawah 50, tersedia tombol **+1.000 gratis**.
 - **Video Poker (Jacks or Better, solo):** taruhan 10–50 chip, tahan kartu lalu tukar sekali. Pembayaran sesuai tabel; Royal Flush pada taruhan maksimal dibayar 40.000. Keyboard: `1`–`5` menahan kartu, `Enter` membagikan/menukar.
 - **Blackjack (solo melawan bandar):** shoe 6 dek (dikocok ulang saat tersisa < 60 kartu), Blackjack dibayar 3:2, bandar berhenti di semua 17, Double pada dua kartu pertama, Split hingga 4 tangan (split As hanya dapat satu kartu), tanpa insurance. Tersedia saran langkah berdasarkan strategi dasar.
-- **Blackjack online (2–3 pemain + bot):** di menu Blackjack pilih **Buat Meja Online**, bagikan kode / tautan `?bj=KODE` / QR. Host bisa menambah bot. Semua pemain mulai dengan **modal meja 1.000 chip** yang dihitung server (terpisah dari saldo pribadi); modal habis bisa diisi ulang (tercatat di meja).
+- **Blackjack online (2–3 pemain + bot):** di menu Blackjack pilih **Buat meja daring**, bagikan kode / tautan `?bj=KODE` / QR. Host bisa menambah bot. Semua pemain mulai dengan **modal meja 1.000 chip** yang dihitung server (terpisah dari saldo pribadi); modal habis bisa diisi ulang (tercatat di meja).
   - Alur ronde: taruhan 15 detik (langsung dibagikan jika semua sudah bertaruh) → giliran tiap pemain 20 detik (otomatis **Cukup** jika habis) → bandar → hasil 5 detik → ronde berikutnya.
   - Kartu tertutup bandar tidak dikirim ke browser sebelum dibuka. Pemain yang refresh/terputus kembali ke kursinya (masa tenggang 60 detik).
 - **Texas Hold'em (no-limit, blind 10/20, maks. 6 pemain):**
   - **Solo vs 5 bot:** buy-in hingga 1.000 dari saldo pribadi; sisa chip kembali ke saldo saat keluar meja (jika tab tertutup di tengah permainan, chip dikembalikan saat menu Hold'em dibuka lagi). Isi ulang mengambil 1.000 dari saldo.
-  - **Online:** **Buat Meja Online** di menu Hold'em, bagikan kode / tautan `?he=KODE` / QR, host bisa menambah bot lalu menekan **Mulai**. Semua pemain mulai dengan modal meja 1.000 yang dihitung server.
+  - **Online:** **Buat meja daring** di menu Hold'em, bagikan kode / tautan `?he=KODE` / QR, host bisa menambah bot lalu menekan **Mulai**. Semua pemain mulai dengan modal meja 1.000 yang dihitung server.
   - Aturan: tombol dealer berputar, heads-up mengikuti aturan standar (button = small blind), raise minimal sebesar raise sebelumnya, side pot untuk all-in, pot dibagi rata jika seri (chip ganjil ke pemain kiri dealer). Kartu lawan tidak pernah dikirim ke browser kecuali dibuka saat showdown.
   - Giliran 25 detik (30 detik di solo); jika habis otomatis Check atau Fold. Bot menilai kekuatan tangan, draw, dan pot odds.
 

@@ -170,13 +170,10 @@ export function HoldemScreen({ playerName, onBack }: HoldemScreenProps) {
       <ScreenHeader title="Flash Poker" brand onBack={onBack} />
       <main className={lobby.container}>
         <section className={lobby.panel} aria-label="Menu Texas Hold'em">
-          <header className={lobby.header}>
-            <div className={lobby.suitRow} aria-hidden="true">
-              <span className={lobby.suitRed}>A♥</span>
-              <span className={lobby.suitRed}>K♥</span>
-            </div>
+          <header className={lobby.header} data-game="holdem">
+            <div className="game-art" aria-hidden="true" />
             <h1 className={lobby.title}>Texas Hold'em</h1>
-            <p className={lobby.subtitle}>Lawan bot atau teman dengan taruhan tanpa batas dan blind 10/20.</p>
+            <p className={lobby.subtitle}>Lawan 5 bot atau main bersama teman. Taruhan tanpa batas dengan blind 10/20.</p>
           </header>
 
           {snapshot.connectionStatus === 'reconnecting' && (
@@ -216,14 +213,14 @@ export function HoldemScreen({ playerName, onBack }: HoldemScreenProps) {
             <div className={lobby.setup}>
               <div className={lobby.section}>
                 <label htmlFor="he-nickname" className={lobby.label}>
-                  Nama Pemain
+                  Nama pemain
                 </label>
                 <input
                   id="he-nickname"
                   className={lobby.input}
                   value={name}
                   maxLength={20}
-                  placeholder="Contoh: Budi"
+                  placeholder="Masukkan nama kamu"
                   autoComplete="nickname"
                   onChange={(e) => {
                     setName(e.target.value);
@@ -239,13 +236,13 @@ export function HoldemScreen({ playerName, onBack }: HoldemScreenProps) {
                   variant="primary"
                   size="lg"
                   block
-                  disabled={buyIn < MIN_SOLO_BUY_IN}
+                  disabled={busy || buyIn < MIN_SOLO_BUY_IN}
                   onClick={() => {
                     if (requireName()) setMode('solo');
                   }}
                   sub={buyIn >= MIN_SOLO_BUY_IN ? `Modal ${formatChips(buyIn)} dari saldo` : 'saldo kurang'}
                 >
-                  Main Solo vs 5 Bot
+                  Main solo vs bot
                 </Button3D>
                 <Button3D
                   size="md"
@@ -264,7 +261,7 @@ export function HoldemScreen({ playerName, onBack }: HoldemScreenProps) {
               <form className={lobby.joinRow} onSubmit={join}>
                 <input
                   className={lobby.codeInput}
-                  placeholder="KODE MEJA"
+                  placeholder="Kode meja"
                   aria-label="Kode meja Texas Hold'em"
                   maxLength={8}
                   autoCapitalize="characters"
@@ -282,8 +279,7 @@ export function HoldemScreen({ playerName, onBack }: HoldemScreenProps) {
             </div>
           </div>
           <p className={lobby.statusNote}>
-            Solo memakai saldo pribadi (sisa chip kembali saat keluar). Meja daring memakai modal meja 1.000 chip yang sama
-            untuk semua pemain.
+            Sisa chip solo kembali ke saldo saat keluar. Di meja daring, tiap pemain mendapat 1.000 chip terpisah.
           </p>
         </section>
       </main>

@@ -2,6 +2,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
   background: var(--page-bg);
 }
 
@@ -627,4 +628,22 @@
   .actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.betHint {
+  align-self: center;
+  color: var(--fg-muted);
+  font-size: .9rem;
+  font-weight: 600;
+}
+
+@media (max-width: 720px) and (min-height: 701px) {
+  .table:has(.player) {
+    height: min(calc(47 * var(--vh)), 100cqw);
+    padding-block: 20px;
+  }
+  .betChip { width: min(15vw, 56px); height: min(15vw, 56px); }
+  .table:has(.player) + .dock { padding: 14px; margin-top: 0; }
+  .betting { gap: 18px; }
+  .betButtons { gap: 10px; }
 }

@@ -90,13 +90,10 @@ export function BlackjackScreen({ playerName, onBack }: BlackjackScreenProps) {
       <ScreenHeader title="Flash Poker" brand onBack={onBack} />
       <main className={lobby.container}>
         <section className={lobby.panel} aria-label="Menu Blackjack">
-          <header className={lobby.header}>
-            <div className={lobby.suitRow} aria-hidden="true">
-              <span className={lobby.suitDark}>A♠</span>
-              <span className={lobby.suitRed}>K♥</span>
-            </div>
+          <header className={lobby.header} data-game="blackjack">
+            <div className="game-art" aria-hidden="true" />
             <h1 className={lobby.title}>Blackjack</h1>
-            <p className={lobby.subtitle}>Dekati 21 tanpa lewat. Lawan bandar sendiri atau bersama teman.</p>
+            <p className={lobby.subtitle}>Dekati 21 tanpa melewatinya. Lawan bandar sendiri atau bersama teman.</p>
           </header>
 
           {snapshot.connectionStatus === 'reconnecting' && (
@@ -129,14 +126,14 @@ export function BlackjackScreen({ playerName, onBack }: BlackjackScreenProps) {
             <div className={lobby.setup}>
               <div className={lobby.section}>
                 <label htmlFor="bj-nickname" className={lobby.label}>
-                  Nama Pemain
+                  Nama pemain
                 </label>
                 <input
                   id="bj-nickname"
                   className={lobby.input}
                   value={name}
                   maxLength={20}
-                  placeholder="Contoh: Budi"
+                  placeholder="Masukkan nama kamu"
                   autoComplete="nickname"
                   onChange={(e) => {
                     setName(e.target.value);
@@ -148,8 +145,8 @@ export function BlackjackScreen({ playerName, onBack }: BlackjackScreenProps) {
             </div>
             <div className={lobby.play}>
               <div className={lobby.actions}>
-                <Button3D variant="primary" size="lg" block onClick={() => setMode('solo')}>
-                  Main Solo (chip pribadi)
+                <Button3D variant="primary" size="lg" block disabled={busy} onClick={() => setMode('solo')}>
+                  Main solo
                 </Button3D>
                 <Button3D
                   size="md"
@@ -169,7 +166,7 @@ export function BlackjackScreen({ playerName, onBack }: BlackjackScreenProps) {
               <form className={lobby.joinRow} onSubmit={handleJoin}>
                 <input
                   className={lobby.codeInput}
-                  placeholder="KODE MEJA"
+                  placeholder="Kode meja"
                   aria-label="Kode meja Blackjack"
                   maxLength={8}
                   autoCapitalize="characters"
@@ -188,7 +185,7 @@ export function BlackjackScreen({ playerName, onBack }: BlackjackScreenProps) {
           </div>
 
           <p className={lobby.statusNote}>
-            Di meja daring semua pemain mulai dengan modal meja yang sama (1.000 chip), terpisah dari saldo pribadi.
+            Mode solo memakai saldo pribadi. Di meja daring, tiap pemain mendapat 1.000 chip terpisah.
           </p>
           {snapshot.connectionStatus === 'connecting' && (
             <p className={lobby.statusNote} role="status">

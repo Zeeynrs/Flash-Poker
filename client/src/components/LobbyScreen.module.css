@@ -9,7 +9,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: clamp(18px, calc(6 * var(--vw)), 76px) var(--gutter);
+  padding: clamp(18px, calc(4 * var(--vh)), 52px) var(--gutter);
   background: var(--page-bg);
 }
 
@@ -18,8 +18,10 @@
   flex-direction: column;
   gap: 20px;
   width: 100%;
-  max-width: 800px;
-  padding: clamp(15px, calc(3.6 * var(--vw)), 42px);
+  max-width: 610px;
+  --space: clamp(16px, calc(3 * var(--vw)), 28px);
+  padding: 0 var(--space) var(--space);
+  overflow: hidden;
   border-radius: var(--r-lg);
   border: max(1px, var(--outline-w)) solid var(--panel-border);
   background: var(--panel-surface);
@@ -27,44 +29,36 @@
 }
 
 .header {
+  position: relative;
+  isolation: isolate;
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
-  gap: 6px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid var(--panel-border);
+  justify-content: center;
+  margin-inline: calc(-1 * var(--space));
+  padding: var(--space);
+  overflow: hidden;
+  background: var(--scene);
+  color: white;
+  min-height: 158px;
 }
 
-.suitRow {
-  display: flex;
-  gap: 7px;
-  font-size: 1rem;
-  line-height: 1;
-}
-
-.suitDark {
-  color: var(--fg);
-}
-
-.suitRed {
-  color: #f19596;
+.header :global(.game-art) {
+  width: 32%;
+  max-width: 175px;
+  z-index: -1;
 }
 
 .title {
   margin: 0;
-  color: var(--fg);
-  font: 600 clamp(2.15rem, calc(5 * var(--vw)), 3.5rem)/1.03 var(--font-heading);
-  letter-spacing: -0.045em;
-}
-
-:global([data-theme='cerah']) .suitRed {
-  color: #a22c2c;
+  font: 700 clamp(1.55rem, calc(5 * var(--vw)), 2.25rem)/1.1 var(--font-heading);
+  letter-spacing: -.03em;
 }
 
 .subtitle {
-  margin: 0;
-  font-size: 0.95rem;
-  color: var(--fg-muted);
+  margin: 8px 0 0;
+  max-width: 69%;
+  font-size: .92rem;
+  color: #ffffffcf;
 }
 
 .section {
@@ -74,11 +68,8 @@
 }
 
 .label {
-  font-size: 0.78rem;
   font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: var(--fg-muted);
+  font-size: .9rem;
 }
 
 .input,
@@ -87,8 +78,8 @@
   min-height: 48px;
   padding: 10px 14px;
   border-radius: var(--r-md);
-  border: max(2px, var(--outline-w)) solid var(--panel-border);
-  background: var(--panel-2);
+  border: 1px solid var(--chip-border);
+  background: var(--bg);
   color: var(--fg);
   font-size: 1rem;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -96,7 +87,8 @@
 
 .input:focus,
 .codeInput:focus {
-  border-color: var(--focus);
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 
 .input::placeholder,
@@ -122,10 +114,9 @@
 }
 
 .actions {
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 10px;
-  margin-top: 2px;
 }
 
 .divider {
@@ -155,13 +146,12 @@
   min-width: 0;
   font-family: var(--font-mono);
   font-weight: 700;
-  letter-spacing: 0.2em;
-  text-transform: uppercase;
+  letter-spacing: 0.11em;
 }
 
 .joinRow > button {
   min-width: 80px;
-  min-height: 44px;
+  min-height: 48px;
 }
 
 .reconnectBanner,
@@ -208,38 +198,23 @@
   color: var(--fg-muted);
 }
 
-.formGrid {
+.formGrid, .setup, .play {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(16px, calc(3.2 * var(--vw)), 34px);
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
 }
 
-.setup,
-.play {
-  display: grid;
-  align-content: start;
-  gap: 14px;
-  min-width: 0;
-}
+.toggleGroup > button { min-height: 44px; }
+.statusNote { text-align: left; }
 
-.play {
-  padding-left: clamp(16px, calc(3.2 * var(--vw)), 34px);
-  border-left: 1px solid var(--panel-border);
-}
-
-@media (max-width: 600px) and (not ((orientation: landscape) and (max-height: 559px))) {
-  .panel {
-    gap: 14px;
-  }
-
-  .formGrid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .play {
-    padding-left: 0;
-    border-left: 0;
-  }
+@media (max-width: 520px) {
+  .panel, .formGrid, .setup, .play { gap: 14px; }
+  .header { min-height: 120px; }
+  .subtitle { font-size: .8125rem; }
+  .actions { grid-template-columns: 1fr; }
+  .actions > button { min-height: 48px; }
+  .statusNote { font-size: .81rem; }
+  .codeInput { padding-inline: 10px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

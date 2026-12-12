@@ -7,13 +7,14 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 10px;
+  padding: 0 14px;
+  min-height: 36px;
   border-radius: var(--r-pill);
   border: 1px solid var(--panel-border);
-  background: var(--panel);
-  color: #5ee7ff;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
+  background: var(--chip-bg);
+  color: var(--fg);
+  font-family: var(--font-display);
+  font-size: .98rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -63,7 +64,7 @@ button.pill:hover {
 .toast strong {
   font-family: var(--font-display);
   font-size: 1.15rem;
-  color: #5ee7ff;
+  color: var(--fg);
 }
 
 @keyframes toast {
@@ -100,14 +101,15 @@ button.pill:hover {
   }
 }
 
-@media (max-width: 720px) and (not ((orientation: landscape) and (max-height: 559px))) {
+@media (max-width: 799px) {
   .pill {
     gap: 4px;
-    padding: 4px 6px;
-    font-size: 0.76rem;
+    padding: 0 9px;
+    min-height: 32px;
+    font-size: .86rem;
   }
   .pill svg {
-    width: 14px;
-    height: 14px;
+    width: 17px;
+    height: 17px;
   }
 }

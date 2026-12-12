@@ -1,28 +1,24 @@
-.toggle,
 .panel {
   position: fixed;
   left: 12px;
   bottom: 12px;
   z-index: 300;
-  font-family: system-ui, sans-serif;
+  max-height: calc(100 * var(--vh) - 24px);
+  overflow: auto;
 }
 
 .toggle {
-  padding: 6px 12px;
-  border: 1px dashed #ff8a3d;
-  border-radius: 999px;
-  background: rgba(20, 12, 4, 0.85);
-  color: #ffb27a;
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  cursor: pointer;
-  opacity: 0.75;
+  margin-top: 12px;
+  width: 100%;
+  min-height: 44px;
+  background: var(--panel-2);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--r-btn);
+  color: var(--fg-muted);
+  font-size: .9rem;
 }
 
-.toggle:hover {
-  opacity: 1;
-}
+.toggle:hover { color: var(--fg); }
 
 .panel {
   display: flex;

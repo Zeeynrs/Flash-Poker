@@ -56,7 +56,7 @@ export function PlayingCard({
   if (faceDown || !card) {
     return (
       <div
-        className={`${styles.card} ${styles.cardBack} ${activeBack !== 'klasik' ? (styles[`back_${activeBack}`] ?? '') : ''} ${sizeClass} ${className}`}
+        className={`${styles.card} ${styles.cardBack} ${styles[`back_${activeBack}`] ?? ''} ${sizeClass} ${className}`}
         style={style}
         aria-hidden="true"
       >

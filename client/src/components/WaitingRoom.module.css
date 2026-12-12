@@ -3,7 +3,7 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  padding: clamp(16px, calc(4 * var(--vw)), 48px) var(--gutter);
+  padding: clamp(16px, calc(2 * var(--vw)), 28px) var(--gutter);
   background: var(--page-bg);
 }
 
@@ -36,7 +36,7 @@
 
 .title {
   margin: 0;
-  font: 600 clamp(1.65rem, calc(4 * var(--vw)), 2.9rem)/1.08 var(--font-heading);
+  font: 700 clamp(1.55rem, calc(3 * var(--vw)), 2.1rem)/1.08 var(--font-heading);
   color: var(--fg);
 }
 
@@ -95,7 +95,7 @@
 }
 
 .seatCardSelf {
-  box-shadow: inset 0 0 0 2px var(--accent);
+  border-color: var(--accent);
 }
 
 .seatAvatar {

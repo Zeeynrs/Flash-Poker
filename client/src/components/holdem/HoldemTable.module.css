@@ -2,6 +2,7 @@
   flex: 1;
   display: flex;
   flex-direction: column;
+  overflow-x: clip;
   background: var(--page-bg);
 }
 
@@ -538,13 +539,14 @@
 
 .slider {
   width: 100%;
-  min-height: 24px;
+  min-height: 32px;
+  margin: 0;
   accent-color: var(--accent-text);
 }
 
 .buttons {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -675,7 +677,7 @@
   }
   .handLabel,
   .status {
-    font-size: 0.6rem;
+    font-size: .69rem;
   }
   .seatCards {
     margin-bottom: -10px;
@@ -713,7 +715,7 @@
   }
   .buttons > * {
     min-height: 49px;
-    font-size: 0.86rem;
+    font-size: .94rem;
   }
 }
 
@@ -802,6 +804,6 @@
   }
   .buttons {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

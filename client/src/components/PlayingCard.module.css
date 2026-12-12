@@ -319,3 +319,12 @@
     transition: none;
   }
 }
+
+.back_klasik .cardBackPattern::before {
+  content: '';
+  position: absolute;
+  inset: 5%;
+  background: url('/flash.svg') center / 44% no-repeat;
+  border: 1px solid #ffde9377;
+  border-radius: calc(var(--w) * .06);
+}

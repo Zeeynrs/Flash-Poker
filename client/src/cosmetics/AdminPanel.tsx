@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { createContext, useContext, useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { DiamondIcon } from './Diamond';
 import {
   adminAddDiamonds,
@@ -45,8 +45,8 @@ type GateState = 'hidden' | 'checking' | 'login' | 'open';
  * hidden until someone opens the page with `?admin` and enters the password the server holds
  * (`ADMIN_PASSWORD`); the token the server returns keeps this device logged in. `?admin=off` logs out.
  */
-export function AdminGate() {
-  const [justLoggedIn, setJustLoggedIn] = useState(false);
+export function AdminGate({ children }: { children: ReactNode }) {
+  const [open, setOpen] = useState(false);
   const [state, setState] = useState<GateState>(() => {
     if (import.meta.env.DEV) return 'open';
     const param = new URLSearchParams(window.location.search).get('admin');
@@ -78,32 +78,40 @@ export function AdminGate() {
     };
   }, [state]);
 
-  if (state === 'open') {
-    return (
-      <AdminPanel
-        startOpen={justLoggedIn}
-        onLogout={
-          import.meta.env.DEV
-            ? undefined
-            : () => {
-                writeToken(null);
-                setState('hidden');
-              }
-        }
-      />
-    );
-  }
-  if (state === 'login') {
-    return (
-      <AdminLogin
-        onDone={(ok) => {
-          setJustLoggedIn(ok);
+  const launch = state === 'open' ? () => setOpen(true) : null;
+  return (
+    <AdminContext.Provider value={launch}>
+      {children}
+      {state === 'open' && (
+        <AdminPanel
+          open={open}
+          setOpen={setOpen}
+          onLogout={import.meta.env.DEV ? undefined : () => {
+            writeToken(null);
+            setState('hidden');
+          }}
+        />
+      )}
+      {state === 'login' && (
+        <AdminLogin onDone={(ok) => {
+          setOpen(ok);
           setState(ok ? 'open' : 'hidden');
-        }}
-      />
-    );
-  }
-  return null;
+        }} />
+      )}
+    </AdminContext.Provider>
+  );
+}
+
+const AdminContext = createContext<(() => void) | null>(null);
+
+export function AdminLauncher({ onLaunch }: { onLaunch: () => void }) {
+  const launch = useContext(AdminContext);
+  if (!launch) return null;
+  return (
+    <button type="button" className={styles.toggle} onClick={() => { onLaunch(); launch(); }}>
+      Panel admin
+    </button>
+  );
 }
 
 function AdminLogin({ onDone }: { onDone: (ok: boolean) => void }) {
@@ -162,9 +170,12 @@ function AdminLogin({ onDone }: { onDone: (ok: boolean) => void }) {
 
 const QUICK_AMOUNTS = [5, 50, 100, 500];
 
-function AdminPanel({ onLogout, startOpen = false }: { onLogout?: (() => void) | undefined; startOpen?: boolean }) {
+function AdminPanel({ onLogout, open, setOpen }: {
+  onLogout?: (() => void) | undefined;
+  open: boolean;
+  setOpen: React.Dispatch<React.SetStateAction<boolean>>;
+}) {
   const { diamonds } = useCosmetics();
-  const [open, setOpen] = useState(startOpen);
   const [amount, setAmount] = useState('');
   const [notice, setNotice] = useState<string | null>(null);
 
@@ -203,13 +214,7 @@ function AdminPanel({ onLogout, startOpen = false }: { onLogout?: (() => void) |
     }
   };
 
-  if (!open) {
-    return (
-      <button type="button" className={styles.toggle} onClick={() => setOpen(true)} title="Panel admin (Ctrl+Shift+A)">
-        Admin
-      </button>
-    );
-  }
+  if (!open) return null;
 
   return (
     <section className={styles.panel} aria-label="Panel admin untuk tes">

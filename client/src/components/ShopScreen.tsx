@@ -81,14 +81,13 @@ export function ShopScreen({ playerName, onBack }: ShopScreenProps) {
 
   return (
     <div className={styles.screen}>
-      <ScreenHeader title="Flash Poker" brand onBack={onBack} showDiamonds={false} />
+      <ScreenHeader title="Flash Poker" brand onBack={onBack} inShop />
       <main className={styles.main}>
         <section className={styles.hero}>
           <div>
             <h1 className={styles.title}>Toko kosmetik</h1>
             <p className={styles.subtitle}>
-              Dapatkan {DIAMONDS_PER_WIN} diamond saat menjuarai ronde Capsa, menang di Blackjack atau Hold'em,
-              atau mendapat kombinasi berhadiah di Video Poker.
+              Setiap kemenangan memberimu {DIAMONDS_PER_WIN} diamond. Tukarkan dengan tampilan baru untuk kartu, meja, atau avatar.
             </p>
           </div>
           <div className={styles.balance} role="group" aria-label={`Saldo diamond ${cosmetics.diamonds}`}>

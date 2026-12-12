@@ -1,3 +1,4 @@
+import { AdminLauncher } from '../cosmetics/AdminPanel';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
   canBeatCombo,
@@ -692,6 +693,7 @@ export function GameTable({
             <p className={styles.popoverHint}>
               Jika tidak ada kartu yang bisa mengalahkan meja, giliran Anda otomatis Pass.
             </p>
+            <AdminLauncher onLaunch={() => setOpenPanel(null)} />
           </Popover>
         )}
       </header>
@@ -994,7 +996,7 @@ export function GameTable({
                 disabled={!canPlayCombo}
                 sub={evaluatedCombo ? describeCombo(evaluatedCombo, state.twoDemoted) : undefined}
               >
-                BANTING
+                Banting
               </Button3D>
               <Button3D size="lg" className={styles.passBtn} onClick={handlePass} disabled={!canPass}>
                 Pass

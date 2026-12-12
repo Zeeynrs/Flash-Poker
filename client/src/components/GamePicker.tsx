@@ -1,8 +1,5 @@
-import type { CSSProperties } from 'react';
-import type { Card, Rank, Suit } from '@capsa/shared';
-import { formatRankLabel } from '@capsa/shared';
-import { Button3D } from './Button3D';
-import { PlayingCard } from './PlayingCard';
+import { useRef } from 'react';
+import { ArrowRight, BookOpen, ChevronDown, Globe, Info, UserRound, UsersRound, X } from 'lucide-react';
 import { ScreenHeader } from './ScreenHeader';
 import styles from './GamePicker.module.css';
 
@@ -11,49 +8,39 @@ export type GameId = 'capsa' | 'blackjack' | 'holdem' | 'videopoker';
 interface GameInfo {
   id: GameId;
   name: string;
-  badge: string;
+  players: string;
   description: string;
-  tags: string[];
-  /** Cards for the illustration; `null` draws a face-down card. */
-  cards: (Card | null)[];
-}
-
-function card(rank: Rank, suit: Suit): Card {
-  return { id: `${formatRankLabel(rank)}${suit}`, rank, suit };
+  instructions: string;
 }
 
 const GAMES: readonly GameInfo[] = [
   {
     id: 'capsa',
     name: 'Capsa Banting',
-    badge: '4 pemain',
-    description: 'Banting kombinasi lawan dan jadilah yang pertama menghabiskan kartu.',
-    tags: ['Solo', 'Daring'],
-    cards: [card(3, 'S'), card(7, 'H'), card(11, 'C'), card(14, 'D'), card(15, 'S')],
+    players: '4 pemain',
+    description: 'Kalahkan kombinasi lawan dan habiskan kartumu lebih dulu.',
+    instructions: 'Setiap pemain mendapat 13 kartu. Pilih satu kartu atau kombinasi, lalu tekan Banting. Balas dengan kombinasi sejenis yang lebih tinggi atau pilih Pass. Pemain pertama yang kehabisan kartu menang.',
   },
   {
     id: 'blackjack',
     name: 'Blackjack',
-    badge: 'Lawan bandar',
-    description: 'Dekati angka 21 dan kalahkan bandar tanpa melewati batas.',
-    tags: ['Solo', 'Daring'],
-    cards: [card(14, 'S'), card(13, 'H'), null],
+    players: '1–3 pemain',
+    description: 'Kalahkan bandar dengan nilai mendekati 21 tanpa melewatinya.',
+    instructions: 'Pasang taruhan, lalu bandingkan dua kartumu dengan kartu bandar. J, Q, dan K bernilai 10. As bernilai 1 atau 11. Ambil kartu lagi atau pilih Cukup. Jika nilaimu melewati 21, kamu langsung kalah.',
   },
   {
     id: 'holdem',
     name: "Texas Hold'em",
-    badge: '2–6 pemain',
-    description: 'Bentuk kombinasi terbaik dari dua kartu di tangan dan lima di meja.',
-    tags: ['Solo', 'Daring'],
-    cards: [card(10, 'H'), card(11, 'H'), card(12, 'H'), null, null],
+    players: '2–6 pemain',
+    description: 'Susun lima kartu terbaik dari kartu tangan dan kartu meja.',
+    instructions: 'Kamu mendapat dua kartu pribadi. Lima kartu meja dibuka bertahap. Saat giliranmu, kamu bisa menyamakan taruhan, menaikkannya, atau mundur. Menang jika semua lawan mundur atau kombinasi lima kartumu paling kuat saat kartu dibuka.',
   },
   {
     id: 'videopoker',
     name: 'Video Poker',
-    badge: '5 kartu',
-    description: 'Tahan kartu pilihanmu dan tukar sisanya untuk membentuk kombinasi terbaik.',
-    tags: ['Solo'],
-    cards: [card(9, 'C'), card(9, 'D'), card(4, 'S'), card(13, 'H'), card(13, 'C')],
+    players: '1 pemain',
+    description: 'Tahan kartu pilihanmu dan tukar sisanya untuk meraih hadiah.',
+    instructions: 'Pilih taruhan dan tekan Bagikan. Ketuk kartu yang ingin kamu simpan, lalu tekan Tukar. Kamu hanya bisa menukar sekali. Sepasang J atau kombinasi yang lebih tinggi mendapat hadiah sesuai tabel.',
   },
 ];
 
@@ -63,77 +50,64 @@ export interface GamePickerProps {
   onOpenShop: () => void;
 }
 
+function GameGuide() {
+  const dialog = useRef<HTMLDialogElement>(null);
+  return (
+    <>
+      <button className={styles.help} onClick={() => dialog.current?.showModal()} aria-haspopup="dialog">
+        <BookOpen size={18} /> Cara bermain
+      </button>
+      <dialog ref={dialog} className={styles.guide} aria-labelledby="guide-title">
+        <header>
+          <h2 id="guide-title">Cara bermain</h2>
+          <button aria-label="Tutup panduan" onClick={() => dialog.current?.close()}><X size={20} /></button>
+        </header>
+        <p>Pilih permainan lalu pilih mode solo untuk main sendiri. Untuk main daring, buat meja dan bagikan kodenya atau masukkan kode dari teman.</p>
+        {GAMES.map((game) => (
+          <details key={game.id} name="guide">
+            <summary>{game.name}<ChevronDown size={18} /></summary>
+            <p>{game.instructions}</p>
+          </details>
+        ))}
+      </dialog>
+    </>
+  );
+}
+
 export function GamePicker({ playerName, onPick, onOpenShop }: GamePickerProps) {
   return (
     <div className={styles.screen}>
       <ScreenHeader title="Flash Poker" brand onOpenShop={onOpenShop} />
       <main className={styles.main}>
-        <section className={styles.hero} aria-labelledby="game-picker-title">
-          <div className={styles.heroCopy}>
-            {playerName && <p className={styles.greeting}>Halo, {playerName}!</p>}
-            <h1 id="game-picker-title" className={styles.title}>Pilih permainan</h1>
-            <p className={styles.intro}>Main sendiri atau undang teman ke meja.</p>
-            <Button3D size="sm" onClick={onOpenShop}>
-              Toko kosmetik
-            </Button3D>
-          </div>
-          <div className={styles.heroArt} aria-hidden="true">
-            <span className={styles.heroSuit}>♠</span>
-            <div className={styles.heroFan}>
-              <PlayingCard faceDown size="table" style={{ '--fan-rot': '-19deg', '--fan-y': '8px' } as CSSProperties} />
-              <PlayingCard card={card(14, 'H')} size="table" style={{ '--fan-rot': '-5deg' } as CSSProperties} />
-              <PlayingCard card={card(14, 'S')} size="table" style={{ '--fan-rot': '12deg', '--fan-y': '9px' } as CSSProperties} />
-            </div>
-          </div>
-        </section>
+        <div className={styles.heading}>
+          <h1>Pilih permainan</h1>
+          <p>{playerName && <>Halo, {playerName}! </>}Main sendiri atau undang teman ke meja.</p>
+          <GameGuide />
+        </div>
 
         <ul className={styles.grid}>
-          {GAMES.map((game) => {
-            const mid = (game.cards.length - 1) / 2;
-            return (
-              <li key={game.id} className={`${styles.card} ${styles[game.id]}`}>
-                <div className={styles.art} aria-hidden="true">
-                  <span className={styles.badge}>{game.badge}</span>
-                  <div className={styles.fan}>
-                    {game.cards.map((c, index) => {
-                      const offset = index - mid;
-                      const style = {
-                        '--fan-rot': `${offset * 7}deg`,
-                        '--fan-y': `${Math.round(Math.abs(offset) * 4)}px`,
-                      } as CSSProperties;
-                      return c ? (
-                        <PlayingCard key={index} card={c} size="table" style={style} />
-                      ) : (
-                        <PlayingCard key={index} faceDown size="table" style={style} />
-                      );
-                    })}
-                  </div>
-                </div>
-                <div className={styles.body}>
-                  <h2 className={styles.name}>{game.name}</h2>
-                  <p className={styles.desc}>{game.description}</p>
-                  <div className={styles.tags} aria-label="Mode permainan">
-                    {game.tags.map((tag) => (
-                      <span key={tag}>{tag}</span>
-                    ))}
-                  </div>
-                  <Button3D
-                    variant="primary"
-                    size="md"
-                    block
-                    onClick={() => onPick(game.id)}
-                    aria-label={`Main ${game.name}`}
-                  >
-                    Main <span aria-hidden="true">→</span>
-                  </Button3D>
-                </div>
-              </li>
-            );
-          })}
+          {GAMES.map((game) => (
+            <li key={game.id} className={styles.card} data-game={game.id}>
+              <div aria-hidden="true" className="game-art" />
+              <div className={styles.modes}>
+                <span><UserRound /> Solo</span>
+                {game.id !== 'videopoker' && <span><Globe /> Daring</span>}
+              </div>
+              <h2>{game.name}</h2>
+              <p>{game.description}</p>
+              <div className={styles.actions}>
+                <button onClick={() => onPick(game.id)} aria-label={`Main ${game.name}`}>
+                  Main <ArrowRight size={18} strokeWidth={2.5} />
+                </button>
+                <span><UsersRound size={16} /> {game.players}</span>
+              </div>
+            </li>
+          ))}
         </ul>
 
         <p className={styles.note}>
-          Chip permainan tidak bisa diuangkan. Isi ulang 1.000 chip gratis lewat saldo saat hampir habis.
+          <Info size={16} />
+          <span>Chip hanya untuk bermain dan tidak bisa diuangkan. Isi ulang 1.000 chip gratis saat saldo di bawah 50.</span>
         </p>
       </main>
     </div>

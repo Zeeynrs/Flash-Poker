@@ -254,6 +254,8 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
               </span>
             ) : shuffled && !round ? (
               <span className={`${styles.message} ${styles.message_info}`}>Kartu dikocok ulang</span>
+            ) : !round ? (
+              <span className={styles.betHint}>Pilih chip untuk memasang taruhan</span>
             ) : null}
           </div>
 
