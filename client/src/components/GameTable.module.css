@@ -1781,30 +1781,42 @@
   .brand { font-size: .96rem; }
 }
 
-/* Fan one row on short phones to keep the table and the action buttons in view. */
-@media (max-height: 730px) and (max-width: 720px) and (orientation: portrait) {
+/* Short phones (most phones while the browser bars show): the hand keeps its two rows, because cards
+ * squeezed into one row are too narrow to tap. Shorter cards and the hint beside the name make up
+ * the height, so the table and the action buttons stay in view. */
+@media (max-height: 780px) and (max-width: 720px) and (orientation: portrait) {
   .tableZone {
-    min-height: 248px;
+    min-height: 236px;
     --table-card-w: 42px;
     --table-card-h: 60px;
   }
   .avatar { --size: 32px; }
   .dock {
-    --hand-card-w: 46px;
-    gap: 3px;
+    --hand-card-h: calc(var(--hand-card-w) * 1.16);
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      'self hint'
+      'hand hand'
+      'tools tools'
+      'actions actions';
+    gap: 3px 8px;
     padding-bottom: max(6px, env(safe-area-inset-bottom));
   }
   .hand {
-    width: 100%;
-    max-width: none;
-    flex-wrap: nowrap;
-    gap: 0;
-    padding-block: 12px 4px;
+    row-gap: 8px;
+    padding-block: 10px 4px;
   }
-  .hand > * + * {
-    margin-left: min(0px, calc((100% - var(--count) * var(--hand-card-w)) / max(1, var(--count) - 1)));
-  }
+  .hintRow { justify-content: flex-end; }
+  /* Wider than the hint's column: centre the panel on the whole dock. */
+  .autoPass { grid-area: 1 / 1 / 2 / -1; }
+  .hint { font-size: .72rem; line-height: 1.25; }
   .actions > .passBtn, .actions > .playBtn { min-height: 46px; }
   .center { bottom: 8px; gap: 4px; }
   .banner { font-size: .78rem; }
+}
+
+/* Very short (small phones with the browser bars showing): give the action buttons the room. */
+@media (max-height: 600px) and (max-width: 720px) and (orientation: portrait) {
+  .tableZone { min-height: 172px; }
+  .dock { --hand-card-h: calc(var(--hand-card-w) * 1.04); }
 }

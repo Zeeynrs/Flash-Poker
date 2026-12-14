@@ -209,6 +209,12 @@
   box-shadow: 0 0 0 3px var(--sel), var(--thick), 0 18px 22px rgba(0, 0, 0, 0.42);
 }
 
+/* In the hand a picked card only moves up. Raising it over its neighbour would hide the strip of
+ * that neighbour you need to tap. */
+.sizeHand.selected {
+  z-index: auto;
+}
+
 :global([data-theme='cerah']) .selected {
   background: #fff6cc;
   box-shadow: 0 0 0 4px var(--sel), 0 4px 0 4px var(--card-edge);
