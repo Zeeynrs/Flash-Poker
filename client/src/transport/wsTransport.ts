@@ -122,7 +122,7 @@ function getDefaultWsUrl(): string {
  * and exponential-backoff reconnection.
  */
 export class WsTransport implements GameTransport {
-  readonly emotes = new EmoteChannel((emote) => this.send({ type: 'emote', emote }));
+  readonly emotes = new EmoteChannel((emote, megaGame) => this.send({ type: 'emote', emote, megaGame }));
   private readonly wsUrl: string;
   private readonly listeners = new Set<(snapshot: TransportSnapshot) => void>();
 

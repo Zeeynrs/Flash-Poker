@@ -4,7 +4,9 @@ Mainkan kelima permainan di browser PC, tablet, atau HP. Capsa Banting, Domino G
 
 Lihat tampilan lobi di [desktop](docs/screenshots/home-desktop.jpg) atau [ponsel](docs/screenshots/home-mobile.jpg). Pilih **Cara bermain** untuk membaca aturan singkat. Di layar kecil, kontrol suara ada di menu pengaturan.
 
-Saat bermain daring, ketuk ikon senyum kuning di atas meja untuk membuka [pilihan emot](docs/screenshots/emot-meja.png). Semua pemain di meja itu bisa melihat emot di posisi pengirim. Kamu bisa mengirim sekali setiap tiga detik, termasuk di luar giliran. Pilih **Sembunyikan emot lawan** untuk menonaktifkan tampilan emot dari pemain lain di perangkatmu.
+Saat bermain daring, ketuk ikon senyum kuning di atas meja untuk membuka [pilihan emot](docs/screenshots/emot-meja.png). Semua pemain di meja itu bisa melihat emot di posisi pengirim. Emot biasa bisa dikirim sekali setiap tiga detik, termasuk di luar giliran. Pilih **Sembunyikan emot lawan** untuk menonaktifkan tampilan emot dari pemain lain di perangkatmu.
+
+Untuk menampilkan [animasi besar di tengah layar](docs/screenshots/mega-emot.png), aktifkan **Mega Emot** lalu pilih satu ekspresi. Setiap pemain mendapat satu kali pemakaian per ronde Capsa atau Blackjack, per tangan Texas Hold’em, atau per pertandingan Gaple. Taruhan dan pembagian kartu Blackjack termasuk dalam ronde yang sama. Memuat ulang halaman atau menyambung kembali tidak menambah jatah.
 
 ## Prasyarat
 

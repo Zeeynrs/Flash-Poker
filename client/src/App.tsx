@@ -206,6 +206,8 @@ export function App() {
           channel={state.mode === 'multiplayer' ? wsRef.current?.emotes : undefined}
           viewer={state.viewerSeatIndex}
           seats={state.seats}
+          mega={state.megaEmote}
+          unit="ronde"
         >
           <GameTable
             state={state}

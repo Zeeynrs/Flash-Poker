@@ -1,4 +1,4 @@
-import { relayEmote } from './emotes';
+import { megaEmoteState, relayEmote } from './emotes';
 import {
   applyBlackjackAction,
   BJ_MIN_BET,
@@ -87,6 +87,11 @@ interface BjRoom {
   turnKey: string | null;
 }
 
+// The deal increments roundNumber. Bets already belong to that upcoming round.
+function blackjackGame(room: BjRoom): number {
+  return room.phase === 'betting' ? room.roundNumber + 1 : room.roundNumber;
+}
+
 function emptySeat(seatIndex: number): BjSeat {
   return {
     seatIndex,
@@ -156,7 +161,7 @@ export class BlackjackRoomManager {
       case 'bj_emote': {
         const ctx = this.requireSeat(clientId);
         if (!ctx || ctx.room.phase === 'waiting') return;
-        relayEmote(clientId, ctx.room.seats, ctx.seat.seatIndex, msg, this.send);
+        relayEmote(clientId, ctx.room.seats, ctx.seat.seatIndex, blackjackGame(ctx.room), msg, this.send);
         return;
       }
       case 'bj_create':
@@ -718,6 +723,7 @@ export class BlackjackRoomManager {
       hostSeat: room.hostSeat,
       viewerSeatIndex,
       phase: room.phase,
+      megaEmote: megaEmoteState(room.seats[viewerSeatIndex]!, blackjackGame(room)),
       roundNumber: room.roundNumber,
       seats: room.seats.map((seat) => {
         const pos = showRound ? room.roundSeatMap.indexOf(seat.seatIndex) : -1;

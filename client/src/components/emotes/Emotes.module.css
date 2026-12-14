@@ -84,7 +84,7 @@
 
 .grid svg { width: clamp(36px, 12vw, 46px); }
 .grid button:disabled { opacity: .48; }
-.panel button:enabled:hover { background: var(--panel-2); }
+.panel button:where(:enabled:hover) { background: var(--panel-2); }
 .grid button:enabled:hover svg { transform: rotate(-9deg) scale(1.1); }
 
 .bubble {
@@ -142,4 +142,38 @@ dialog .bubble b { font-size: 10px; padding-inline: 3px; }
 
 @media (max-width: 720px) {
   .panel { top: min(90px, 16vh); }
+}
+
+.panel .mega {
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 0 10px;
+  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  border: 1px solid var(--accent-edge);
+  font: 750 .94rem var(--font-display);
+  color: var(--accent-text);
+}
+
+.mega small {
+  margin-left: auto;
+  font: 600 .74rem var(--font-ui);
+}
+
+.panel .mega[aria-pressed=true] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.panel .mega:disabled {
+  color: var(--fg-muted);
+  border-color: var(--panel-border);
+  background: transparent;
+}
+.grid[data-mega-mode=true] button {
+  box-shadow: inset 0 0 0 1px var(--accent-edge);
+  background: color-mix(in srgb, var(--accent) 9%, var(--panel));
+}
+@media (max-height: 410px) {
+  .panel { top: 8px; max-height: calc(100vh - 16px); }
+  .grid button { padding: 4px 0; }
+  .grid svg { width: 34px; }
 }

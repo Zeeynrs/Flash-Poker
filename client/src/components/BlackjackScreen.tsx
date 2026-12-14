@@ -61,6 +61,8 @@ export function BlackjackScreen({ playerName, onBack }: BlackjackScreenProps) {
         channel={snapshot.state.phase === 'waiting' ? undefined : transport.emotes}
         viewer={snapshot.state.viewerSeatIndex}
         seats={snapshot.state.seats}
+        mega={snapshot.state.megaEmote}
+        unit="ronde"
       >
         <BlackjackOnline snapshot={snapshot} transport={transport} onLeave={leaveTable} />
       </EmoteTable>

@@ -1,3 +1,4 @@
+import type { MegaEmoteState } from './emotes';
 import type { CardBackId, FaceSetId, FrameId } from './cosmetics';
 
 export type Suit = 'D' | 'C' | 'H' | 'S';
@@ -91,6 +92,7 @@ export interface RoundEndSummary {
 }
 
 export interface ClientGameState {
+  megaEmote?: MegaEmoteState;
   mode: 'solo' | 'multiplayer';
   roomCode: string | null;
   roomPhase: RoomPhase;

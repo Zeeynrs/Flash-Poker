@@ -70,7 +70,7 @@ function defaultUrl(): string {
  * game keeps its own socket and session, and a seat is resumed after a refresh or dropped connection.
  */
 export class RoomTransport<S> {
-  readonly emotes = new EmoteChannel((emote) => this.send({ type: `${this.prefix}_emote`, emote }));
+  readonly emotes = new EmoteChannel((emote, megaGame) => this.send({ type: `${this.prefix}_emote`, emote, megaGame }));
   private readonly url: string;
   private readonly listeners = new Set<(snapshot: RoomSnapshot<S>) => void>();
   private socket: WebSocket | null = null;

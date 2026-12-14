@@ -1,4 +1,4 @@
-import { relayEmote } from './emotes';
+import { megaEmoteState, relayEmote } from './emotes';
 import {
   HoldemTableRunner,
   type PlayerLook,
@@ -88,7 +88,7 @@ export class HoldemRoomManager {
       case 'he_emote': {
         const ctx = this.requireSeat(clientId);
         if (!ctx || !ctx.room.runner.isStarted()) return;
-        relayEmote(clientId, ctx.room.humans, ctx.seatIndex, msg, this.send);
+        relayEmote(clientId, ctx.room.humans, ctx.seatIndex, ctx.room.runner.getHandNumber(), msg, this.send);
         return;
       }
       case 'he_create':
@@ -280,7 +280,10 @@ export class HoldemRoomManager {
       if (!human.clientId) continue;
       this.send(human.clientId, {
         type: 'he_state',
-        state: room.runner.view(seatIndex, { mode: 'online', roomCode: room.code, hostSeat: room.hostSeat }),
+        state: {
+          ...room.runner.view(seatIndex, { mode: 'online', roomCode: room.code, hostSeat: room.hostSeat }),
+          megaEmote: megaEmoteState(human, room.runner.getHandNumber()),
+        },
       });
     }
   }

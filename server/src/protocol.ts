@@ -80,6 +80,13 @@ function withLook(parsed: Record<string, unknown>): PlayerLook {
   return parsePlayerLook(parsed);
 }
 
+function parseEmote<T extends string>(type: T, { emote, megaGame }: Record<string, unknown>): EmoteRequest<T> | null {
+  if (!isEmoteId(emote)) return null;
+  if (megaGame === undefined) return { type, emote };
+  if (!isIntegerNumber(megaGame) || megaGame < 1) return null;
+  return { type, emote, megaGame };
+}
+
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((item) => typeof item === 'string');
 }
@@ -101,7 +108,7 @@ export function parseClientMessage(raw: string): ClientToServerMessage | null {
 
   switch (parsed.type) {
     case 'emote':
-      return isEmoteId(parsed.emote) ? { type: parsed.type, emote: parsed.emote } : null;
+      return parseEmote(parsed.type, parsed);
     case 'create_room': {
       if (typeof parsed.playerName !== 'string') {
         return null;
@@ -255,7 +262,7 @@ export function parseBlackjackMessage(raw: string): BlackjackClientMessage | nul
 
   switch (parsed.type) {
     case 'bj_emote':
-      return isEmoteId(parsed.emote) ? { type: parsed.type, emote: parsed.emote } : null;
+      return parseEmote(parsed.type, parsed);
     case 'bj_create': {
       if (typeof parsed.playerName !== 'string') return null;
       const playerName = normalizePlayerName(parsed.playerName);
@@ -324,7 +331,7 @@ export function parseHoldemMessage(raw: string): HoldemClientMessage | null {
 
   switch (parsed.type) {
     case 'he_emote':
-      return isEmoteId(parsed.emote) ? { type: parsed.type, emote: parsed.emote } : null;
+      return parseEmote(parsed.type, parsed);
     case 'he_create': {
       if (typeof parsed.playerName !== 'string') return null;
       const playerName = normalizePlayerName(parsed.playerName);
@@ -383,7 +390,7 @@ export function parseDominoMessage(raw: string): DominoClientMessage | null {
 
   switch (parsed.type) {
     case 'do_emote':
-      return isEmoteId(parsed.emote) ? { type: parsed.type, emote: parsed.emote } : null;
+      return parseEmote(parsed.type, parsed);
     case 'do_create': {
       if (typeof parsed.playerName !== 'string') return null;
       const playerName = normalizePlayerName(parsed.playerName);

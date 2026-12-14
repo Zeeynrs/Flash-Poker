@@ -1,4 +1,4 @@
-import type { EmoteEvent, EmoteRequest } from './emotes';
+import type { EmoteEvent, EmoteRequest, MegaEmoteState } from './emotes';
 import {
   applyHoldemAction,
   getHoldemLegalActions,
@@ -55,6 +55,7 @@ export interface HoldemSeatView {
 }
 
 export interface HoldemTableState {
+  megaEmote?: MegaEmoteState;
   mode: 'solo' | 'online';
   roomCode: string | null;
   hostSeat: number;
@@ -255,6 +256,10 @@ export class HoldemTableRunner {
     this.started = true;
     this.maybeStartHand();
     this.onChange();
+  }
+
+  getHandNumber(): number {
+    return this.handNumber;
   }
 
   isStarted(): boolean {

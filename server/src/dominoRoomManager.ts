@@ -1,4 +1,4 @@
-import { relayEmote } from './emotes';
+import { megaEmoteState, relayEmote } from './emotes';
 import {
   DominoTableRunner,
   type PlayerLook,
@@ -85,7 +85,7 @@ export class DominoRoomManager {
       case 'do_emote': {
         const ctx = this.requireSeat(clientId);
         if (!ctx || ctx.room.runner.getPhase() === 'waiting') return;
-        relayEmote(clientId, ctx.room.humans, ctx.seatIndex, msg, this.send);
+        relayEmote(clientId, ctx.room.humans, ctx.seatIndex, ctx.room.runner.getMatchNumber(), msg, this.send);
         return;
       }
       case 'do_create':
@@ -283,7 +283,10 @@ export class DominoRoomManager {
       if (!human.clientId) continue;
       this.send(human.clientId, {
         type: 'do_state',
-        state: room.runner.view(seatIndex, { mode: 'online', roomCode: room.code, hostSeat: room.hostSeat }),
+        state: {
+          ...room.runner.view(seatIndex, { mode: 'online', roomCode: room.code, hostSeat: room.hostSeat }),
+          megaEmote: megaEmoteState(human, room.runner.getMatchNumber()),
+        },
       });
     }
   }

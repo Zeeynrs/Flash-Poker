@@ -4,7 +4,7 @@ import type { EmoteEvent, EmoteId } from '@capsa/shared';
 export class EmoteChannel {
   private readonly listeners = new Set<(event: EmoteEvent) => void>();
 
-  constructor(readonly send: (emote: EmoteId) => void) {}
+  constructor(readonly send: (emote: EmoteId, megaGame?: number) => void) {}
 
   subscribe(listener: (event: EmoteEvent) => void): () => void {
     this.listeners.add(listener);

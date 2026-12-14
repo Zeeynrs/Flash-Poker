@@ -89,7 +89,13 @@ export function DominoScreen({ playerName, onBack }: DominoScreenProps) {
     if (state.phase === 'waiting') return <DominoWaiting state={state} transport={transport} onLeave={leave} />;
     const isHost = state.viewerSeatIndex === state.hostSeat;
     return (
-      <EmoteTable channel={transport.emotes} viewer={state.viewerSeatIndex} seats={state.seats}>
+      <EmoteTable
+        channel={transport.emotes}
+        viewer={state.viewerSeatIndex}
+        seats={state.seats}
+        mega={state.megaEmote}
+        unit="pertandingan"
+      >
         <DominoTable
           state={state}
           title="Gaple Online"

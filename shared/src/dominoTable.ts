@@ -1,4 +1,4 @@
-import type { EmoteEvent, EmoteRequest } from './emotes';
+import type { EmoteEvent, EmoteRequest, MegaEmoteState } from './emotes';
 import {
   legalDominoMoves,
   passDomino,
@@ -43,6 +43,7 @@ export interface DominoSeatView {
 }
 
 export interface DominoTableState {
+  megaEmote?: MegaEmoteState;
   mode: 'solo' | 'online';
   roomCode: string | null;
   hostSeat: number;
@@ -132,6 +133,10 @@ export class DominoTableRunner {
   }
 
   // ------------------------------------------------------------ seats
+
+  getMatchNumber(): number {
+    return this.matchNumber;
+  }
 
   getPhase(): DominoTablePhase {
     return this.phase;

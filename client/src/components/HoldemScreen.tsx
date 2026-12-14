@@ -114,7 +114,13 @@ export function HoldemScreen({ playerName, onBack }: HoldemScreenProps) {
     const leave = () => transport.leave();
     if (!state.started) return <HoldemWaiting state={state} transport={transport} onLeave={leave} />;
     return (
-      <EmoteTable channel={transport.emotes} viewer={state.viewerSeatIndex} seats={state.seats}>
+      <EmoteTable
+        channel={transport.emotes}
+        viewer={state.viewerSeatIndex}
+        seats={state.seats}
+        mega={state.megaEmote}
+        unit="tangan"
+      >
         <HoldemTable
           state={state}
           title="Texas Hold'em Online"

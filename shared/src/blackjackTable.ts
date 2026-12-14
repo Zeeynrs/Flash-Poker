@@ -1,4 +1,4 @@
-import type { EmoteEvent, EmoteRequest } from './emotes';
+import type { EmoteEvent, EmoteRequest, MegaEmoteState } from './emotes';
 import type { BlackjackAction, BlackjackHand } from './blackjack';
 import type { CardBackId, FaceSetId, FrameId, PlayerLook } from './cosmetics';
 import type { Card } from './types';
@@ -37,6 +37,7 @@ export interface BlackjackTableSeat {
 }
 
 export interface BlackjackTableState {
+  megaEmote?: MegaEmoteState;
   roomCode: string;
   hostSeat: number;
   viewerSeatIndex: number;

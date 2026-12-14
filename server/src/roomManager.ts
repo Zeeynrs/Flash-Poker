@@ -1,4 +1,4 @@
-import { relayEmote } from './emotes';
+import { megaEmoteState, relayEmote } from './emotes';
 import {
   applyPass,
   applyPlay,
@@ -147,7 +147,7 @@ export class RoomManager {
       case 'emote': {
         const ctx = this.requireRoomContext(clientId);
         if (!ctx || ctx.room.roomPhase === 'waiting') return;
-        relayEmote(clientId, ctx.room.seats, ctx.seatIndex, msg, this.sendToClient);
+        relayEmote(clientId, ctx.room.seats, ctx.seatIndex, ctx.room.roundNumber, msg, this.sendToClient);
         return;
       }
       case 'create_room':
@@ -999,6 +999,7 @@ export class RoomManager {
     const state = this.buildBaseGameState(room, viewerSeatIndex);
     return {
       ...state,
+      megaEmote: megaEmoteState(room.seats[viewerSeatIndex]!, room.roundNumber),
       seats: state.seats.map((snapshot) => {
         const seat = room.seats[snapshot.seatIndex];
         return seat?.occupied ? { ...snapshot, ...seat.look } : snapshot;
