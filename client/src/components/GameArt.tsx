@@ -95,6 +95,43 @@ function Capsa() {
   );
 }
 
+const pips: Record<number, ReadonlyArray<readonly [number, number]>> = {
+  1: [[0, 0]],
+  3: [[-12, -12], [0, 0], [12, 12]],
+  5: [[-12, -12], [12, -12], [0, 0], [-12, 12], [12, 12]],
+  6: [[-12, -14], [12, -14], [-12, 0], [12, 0], [-12, 14], [12, 14]],
+};
+
+function Domino({ top, bottom, transform }: { top: number; bottom: number; transform: string }) {
+  return (
+    <g transform={transform} stroke={ink} strokeWidth="2">
+      <rect x="-27" y="-47" width="60" height="110" rx="10" fill="#08091d" opacity=".25" stroke="none" />
+      <rect x="-29" y="-50" width="58" height="108" rx="9" fill="#b98747" />
+      <rect x="-29" y="-56" width="58" height="108" rx="9" fill="var(--paper)" />
+      <rect x="-25" y="-52" width="50" height="100" rx="6" fill="none" stroke="#edc980" strokeWidth="1" />
+      <path d="M-20-2H20" stroke="#c79a55" strokeWidth="3" strokeLinecap="round" />
+      <circle cy="-2" r="4" fill={gold} strokeWidth="1.4" />
+      {[top, bottom].map((n, i) => (
+        <g key={i} transform={`translate(0 ${i === 0 ? -28 : 24})`} stroke="none" fill={n === 1 || n === 3 ? red : ink}>
+          {pips[n]!.map(([x, y]) => (
+            <circle key={`${x},${y}`} cx={x} cy={y} r={n === 1 ? 8 : 4.9} />
+          ))}
+        </g>
+      ))}
+    </g>
+  );
+}
+
+function Gaple() {
+  return (
+    <>
+      <Domino top={3} bottom={5} transform="translate(176 84) rotate(24) scale(1.06)" />
+      <Domino top={6} bottom={6} transform="translate(96 100) rotate(-14) scale(1.2)" />
+      <Domino top={1} bottom={5} transform="translate(150 186) rotate(72) scale(1.12)" />
+    </>
+  );
+}
+
 function Blackjack() {
   return (
     <>
@@ -156,7 +193,7 @@ function VideoPoker() {
   );
 }
 
-const scenes = { capsa: Capsa, blackjack: Blackjack, holdem: Holdem, videopoker: VideoPoker };
+const scenes = { capsa: Capsa, gaple: Gaple, blackjack: Blackjack, holdem: Holdem, videopoker: VideoPoker };
 
 export const GameArt = memo(function GameArt({ game }: { game: GameId }) {
   const id = useId();

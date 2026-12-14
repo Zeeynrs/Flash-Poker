@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { COLLECT_THREES_INTRO_MS, type SuitMode } from '@capsa/shared';
 import { unlockAudio } from './audio/sound';
 import { BlackjackScreen } from './components/BlackjackScreen';
+import { DominoScreen } from './components/DominoScreen';
 import { HoldemScreen } from './components/HoldemScreen';
 import { GamePicker, type GameId } from './components/GamePicker';
 import { GameTable } from './components/GameTable';
@@ -11,6 +12,7 @@ import { ShopScreen } from './components/ShopScreen';
 import { VideoPokerScreen } from './components/VideoPokerScreen';
 import { WaitingRoom } from './components/WaitingRoom';
 import { readBlackjackSession } from './transport/bjTransport';
+import { readDominoSession } from './transport/doTransport';
 import { readHoldemSession } from './transport/heTransport';
 import { LocalTransport } from './transport/localTransport';
 import type { GameTransport, TransportSnapshot } from './transport/types';
@@ -39,6 +41,8 @@ function initialScreen(): Screen {
   if (params.get('bj') || readBlackjackSession()) return 'blackjack';
   // A Texas Hold'em invite or an online Hold'em seat to resume.
   if (params.get('he') || readHoldemSession()) return 'holdem';
+  // A Gaple invite or an online Gaple seat to resume.
+  if (params.get('do') || readDominoSession()) return 'gaple';
   return 'picker';
 }
 
@@ -154,6 +158,9 @@ export function App() {
   }
   if (!inCapsaSession && screen === 'blackjack') {
     return <BlackjackScreen playerName={readNickname()} onBack={goToPicker} />;
+  }
+  if (!inCapsaSession && screen === 'gaple') {
+    return <DominoScreen playerName={readNickname()} onBack={goToPicker} />;
   }
   if (!inCapsaSession && screen === 'holdem') {
     return <HoldemScreen playerName={readNickname()} onBack={goToPicker} />;

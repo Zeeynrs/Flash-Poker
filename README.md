@@ -1,6 +1,6 @@
-# Flash Poker — Capsa Banting, Blackjack, Texas Hold'em & Video Poker
+# Flash Poker — Capsa Banting, Domino Gaple, Blackjack, Texas Hold'em & Video Poker
 
-Mainkan keempat permainan di browser PC, tablet, atau HP. Capsa Banting, Blackjack, dan Texas Hold'em mendukung mode solo dan daring. Video Poker khusus solo.
+Mainkan kelima permainan di browser PC, tablet, atau HP. Capsa Banting, Domino Gaple, Blackjack, dan Texas Hold'em mendukung mode solo dan daring. Video Poker khusus solo.
 
 Lihat tampilan lobi di [desktop](docs/screenshots/home-desktop.jpg) atau [ponsel](docs/screenshots/home-mobile.jpg). Pilih **Cara bermain** untuk membaca aturan singkat. Di layar kecil, kontrol suara ada di menu pengaturan.
 
@@ -105,9 +105,15 @@ Bagikan URL `https://*.trycloudflare.com` yang dihasilkan kepada teman untuk ber
 
 ## 6. Game Lain di Flash Poker
 
-Di lobi, pilih permainan untuk membuka menunya. Tautan undangan (`?room=KODE`, `?bj=KODE`, atau `?he=KODE`) langsung membuka menu permainan dan mengisi kode meja.
+Di lobi, pilih permainan untuk membuka menunya. Tautan undangan (`?room=KODE`, `?do=KODE`, `?bj=KODE`, atau `?he=KODE`) langsung membuka menu permainan dan mengisi kode meja.
 
 - **Chip virtual:** saldo chip mainan disimpan di perangkat (mulai 1.000). Tidak bisa dibeli atau diuangkan; jika saldo di bawah 50, tersedia tombol **+1.000 gratis**.
+- **Domino Gaple (2–4 pemain, solo vs 3 bot atau online):** satu set 28 kartu, 7 kartu per pemain (sisanya tidak dipakai).
+  - Ronde pertama dibuka pemegang balak tertinggi dengan balak itu; ronde berikutnya dibuka pemenang ronde sebelumnya dengan kartu bebas. Pembagian diulang jika ada yang mendapat 5 balak atau lebih.
+  - Pemain wajib memasang jika punya kartu yang cocok. Jika tidak, gilirannya dilewati otomatis.
+  - Ronde selesai saat kartu seseorang habis, atau saat semua buntu (**gaple**): titik paling sedikit menang; jika seri, yang kartunya lebih sedikit, lalu yang gilirannya lebih dulu.
+  - Pemain lain mendapat poin sebanyak sisa titik di tangannya. Permainan selesai saat ada yang mencapai **100 poin**; poin paling sedikit juara.
+  - **Online:** **Buat meja daring**, bagikan kode / tautan `?do=KODE` / QR, host bisa menambah bot lalu menekan **Mulai**. Giliran 25 detik (30 detik di solo). Pemain yang keluar di tengah permainan digantikan bot; pemain baru bisa masuk setelah permainan selesai.
 - **Video Poker (Jacks or Better, solo):** taruhan 10–50 chip, tahan kartu lalu tukar sekali. Pembayaran sesuai tabel; Royal Flush pada taruhan maksimal dibayar 40.000. Keyboard: `1`–`5` menahan kartu, `Enter` membagikan/menukar.
 - **Blackjack (solo melawan bandar):** shoe 6 dek (dikocok ulang saat tersisa < 60 kartu), Blackjack dibayar 3:2, bandar berhenti di semua 17, Double pada dua kartu pertama, Split hingga 4 tangan (split As hanya dapat satu kartu), tanpa insurance. Tersedia saran langkah berdasarkan strategi dasar.
 - **Blackjack online (2–3 pemain + bot):** di menu Blackjack pilih **Buat meja daring**, bagikan kode / tautan `?bj=KODE` / QR. Host bisa menambah bot. Semua pemain mulai dengan **modal meja 1.000 chip** yang dihitung server (terpisah dari saldo pribadi); modal habis bisa diisi ulang (tercatat di meja).

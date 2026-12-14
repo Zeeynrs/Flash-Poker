@@ -22,6 +22,8 @@ export interface FeltPaintOptions {
   colors: FeltColors;
   /** Seat directions in degrees: 90 = towards the viewer, 180 = left, 270 = far side, 0 = right. */
   seatAngles: readonly number[];
+  /** Overhead poker table: false leaves the cloth plain (dominoes cover it). */
+  lettering?: boolean;
   /** Canvas size in pixels. */
   width: number;
   height: number;
@@ -203,6 +205,7 @@ function paintOverheadPoker(ctx: CanvasRenderingContext2D, opts: FeltPaintOption
 
   const line = Math.max(2, Math.round(Math.min(w, h) * 0.006));
   if (opts.pipe) strokePolygon(ctx, opts.pipe, line, GOLD);
+  if (opts.lettering === false) return;
   if (opts.betLine) strokePolygon(ctx, opts.betLine, Math.max(1.5, line * 0.7), GOLD_SOFT);
 
   // Lettering pressed into the cloth where the cards never go: arched over the pot on a wide

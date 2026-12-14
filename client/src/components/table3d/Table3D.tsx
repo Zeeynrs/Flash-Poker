@@ -11,6 +11,8 @@ interface Table3DProps {
   seatAngles?: readonly number[];
   /** classic (tilted, wooden rail) or overhead (from above, leather bumper). Blackjack is always overhead. */
   variant?: TableStyle;
+  /** false leaves an overhead table's cloth plain. */
+  lettering?: boolean;
 }
 
 const THEME_FELTS: Record<string, TableLook['felt']> = {
@@ -50,7 +52,7 @@ function pixelRatio(): number {
  * table was (same element and classes), so every game layout keeps working; if WebGL is missing
  * or fails, the CSS table simply stays visible.
  */
-export function Table3D({ className, shape = 'round', seatAngles = [90, 180, 270, 0], variant = 'classic' }: Table3DProps) {
+export function Table3D({ className, shape = 'round', seatAngles = [90, 180, 270, 0], variant = 'classic', lettering = true }: Table3DProps) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [ready, setReady] = useState(false);
@@ -98,7 +100,7 @@ export function Table3D({ className, shape = 'round', seatAngles = [90, 180, 270
     import('./tableScene')
       .then(({ createTableRenderer }) => {
         if (disposed) return;
-        api = createTableRenderer(canvas, { shape, seatAngles: angles, style: variant });
+        api = createTableRenderer(canvas, { shape, seatAngles: angles, style: variant, lettering });
         draw();
         if (typeof ResizeObserver !== 'undefined') {
           resize = new ResizeObserver(schedule);
@@ -120,7 +122,7 @@ export function Table3D({ className, shape = 'round', seatAngles = [90, 180, 270
       host.parentElement?.removeAttribute('data-table3d');
       setReady(false);
     };
-  }, [shape, anglesKey, variant]);
+  }, [shape, anglesKey, variant, lettering]);
 
   return (
     <div ref={hostRef} className={`${className} ${ready ? styles.ready : ''}`} aria-hidden="true">

@@ -2,13 +2,14 @@ import { randomInt, randomUUID } from 'node:crypto';
 import type {
   BlackjackAction,
   BlackjackClientMessage,
+  DominoClientMessage,
   HoldemAction,
   HoldemClientMessage,
   ClientGameState,
   PlayerLook,
   SuitMode,
 } from '@capsa/shared';
-import { parsePlayerLook } from '@capsa/shared';
+import { isDominoTileId, parsePlayerLook } from '@capsa/shared';
 
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const MAX_PLAYER_NAME_LENGTH = 24;
@@ -356,4 +357,63 @@ export function parseHoldemMessage(raw: string): HoldemClientMessage | null {
 
 export function isHoldemMessageType(raw: string): boolean {
   return /^\s*\{[^]*"type"\s*:\s*"he_/.test(raw);
+}
+
+/**
+ * Parse an online Gaple message (`do_*`). Returns null for anything malformed.
+ */
+export function parseDominoMessage(raw: string): DominoClientMessage | null {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    return null;
+  }
+  if (!isPlainRecord(parsed) || typeof parsed.type !== 'string') return null;
+
+  switch (parsed.type) {
+    case 'do_create': {
+      if (typeof parsed.playerName !== 'string') return null;
+      const playerName = normalizePlayerName(parsed.playerName);
+      return playerName ? { type: 'do_create', playerName, ...withLook(parsed) } : null;
+    }
+    case 'do_join': {
+      if (typeof parsed.roomCode !== 'string' || typeof parsed.playerName !== 'string') return null;
+      const playerName = normalizePlayerName(parsed.playerName);
+      return playerName ? { type: 'do_join', roomCode: parsed.roomCode, playerName, ...withLook(parsed) } : null;
+    }
+    case 'do_reconnect':
+      if (typeof parsed.roomCode !== 'string' || typeof parsed.playerToken !== 'string') return null;
+      return {
+        type: 'do_reconnect',
+        roomCode: parsed.roomCode,
+        playerToken: parsed.playerToken,
+        ...withLook(parsed),
+      };
+    case 'do_add_bot':
+      if (parsed.seatIndex !== undefined && !isIntegerNumber(parsed.seatIndex)) return null;
+      return parsed.seatIndex !== undefined
+        ? { type: 'do_add_bot', seatIndex: parsed.seatIndex }
+        : { type: 'do_add_bot' };
+    case 'do_remove_bot':
+      return isIntegerNumber(parsed.seatIndex) ? { type: 'do_remove_bot', seatIndex: parsed.seatIndex } : null;
+    case 'do_start':
+      return { type: 'do_start' };
+    case 'do_move': {
+      const move = parsed.move;
+      if (!isPlainRecord(move) || !isDominoTileId(move.tileId)) return null;
+      if (move.side !== 'left' && move.side !== 'right') return null;
+      return { type: 'do_move', move: { tileId: move.tileId, side: move.side } };
+    }
+    case 'do_to_waiting':
+      return { type: 'do_to_waiting' };
+    case 'do_leave':
+      return { type: 'do_leave' };
+    default:
+      return null;
+  }
+}
+
+export function isDominoMessageType(raw: string): boolean {
+  return /^\s*\{[^]*"type"\s*:\s*"do_/.test(raw);
 }

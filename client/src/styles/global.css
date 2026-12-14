@@ -208,6 +208,7 @@ button:disabled {
 }
 
 [data-game='capsa'] { --scene: #0b2c23; --tint: #67efb4; }
+[data-game='gaple'] { --scene: #33210f; --tint: #ffc27a; }
 [data-game='blackjack'] { --scene: #35151b; --tint: #ff9499; }
 [data-game='holdem'] { --scene: #0d213e; --tint: #82beff; }
 [data-game='videopoker'] { --scene: #28143b; --tint: #d9a3ff; }

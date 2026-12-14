@@ -71,6 +71,8 @@
   color: white;
 }
 
+.card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+
 .card :global(.game-art) {
   z-index: -1;
   transition: scale 350ms ease;

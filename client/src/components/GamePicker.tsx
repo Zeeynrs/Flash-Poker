@@ -4,7 +4,7 @@ import { ScreenHeader } from './ScreenHeader';
 import { GameArt } from './GameArt';
 import styles from './GamePicker.module.css';
 
-export type GameId = 'capsa' | 'blackjack' | 'holdem' | 'videopoker';
+export type GameId = 'capsa' | 'gaple' | 'blackjack' | 'holdem' | 'videopoker';
 
 interface GameInfo {
   id: GameId;
@@ -21,6 +21,13 @@ const GAMES: readonly GameInfo[] = [
     players: '4 pemain',
     description: 'Kalahkan kombinasi lawan dan habiskan kartumu lebih dulu.',
     instructions: 'Setiap pemain mendapat 13 kartu. Pilih satu kartu atau kombinasi, lalu tekan Banting. Balas dengan kombinasi sejenis yang lebih tinggi atau pilih Pass. Pemain pertama yang kehabisan kartu menang.',
+  },
+  {
+    id: 'gaple',
+    name: 'Domino Gaple',
+    players: '2–4 pemain',
+    description: 'Sambung kartu domino dan habiskan kartumu sebelum lawan.',
+    instructions: 'Setiap pemain mendapat 7 kartu domino. Sambung kartu yang angkanya sama dengan salah satu ujung di meja. Kalau tidak punya yang cocok, giliranmu dilewati. Ronde selesai saat kartu seseorang habis, atau saat semua buntu (gaple) dan titik paling sedikit menang. Pemain lain mendapat poin sebanyak sisa titik di tangannya. Permainan berakhir saat ada yang mencapai 100 poin. Poin paling sedikit menjadi juara.',
   },
   {
     id: 'blackjack',

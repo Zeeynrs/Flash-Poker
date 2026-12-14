@@ -64,6 +64,8 @@ export interface TableSceneOptions {
    */
   style?: TableStyle;
   seatAngles: readonly number[];
+  /** false = no printed lettering on the cloth. */
+  lettering?: boolean;
 }
 
 export type TableStyle = 'classic' | 'overhead';
@@ -297,6 +299,7 @@ export function createTableRenderer(canvas: HTMLCanvasElement, options: TableSce
           height: texCanvas.height,
           ...(pipe ? { pipe } : {}),
           ...(betLine ? { betLine } : {}),
+          ...(options.lettering === false ? { lettering: false } : {}),
         });
       }
       const feltTex = track(new CanvasTexture(texCanvas));

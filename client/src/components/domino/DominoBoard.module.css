@@ -1,0 +1,91 @@
+.area {
+  position: relative;
+  grid-area: board;
+  z-index: 2;
+  min-width: 0;
+  min-height: 0;
+}
+
+.line {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+  transition: transform 0.45s cubic-bezier(0.3, 0.7, 0.3, 1);
+}
+
+.spot {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+.drop {
+  display: block;
+  animation: dropIn 0.38s cubic-bezier(0.25, 0.8, 0.35, 1) both;
+}
+
+@keyframes dropIn {
+  0% {
+    opacity: 0;
+    translate: var(--from);
+    scale: 1.5;
+    rotate: 28deg;
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+/* The tile played most recently. */
+.last {
+  border-radius: 8px;
+  outline: 3px solid #ffd75e;
+  outline-offset: 2px;
+}
+
+.ghost {
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  outline: 3px dashed #ffe08a;
+  outline-offset: 3px;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* Larger touch target than the tile itself. */
+.ghost::before {
+  content: '';
+  position: absolute;
+  inset: -14px;
+}
+
+.ghost > span {
+  opacity: 0.72;
+  animation: ghostPulse 0.8s ease-in-out infinite alternate;
+}
+
+.ghost:focus-visible {
+  outline-style: solid;
+}
+
+@keyframes ghostPulse {
+  from {
+    opacity: 0.45;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .line {
+    transition: none;
+  }
+  .drop,
+  .ghost > span {
+    animation: none;
+  }
+}

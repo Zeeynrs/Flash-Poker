@@ -7,16 +7,20 @@ import WebSocket, { WebSocketServer, type RawData } from 'ws';
 import {
   COLLECT_THREES_INTRO_MS,
   type BlackjackServerMessage,
+  type DominoServerMessage,
   type HoldemServerMessage,
 } from '@capsa/shared';
 import { createAdminAuth } from './admin';
 import { getLanUrls } from './network';
 import { BlackjackRoomManager } from './blackjackRoomManager';
+import { DominoRoomManager } from './dominoRoomManager';
 import { HoldemRoomManager } from './holdemRoomManager';
 import {
   isBlackjackMessageType,
+  isDominoMessageType,
   isHoldemMessageType,
   parseBlackjackMessage,
+  parseDominoMessage,
   parseHoldemMessage,
   parseClientMessage,
   type ServerToClientMessage,
@@ -59,6 +63,7 @@ export interface AppServer {
   roomManager: RoomManager;
   blackjackManager: BlackjackRoomManager;
   holdemManager: HoldemRoomManager;
+  dominoManager: DominoRoomManager;
   start(): Promise<{ port: number; lanUrls: string[] }>;
   close(): Promise<void>;
 }
@@ -172,7 +177,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
 
   const sendToClient = (
     clientId: string,
-    message: ServerToClientMessage | BlackjackServerMessage | HoldemServerMessage,
+    message: ServerToClientMessage | BlackjackServerMessage | HoldemServerMessage | DominoServerMessage,
   ): void => {
     const ws = clients.get(clientId);
     if (ws && ws.readyState === WebSocket.OPEN) {
@@ -180,22 +185,32 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
     }
   };
 
-  const roomManager = new RoomManager({
+  // A code is unique across all games, so one typed in the wrong lobby never opens another table.
+  const isCodeTaken = (code: string): boolean =>
+    [roomManager, blackjackManager, holdemManager, dominoManager].some((manager) => manager.hasRoom(code));
+
+  const roomManager: RoomManager = new RoomManager({
     sendToClient,
     ...(options.gracePeriodMs !== undefined ? { gracePeriodMs: options.gracePeriodMs } : {}),
     ...(options.botDelayMs !== undefined ? { botDelayMs: options.botDelayMs } : {}),
     ...(options.roundIntroDelayMs !== undefined ? { roundIntroDelayMs: options.roundIntroDelayMs } : {}),
-    isCodeTakenElsewhere: (code) => blackjackManager.hasRoom(code) || holdemManager.hasRoom(code),
+    isCodeTakenElsewhere: isCodeTaken,
   });
   const blackjackManager: BlackjackRoomManager = new BlackjackRoomManager({
     sendToClient,
-    isCodeTakenElsewhere: (code) => roomManager.hasRoom(code) || holdemManager.hasRoom(code),
+    isCodeTakenElsewhere: isCodeTaken,
     ...(options.gracePeriodMs !== undefined ? { gracePeriodMs: options.gracePeriodMs } : {}),
     ...(options.botDelayMs !== undefined ? { botDelayMs: options.botDelayMs } : {}),
   });
   const holdemManager: HoldemRoomManager = new HoldemRoomManager({
     sendToClient,
-    isCodeTakenElsewhere: (code) => roomManager.hasRoom(code) || blackjackManager.hasRoom(code),
+    isCodeTakenElsewhere: isCodeTaken,
+    ...(options.gracePeriodMs !== undefined ? { gracePeriodMs: options.gracePeriodMs } : {}),
+    ...(options.botDelayMs !== undefined ? { botDelayMs: options.botDelayMs } : {}),
+  });
+  const dominoManager: DominoRoomManager = new DominoRoomManager({
+    sendToClient,
+    isCodeTakenElsewhere: isCodeTaken,
     ...(options.gracePeriodMs !== undefined ? { gracePeriodMs: options.gracePeriodMs } : {}),
     ...(options.botDelayMs !== undefined ? { botDelayMs: options.botDelayMs } : {}),
   });
@@ -392,6 +407,15 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
         }
         return;
       }
+      if (isDominoMessageType(raw)) {
+        const doMessage = parseDominoMessage(raw);
+        if (doMessage) {
+          dominoManager.handleMessage(clientId, doMessage);
+        } else if (ws.readyState === WebSocket.OPEN) {
+          ws.send(JSON.stringify({ type: 'do_error', message: 'Format pesan tidak valid.' }));
+        }
+        return;
+      }
       if (isBlackjackMessageType(raw)) {
         const bjMessage = parseBlackjackMessage(raw);
         if (bjMessage) {
@@ -417,7 +441,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
 
     ws.on('close', () => {
       clients.delete(clientId);
-      for (const manager of [roomManager, blackjackManager, holdemManager]) {
+      for (const manager of [roomManager, blackjackManager, holdemManager, dominoManager]) {
         try {
           manager.handleDisconnect(clientId);
         } catch (err) {
@@ -471,6 +495,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
       roomManager.dispose();
       blackjackManager.dispose();
       holdemManager.dispose();
+      dominoManager.dispose();
 
       for (const ws of wss.clients) {
         if (ws.readyState === WebSocket.OPEN) {
@@ -508,6 +533,7 @@ export function createAppServer(options: AppServerOptions = {}): AppServer {
     roomManager,
     blackjackManager,
     holdemManager,
+    dominoManager,
     start,
     close,
   };

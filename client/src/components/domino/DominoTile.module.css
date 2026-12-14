@@ -1,0 +1,45 @@
+.tile {
+  --edge: max(2px, calc(var(--u) * 0.1));
+  display: block;
+  flex: none;
+  width: var(--u);
+  height: calc(var(--u) * 2);
+  border-radius: calc(var(--u) * 0.17);
+  background: linear-gradient(150deg, #fffef9, #f7f0df);
+  box-shadow:
+    inset 0 0 0 max(1px, calc(var(--u) * 0.025)) #d9cba9,
+    0 var(--edge) 0 #b99a62,
+    0 calc(var(--edge) + 2px) calc(var(--u) * 0.16) rgba(0, 0, 0, 0.42);
+}
+
+.horizontal {
+  width: calc(var(--u) * 2);
+  height: var(--u);
+}
+
+.tile svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.bar {
+  stroke: #c3b38f;
+  stroke-width: 4;
+  stroke-linecap: round;
+}
+
+.pin {
+  fill: #d9a83a;
+  stroke: #94681a;
+  stroke-width: 1.6;
+}
+
+.back {
+  background:
+    linear-gradient(#0000 calc(50% - 1px), var(--back-frame) 0 calc(50% + 1px), #0000 0),
+    var(--back-a);
+  box-shadow:
+    inset 0 0 0 max(1px, calc(var(--u) * 0.08)) var(--back-frame),
+    0 var(--edge) 0 rgba(0, 0, 0, 0.45);
+}

@@ -10,6 +10,7 @@ export type SoundKind =
   | 'select'
   | 'flick'
   | 'sweep'
+  | 'domino'
   | 'chips'
   | 'win'
   | 'bigwin';
@@ -154,6 +155,12 @@ export function playSound(kind: SoundKind): void {
       break;
     case 'tick':
       tone(audio, t, 1000, 0.04, 0.05, 'square');
+      break;
+    case 'domino':
+      // A tile clacked down on the table.
+      noise(audio, t, 0.035, 0.4, 3400);
+      tone(audio, t, 620, 0.05, 0.16, 'triangle', 240);
+      tone(audio, t + 0.045, 480, 0.04, 0.07, 'triangle', 210);
       break;
     case 'chips':
       // A handful of chips clinking together.

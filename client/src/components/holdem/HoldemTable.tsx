@@ -39,7 +39,7 @@ export interface HoldemTableProps {
   onClearError: () => void;
 }
 
-const SEAT_COLORS = ['#d08a2e', '#3b6fb6', '#c2416a', '#7a5bc0', '#2f9e8f', '#b8742a'];
+export const SEAT_COLORS = ['#d08a2e', '#3b6fb6', '#c2416a', '#7a5bc0', '#2f9e8f', '#b8742a'];
 const STREET_LABELS: Record<string, string> = {
   preflop: 'Sebelum flop',
   flop: 'Flop',
@@ -48,7 +48,7 @@ const STREET_LABELS: Record<string, string> = {
   showdown: 'Buka kartu',
 };
 
-function initials(name: string): string {
+export function initials(name: string): string {
   const parts = name.trim().split(/\s+/);
   if (parts.length > 1) return (parts[0]!.charAt(0) + parts[1]!.charAt(0)).toUpperCase();
   return name.charAt(0).toUpperCase();
@@ -62,7 +62,7 @@ function holeLabel(hole: readonly Card[], community: readonly Card[]): string | 
   return `${formatRankLabel(a.rank)}-${formatRankLabel(b.rank)} ${a.suit === b.suit ? 'satu kembang' : 'beda kembang'}`;
 }
 
-function useCountdown(state: HoldemTableState) {
+export function useCountdown(state: { timerRemainingMs: number | null; timerLimitMs: number | null }) {
   const [countdown, setCountdown] = useState<{ fraction: number; seconds: number } | null>(null);
   useEffect(() => {
     if (state.timerRemainingMs === null || !state.timerLimitMs) {
