@@ -1,4 +1,6 @@
 .stage {
+  --rim: #ff7837;
+  --flash: #ffdb40;
   position: fixed;
   inset: 0;
   width: 100%;
@@ -12,6 +14,14 @@
   background: radial-gradient(closest-side, #170c2ba1, transparent);
   animation: life var(--life) ease-out both;
 }
+
+.stage[data-mega="smug"] { --rim: #8b45ef; --flash: #f58aff; }
+.stage[data-mega="rage"] { --rim: #ee4051; --flash: #ffb22a; }
+.stage[data-mega="cry"] { --rim: #3276db; --flash: #5cf0ff; }
+.stage[data-mega="sleep"] { --rim: #5952d5; --flash: #c4afff; }
+.stage[data-mega="cool"] { --rim: #119097; --flash: #54ffc2; }
+.stage[data-mega="tease"] { --rim: #c92469; --flash: #ff93ae; }
+.stage[data-mega="star"] { --rim: #ffa333; --flash: #ffed67; }
 
 .stage, .stage::backdrop { pointer-events: none; }
 .stage::backdrop { background: none; }
@@ -27,7 +37,7 @@
   animation: punch .46s cubic-bezier(.18,.85,.33,1.2) both;
 }
 
-.burst, .face, .sparks, .sticker strong, .sender { position: absolute; }
+.burst, .character, .sparks, .sticker strong, .sender { position: absolute; }
 .burst {
   inset: 3% 0 auto;
   width: 100%;
@@ -35,27 +45,26 @@
   animation: burst .52s ease-out both;
 }
 
-.face {
-  width: 53%;
-  top: 14%;
-  left: 23.5%;
-  transform-origin: center 80%;
-  animation: shake .46s ease-in-out .25s 3;
+.character {
+  width: 68%;
+  top: -3%;
+  left: 16%;
+  filter: drop-shadow(0 0 2px #fff9db) drop-shadow(0 4px 0 #27112d45);
 }
+.character svg { width: 100%; }
 
-.face svg { display: block; width: 100%; }
 .sticker strong {
-  top: 57%;
+  top: 64%;
   left: 50%;
   translate: -50%;
-  rotate: -7deg;
+  rotate: -5deg;
   font: italic 950 16cqw/.95 var(--font-display);
   text-transform: uppercase;
   letter-spacing: -.06em;
   white-space: nowrap;
   -webkit-text-stroke: .095em #27112d;
   paint-order: stroke fill;
-  text-shadow: 0 .065em #ff9644, 0 .12em #27112d;
+  text-shadow: 0 .065em var(--rim), 0 .12em #27112d;
   animation: punch .32s .12s both;
 }
 
@@ -63,7 +72,7 @@
   display: flex;
   align-items: center;
   gap: .35em;
-  top: 79%;
+  top: 84%;
   left: 50%;
   translate: -50%;
   max-width: 76%;
@@ -112,16 +121,12 @@
   from { transform: rotate(24deg) scale(.35); }
   68% { transform: rotate(-6deg) scale(1.08); }
 }
-@keyframes shake {
-  25% { transform: translateY(-6%) rotate(-9deg); }
-  75% { transform: rotate(8deg); }
-}
 @keyframes scatter {
   from { transform: scale(.4); opacity: 0; }
   34% { opacity: 1; }
   to { transform: scale(1.38); opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .stage, .stage * { animation: none; }
+  .stage, .sticker, .burst, .sticker strong { animation: none; }
   .sparks { display: none; }
 }

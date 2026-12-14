@@ -6,7 +6,7 @@ Lihat tampilan lobi di [desktop](docs/screenshots/home-desktop.jpg) atau [ponsel
 
 Saat bermain daring, ketuk ikon senyum kuning di atas meja untuk membuka [pilihan emot](docs/screenshots/emot-meja.png). Semua pemain di meja itu bisa melihat emot di posisi pengirim. Emot biasa bisa dikirim sekali setiap tiga detik, termasuk di luar giliran. Pilih **Sembunyikan emot lawan** untuk menonaktifkan tampilan emot dari pemain lain di perangkatmu.
 
-Untuk menampilkan [animasi besar di tengah layar](docs/screenshots/mega-emot.png), aktifkan **Mega Emot** lalu pilih satu ekspresi. Setiap pemain mendapat satu kali pemakaian per ronde Capsa atau Blackjack, per tangan Texas Hold’em, atau per pertandingan Gaple. Taruhan dan pembagian kartu Blackjack termasuk dalam ronde yang sama. Memuat ulang halaman atau menyambung kembali tidak menambah jatah.
+Untuk menampilkan [animasi besar di tengah layar](docs/screenshots/mega-emot.png), aktifkan **Mega Emot** lalu pilih satu dari [delapan karakter](docs/screenshots/mega-karakter.png). Pilih **WKWK** untuk melihat [joker berjoget](docs/screenshots/joker.gif). Setiap pemain mendapat satu kali pemakaian per ronde Capsa atau Blackjack, per tangan Texas Hold’em, atau per pertandingan Gaple. Taruhan dan pembagian kartu Blackjack termasuk dalam ronde yang sama. Memuat ulang halaman atau menyambung kembali tidak menambah jatah.
 
 ## Prasyarat
 

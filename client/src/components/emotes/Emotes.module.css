@@ -177,3 +177,10 @@ dialog .bubble b { font-size: 10px; padding-inline: 3px; }
   .grid button { padding: 4px 0; }
   .grid svg { width: 34px; }
 }
+
+.grid[data-mega-mode=true] svg {
+  width: clamp(48px, 15vw, 60px);
+}
+@media (max-height: 410px) {
+  .grid[data-mega-mode=true] svg { width: 40px; }
+}

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { Zap } from 'lucide-react';
 import { EMOTES, type EmoteId } from '@capsa/shared';
-import { Face } from './Face';
+import { MegaCharacter } from './MegaCharacter';
 import styles from './MegaEmote.module.css';
 
 export interface MegaReaction {
@@ -11,7 +11,7 @@ export interface MegaReaction {
   seat: number;
 }
 
-export const MEGA_DURATION = 2050;
+export const MEGA_DURATION = 2400;
 
 const burst =
   'M12 137 58 121 25 71 89 86 81 32 126 70 149 13 171 62 226 29 211 86 282 62 247 117 294 139 245 158 281 210 212 191 228 247 173 212 151 269 125 217 68 251 82 195 14 218 55 161Z';
@@ -37,8 +37,8 @@ export function MegaEmote({ reaction }: { reaction: MegaReaction }) {
       <div className={styles.sticker}>
         <svg className={styles.burst} viewBox="0 0 300 280" aria-hidden="true" strokeLinejoin="round">
           <path d={burst} fill="#27112d" stroke="#27112d" strokeWidth="9" transform="translate(1 7)" />
-          <path d={burst} fill="#ff7837" stroke="#fff4d4" strokeWidth="4" />
-          <path d={burst} fill="#ffdb40" transform="translate(24 22) scale(.84)" />
+          <path d={burst} fill="var(--rim)" stroke="#fff4d4" strokeWidth="4" />
+          <path d={burst} fill="var(--flash)" transform="translate(24 22) scale(.84)" />
           <path
             fill="#fff5ae"
             d="M76 115 142 130 52 145 126 149 77 188 156 157 207 202 186 155 251 134 185 129 218 94 163 117 144 61 132 122Z"
@@ -56,8 +56,8 @@ export function MegaEmote({ reaction }: { reaction: MegaReaction }) {
             <i key={i} style={{ rotate: `${(i * 360) / 14}deg` }} />
           ))}
         </div>
-        <div className={styles.face}>
-          <Face id={emote} />
+        <div className={styles.character}>
+          <MegaCharacter id={emote} />
         </div>
         <strong>{EMOTES[emote]}</strong>
         <span className={styles.sender}>

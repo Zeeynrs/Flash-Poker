@@ -4,6 +4,7 @@ import { Eye, EyeOff, Smile, X, Zap } from 'lucide-react';
 import type { EmoteChannel } from '../../transport/emotes';
 import { MegaEmote, MEGA_DURATION, type MegaReaction } from './MegaEmote';
 import { Face } from './Face';
+import { MegaCharacter, characterNames } from './MegaCharacter';
 import styles from './Emotes.module.css';
 
 const MUTE_KEY = 'flash_poker_mute_emotes';
@@ -175,13 +176,14 @@ export function EmotePicker() {
             <button
               type="button"
               key={id}
+              title={mega ? characterNames[id] : undefined}
               disabled={!mega && cooldown}
               onClick={() => {
                 send(id, mega ? selectedGame : undefined);
                 panel.current?.hidePopover();
               }}
             >
-              <Face id={id} />
+              {mega ? <MegaCharacter id={id} preview /> : <Face id={id} />}
               {EMOTES[id]}
             </button>
           ))}
