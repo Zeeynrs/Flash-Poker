@@ -1,3 +1,4 @@
+import { EmoteTable } from './emotes/Emotes';
 import { useEffect, useState, type FormEvent } from 'react';
 import { DOMINO_POINT_LIMIT, type DominoTableState } from '@capsa/shared';
 import { DoTransport, type DominoSnapshot } from '../transport/doTransport';
@@ -88,18 +89,20 @@ export function DominoScreen({ playerName, onBack }: DominoScreenProps) {
     if (state.phase === 'waiting') return <DominoWaiting state={state} transport={transport} onLeave={leave} />;
     const isHost = state.viewerSeatIndex === state.hostSeat;
     return (
-      <DominoTable
-        state={state}
-        title="Gaple Online"
-        headerExtras={state.roomCode ? <span className="chip chip--accent">Meja {state.roomCode}</span> : null}
-        error={snapshot.error}
-        reconnecting={snapshot.connectionStatus === 'reconnecting'}
-        onMove={(move) => transport.play(move)}
-        onRematch={isHost ? () => transport.start() : undefined}
-        onToWaiting={isHost ? () => transport.toWaiting() : undefined}
-        onLeave={leave}
-        onClearError={() => transport.clearError()}
-      />
+      <EmoteTable channel={transport.emotes} viewer={state.viewerSeatIndex} seats={state.seats}>
+        <DominoTable
+          state={state}
+          title="Gaple Online"
+          headerExtras={state.roomCode ? <span className="chip chip--accent">Meja {state.roomCode}</span> : null}
+          error={snapshot.error}
+          reconnecting={snapshot.connectionStatus === 'reconnecting'}
+          onMove={(move) => transport.play(move)}
+          onRematch={isHost ? () => transport.start() : undefined}
+          onToWaiting={isHost ? () => transport.toWaiting() : undefined}
+          onLeave={leave}
+          onClearError={() => transport.clearError()}
+        />
+      </EmoteTable>
     );
   }
 

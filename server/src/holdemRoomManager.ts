@@ -1,3 +1,4 @@
+import { relayEmote } from './emotes';
 import {
   HoldemTableRunner,
   type PlayerLook,
@@ -84,6 +85,12 @@ export class HoldemRoomManager {
 
   handleMessage(clientId: string, msg: HoldemClientMessage): void {
     switch (msg.type) {
+      case 'he_emote': {
+        const ctx = this.requireSeat(clientId);
+        if (!ctx || !ctx.room.runner.isStarted()) return;
+        relayEmote(clientId, ctx.room.humans, ctx.seatIndex, msg, this.send);
+        return;
+      }
       case 'he_create':
         return this.handleCreate(clientId, msg.playerName, lookOf(msg));
       case 'he_join':

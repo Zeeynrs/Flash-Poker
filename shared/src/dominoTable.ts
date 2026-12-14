@@ -1,3 +1,4 @@
+import type { EmoteEvent, EmoteRequest } from './emotes';
 import {
   legalDominoMoves,
   passDomino,
@@ -397,6 +398,7 @@ export class DominoTableRunner {
 }
 
 export type DominoClientMessage =
+  | EmoteRequest<'do_emote'>
   | ({ type: 'do_create'; playerName: string } & PlayerLook)
   | ({ type: 'do_join'; roomCode: string; playerName: string } & PlayerLook)
   | ({ type: 'do_reconnect'; roomCode: string; playerToken: string } & PlayerLook)
@@ -408,6 +410,7 @@ export type DominoClientMessage =
   | { type: 'do_leave' };
 
 export type DominoServerMessage =
+  | EmoteEvent<'do_emote'>
   | { type: 'do_joined'; roomCode: string; seatIndex: number; playerToken: string; isHost: boolean }
   | { type: 'do_state'; state: DominoTableState }
   | { type: 'do_error'; message: string }

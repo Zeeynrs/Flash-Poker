@@ -1,3 +1,5 @@
+import type { EmoteEvent } from '@capsa/shared';
+import { EmoteChannel } from './emotes';
 import { withEquippedLook } from '../cosmetics/store';
 import { isPageHidden, onWake, SocketWatch } from './liveness';
 import type { ConnectionStatus } from './types';
@@ -12,6 +14,7 @@ export interface RoomSnapshot<S> {
 type OutgoingMessage = { type: string } & Record<string, unknown>;
 
 type IncomingMessage<S> =
+  | EmoteEvent
   | { type: string; roomCode: string; seatIndex: number; playerToken: string; isHost: boolean }
   | { type: string; state: S }
   | { type: string; message: string }
@@ -67,6 +70,7 @@ function defaultUrl(): string {
  * game keeps its own socket and session, and a seat is resumed after a refresh or dropped connection.
  */
 export class RoomTransport<S> {
+  readonly emotes = new EmoteChannel((emote) => this.send({ type: `${this.prefix}_emote`, emote }));
   private readonly url: string;
   private readonly listeners = new Set<(snapshot: RoomSnapshot<S>) => void>();
   private socket: WebSocket | null = null;
@@ -201,6 +205,9 @@ export class RoomTransport<S> {
     if (!msg.type.startsWith(`${this.prefix}_`)) return;
     const kind = msg.type.slice(this.prefix.length + 1);
     switch (kind) {
+      case 'emote':
+        this.emotes.receive(msg as EmoteEvent);
+        break;
       case 'joined': {
         const joined = msg as { roomCode: string; playerToken: string };
         this.session = { roomCode: joined.roomCode, playerToken: joined.playerToken };

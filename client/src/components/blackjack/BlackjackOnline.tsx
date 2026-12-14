@@ -1,3 +1,4 @@
+import { EmoteBubble } from '../emotes/Emotes';
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import {
   BLACKJACK_MAX_HANDS_PER_SEAT,
@@ -225,6 +226,7 @@ function SeatSpot({
       <span
         className={`${tableStyles.nameTag} ${styles.spotTag} ${frameTagClass(seatFrame(seat, state.viewerSeatIndex))}`}
       >
+        <EmoteBubble seat={seat.seatIndex} above />
         <span className={styles.spotName}>
           {seat.name}
           {isSelf ? ' (Anda)' : ''}

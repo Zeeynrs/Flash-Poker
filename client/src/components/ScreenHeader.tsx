@@ -1,3 +1,4 @@
+import { EmotePicker } from './emotes/Emotes';
 import { AdminLauncher } from '../cosmetics/AdminPanel';
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Gamepad2, ShoppingBag, Volume2, VolumeX, Settings, X } from 'lucide-react';
@@ -139,6 +140,7 @@ export function ScreenHeader({
         <div className={styles.right}>
           {showWallet && <WalletPill />}
           {!inShop && <DiamondPill onClick={onOpenShop} />}
+          <EmotePicker />
           <div className={styles.tools}>
             <button
               type="button"

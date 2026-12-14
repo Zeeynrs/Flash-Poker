@@ -1,3 +1,4 @@
+import { relayEmote } from './emotes';
 import {
   applyBlackjackAction,
   BJ_MIN_BET,
@@ -152,6 +153,12 @@ export class BlackjackRoomManager {
 
   handleMessage(clientId: string, msg: BlackjackClientMessage): void {
     switch (msg.type) {
+      case 'bj_emote': {
+        const ctx = this.requireSeat(clientId);
+        if (!ctx || ctx.room.phase === 'waiting') return;
+        relayEmote(clientId, ctx.room.seats, ctx.seat.seatIndex, msg, this.send);
+        return;
+      }
       case 'bj_create':
         return this.handleCreate(clientId, msg.playerName, lookOf(msg));
       case 'bj_join':

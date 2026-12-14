@@ -1,3 +1,4 @@
+import { EmoteTable } from './emotes/Emotes';
 import { useEffect, useState, type FormEvent } from 'react';
 import { HOLDEM_STARTING_STACK, type HoldemTableState } from '@capsa/shared';
 import { HeTransport, type HoldemSnapshot } from '../transport/heTransport';
@@ -113,19 +114,21 @@ export function HoldemScreen({ playerName, onBack }: HoldemScreenProps) {
     const leave = () => transport.leave();
     if (!state.started) return <HoldemWaiting state={state} transport={transport} onLeave={leave} />;
     return (
-      <HoldemTable
-        state={state}
-        title="Texas Hold'em Online"
-        headerExtras={state.roomCode ? <span className="chip chip--accent">Meja {state.roomCode}</span> : null}
-        showWallet={false}
-        error={snapshot.error}
-        reconnecting={snapshot.connectionStatus === 'reconnecting'}
-        onAction={(action) => transport.act(action)}
-        onRebuy={() => transport.rebuy()}
-        rebuyLabel={`Isi ulang ${formatChips(state.startingStack)} chip meja`}
-        onLeave={leave}
-        onClearError={() => transport.clearError()}
-      />
+      <EmoteTable channel={transport.emotes} viewer={state.viewerSeatIndex} seats={state.seats}>
+        <HoldemTable
+          state={state}
+          title="Texas Hold'em Online"
+          headerExtras={state.roomCode ? <span className="chip chip--accent">Meja {state.roomCode}</span> : null}
+          showWallet={false}
+          error={snapshot.error}
+          reconnecting={snapshot.connectionStatus === 'reconnecting'}
+          onAction={(action) => transport.act(action)}
+          onRebuy={() => transport.rebuy()}
+          rebuyLabel={`Isi ulang ${formatChips(state.startingStack)} chip meja`}
+          onLeave={leave}
+          onClearError={() => transport.clearError()}
+        />
+      </EmoteTable>
     );
   }
 

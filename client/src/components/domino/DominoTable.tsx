@@ -1,3 +1,4 @@
+import { EmoteBubble } from '../emotes/Emotes';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { DominoMove, DominoSeatView, DominoTableState } from '@capsa/shared';
 import { playSound } from '../../audio/sound';
@@ -108,6 +109,7 @@ function Seat({ seat, pos, state, fraction }: { seat: DominoSeatView; pos: numbe
       >
         <span>{initials(seat.name)}</span>
         <AvatarFrame frame={seat.frame} />
+        <EmoteBubble seat={seat.seatIndex} />
       </span>
       <span className={base.plate}>
         <span className={base.plateName}>
@@ -305,6 +307,7 @@ export function DominoTable({
               >
                 <span>{initials(me.name)}</span>
                 <AvatarFrame frame={myFrame} />
+                <EmoteBubble seat={me.seatIndex} />
               </span>
               <div className={base.selfText}>
                 <strong>{me.name}</strong>

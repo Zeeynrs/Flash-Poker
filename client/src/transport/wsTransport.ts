@@ -1,4 +1,5 @@
-import type { ClientGameState, SuitMode } from '@capsa/shared';
+import { EmoteChannel } from './emotes';
+import type { ClientGameState, EmoteEvent, EmoteRequest, SuitMode } from '@capsa/shared';
 import { withEquippedLook } from '../cosmetics/store';
 import { isPageHidden, onWake, SocketWatch } from './liveness';
 import type { ConnectionStatus, GameTransport, TransportSnapshot } from './types';
@@ -10,6 +11,7 @@ interface StoredSession {
 }
 
 type OutgoingMessage =
+  | EmoteRequest<'emote'>
   | { type: 'create_room'; playerName: string; suitMode?: SuitMode }
   | { type: 'join_room'; roomCode: string; playerName: string }
   | { type: 'reconnect_room'; roomCode: string; playerToken: string }
@@ -26,6 +28,7 @@ type OutgoingMessage =
   | { type: 'leave_room' };
 
 type IncomingMessage =
+  | EmoteEvent<'emote'>
   | {
       type: 'joined';
       roomCode: string;
@@ -119,6 +122,7 @@ function getDefaultWsUrl(): string {
  * and exponential-backoff reconnection.
  */
 export class WsTransport implements GameTransport {
+  readonly emotes = new EmoteChannel((emote) => this.send({ type: 'emote', emote }));
   private readonly wsUrl: string;
   private readonly listeners = new Set<(snapshot: TransportSnapshot) => void>();
 
@@ -401,6 +405,9 @@ export class WsTransport implements GameTransport {
     }
 
     switch (parsed.type) {
+      case 'emote':
+        this.emotes.receive(parsed);
+        break;
       case 'joined': {
         const session: StoredSession = {
           roomCode: parsed.roomCode,

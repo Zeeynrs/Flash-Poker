@@ -1,3 +1,4 @@
+import { relayEmote } from './emotes';
 import {
   applyPass,
   applyPlay,
@@ -143,6 +144,12 @@ export class RoomManager {
    */
   handleMessage(clientId: string, msg: ClientToServerMessage): void {
     switch (msg.type) {
+      case 'emote': {
+        const ctx = this.requireRoomContext(clientId);
+        if (!ctx || ctx.room.roomPhase === 'waiting') return;
+        relayEmote(clientId, ctx.room.seats, ctx.seatIndex, msg, this.sendToClient);
+        return;
+      }
       case 'create_room':
         this.handleCreateRoom(clientId, msg.playerName, msg.suitMode, lookOf(msg));
         return;

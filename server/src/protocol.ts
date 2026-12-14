@@ -3,13 +3,15 @@ import type {
   BlackjackAction,
   BlackjackClientMessage,
   DominoClientMessage,
+  EmoteEvent,
+  EmoteRequest,
   HoldemAction,
   HoldemClientMessage,
   ClientGameState,
   PlayerLook,
   SuitMode,
 } from '@capsa/shared';
-import { isDominoTileId, parsePlayerLook } from '@capsa/shared';
+import { isDominoTileId, isEmoteId, parsePlayerLook } from '@capsa/shared';
 
 export const ROOM_CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 export const MAX_PLAYER_NAME_LENGTH = 24;
@@ -23,6 +25,7 @@ export function normalizePlayerName(rawName: string): string | null {
 }
 
 export type ClientToServerMessage =
+  | EmoteRequest<'emote'>
   | ({ type: 'create_room'; playerName: string; suitMode?: SuitMode } & PlayerLook)
   | ({ type: 'join_room'; roomCode: string; playerName: string } & PlayerLook)
   | ({ type: 'reconnect_room'; roomCode: string; playerToken: string } & PlayerLook)
@@ -39,6 +42,7 @@ export type ClientToServerMessage =
   | { type: 'leave_room' };
 
 export type ServerToClientMessage =
+  | EmoteEvent<'emote'>
   | {
       type: 'joined';
       roomCode: string;
@@ -96,6 +100,8 @@ export function parseClientMessage(raw: string): ClientToServerMessage | null {
   }
 
   switch (parsed.type) {
+    case 'emote':
+      return isEmoteId(parsed.emote) ? { type: parsed.type, emote: parsed.emote } : null;
     case 'create_room': {
       if (typeof parsed.playerName !== 'string') {
         return null;
@@ -248,6 +254,8 @@ export function parseBlackjackMessage(raw: string): BlackjackClientMessage | nul
   if (!isPlainRecord(parsed) || typeof parsed.type !== 'string') return null;
 
   switch (parsed.type) {
+    case 'bj_emote':
+      return isEmoteId(parsed.emote) ? { type: parsed.type, emote: parsed.emote } : null;
     case 'bj_create': {
       if (typeof parsed.playerName !== 'string') return null;
       const playerName = normalizePlayerName(parsed.playerName);
@@ -315,6 +323,8 @@ export function parseHoldemMessage(raw: string): HoldemClientMessage | null {
   if (!isPlainRecord(parsed) || typeof parsed.type !== 'string') return null;
 
   switch (parsed.type) {
+    case 'he_emote':
+      return isEmoteId(parsed.emote) ? { type: parsed.type, emote: parsed.emote } : null;
     case 'he_create': {
       if (typeof parsed.playerName !== 'string') return null;
       const playerName = normalizePlayerName(parsed.playerName);
@@ -372,6 +382,8 @@ export function parseDominoMessage(raw: string): DominoClientMessage | null {
   if (!isPlainRecord(parsed) || typeof parsed.type !== 'string') return null;
 
   switch (parsed.type) {
+    case 'do_emote':
+      return isEmoteId(parsed.emote) ? { type: parsed.type, emote: parsed.emote } : null;
     case 'do_create': {
       if (typeof parsed.playerName !== 'string') return null;
       const playerName = normalizePlayerName(parsed.playerName);

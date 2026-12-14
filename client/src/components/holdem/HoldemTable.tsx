@@ -1,3 +1,4 @@
+import { EmoteBubble } from '../emotes/Emotes';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from 'react';
 import {
   evaluateBestHand,
@@ -210,6 +211,7 @@ function Seat({
       >
         <span>{initials(seat.name)}</span>
         <AvatarFrame frame={seat.frame} />
+        <EmoteBubble seat={seat.seatIndex} />
         {state.button === seat.seatIndex && <span className={styles.dealerBtn}>D</span>}
       </span>
       <span className={styles.plate}>
@@ -444,6 +446,7 @@ export function HoldemTable({
               >
                 <span>{initials(me.name)}</span>
                 <AvatarFrame frame={myFrame} />
+                <EmoteBubble seat={me.seatIndex} />
                 {state.button === me.seatIndex && <span className={styles.dealerBtn}>D</span>}
               </span>
               <div className={styles.selfText}>

@@ -1,3 +1,4 @@
+import type { EmoteEvent, EmoteRequest } from './emotes';
 import type { BlackjackAction, BlackjackHand } from './blackjack';
 import type { CardBackId, FaceSetId, FrameId, PlayerLook } from './cosmetics';
 import type { Card } from './types';
@@ -55,6 +56,7 @@ export interface BlackjackTableState {
 }
 
 export type BlackjackClientMessage =
+  | EmoteRequest<'bj_emote'>
   | { type: 'bj_create'; playerName: string } & PlayerLook
   | { type: 'bj_join'; roomCode: string; playerName: string } & PlayerLook
   | { type: 'bj_reconnect'; roomCode: string; playerToken: string } & PlayerLook
@@ -67,6 +69,7 @@ export type BlackjackClientMessage =
   | { type: 'bj_leave' };
 
 export type BlackjackServerMessage =
+  | EmoteEvent<'bj_emote'>
   | { type: 'bj_joined'; roomCode: string; seatIndex: number; playerToken: string; isHost: boolean }
   | { type: 'bj_state'; state: BlackjackTableState }
   | { type: 'bj_error'; message: string }

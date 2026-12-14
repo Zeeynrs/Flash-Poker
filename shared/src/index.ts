@@ -15,3 +15,4 @@ export * from './domino';
 export * from './dominoBot';
 export * from './dominoTable';
 export * from './cosmetics';
+export * from './emotes';

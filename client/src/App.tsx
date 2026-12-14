@@ -1,3 +1,4 @@
+import { EmoteTable } from './components/emotes/Emotes';
 import { useEffect, useRef, useState } from 'react';
 import { COLLECT_THREES_INTRO_MS, type SuitMode } from '@capsa/shared';
 import { unlockAudio } from './audio/sound';
@@ -201,7 +202,11 @@ export function App() {
           onClearError={() => getActiveTransport()?.clearError()}
         />
       ) : (
-        <>
+        <EmoteTable
+          channel={state.mode === 'multiplayer' ? wsRef.current?.emotes : undefined}
+          viewer={state.viewerSeatIndex}
+          seats={state.seats}
+        >
           <GameTable
             state={state}
             connectionStatus={connectionStatus}
@@ -225,7 +230,7 @@ export function App() {
               onLeaveRoom={handleLeaveRoom}
             />
           )}
-        </>
+        </EmoteTable>
       )}
     </>
   );

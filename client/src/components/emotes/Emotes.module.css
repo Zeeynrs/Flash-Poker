@@ -1,0 +1,145 @@
+.trigger {
+  flex: none;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--accent-edge);
+  color: var(--accent-ink);
+  background: var(--accent);
+}
+
+.trigger:hover { background: var(--accent-strong); }
+
+.badge {
+  position: absolute;
+  bottom: -1px;
+  right: -2px;
+  background: var(--panel);
+  color: var(--fg);
+  border-radius: 50%;
+}
+
+.panel {
+  letter-spacing: normal;
+  text-transform: none;
+  text-align: left;
+  position: fixed;
+  inset: min(72px, 15vh) max(10px, (100% - 1200px) / 2) auto auto;
+  width: min(344px, 100% - 20px);
+  margin: 0;
+  max-height: 82vh;
+  padding: 0 12px;
+  border: 1px solid var(--panel-border);
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--fg);
+  box-shadow: 0 12px 45px #0007;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.panel header, .panel footer, .panel button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.panel header, .panel footer {
+  justify-content: space-between;
+  font: 650 1.1rem var(--font-display);
+  padding: 4px 2px;
+}
+
+.panel button {
+  justify-content: center;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  border-radius: 12px;
+  padding: 0;
+}
+
+.panel header button { width: 40px; }
+.panel footer { font: 600 .76rem var(--font-ui); color: var(--fg-muted); }
+.panel footer span { color: var(--accent-text); }
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+
+.grid button {
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 0;
+  background: var(--chip-bg);
+  font: 650 .78rem var(--font-display);
+}
+
+.grid svg { width: clamp(36px, 12vw, 46px); }
+.grid button:disabled { opacity: .48; }
+.panel button:enabled:hover { background: var(--panel-2); }
+.grid button:enabled:hover svg { transform: rotate(-9deg) scale(1.1); }
+
+.bubble {
+  position: absolute;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+  left: 50%;
+  bottom: 0;
+  translate: -50% 0;
+  width: max-content;
+  filter: drop-shadow(0 3px 3px #0006);
+  animation: pop .3s ease-out, fade .22s 2.28s ease-in forwards;
+}
+
+.bubble[data-above=true] { bottom: 100%; }
+.bubble svg { width: clamp(37px, 5vw, 58px); }
+.bubble b {
+  background: #fffbef;
+  color: #261933;
+  font: 800 clamp(10px, 1.12vw, 14px)/1.2 var(--font-display);
+  padding: 2px 5px;
+  border-radius: 8px;
+  margin-top: -4px;
+  white-space: nowrap;
+}
+
+@keyframes pop {
+  from { transform: scale(.4) rotate(-14deg); }
+  65% { transform: scale(1.12) rotate(6deg); }
+}
+
+@keyframes fade { to { opacity: 0; } }
+
+@media (max-width: 360px) {
+  .trigger { width: 36px; height: 38px; }
+  .grid button { font-size: .72rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bubble { animation: none; }
+  .grid button:enabled:hover svg { transform: none; }
+}
+
+/* The round summary has compact medals instead of full-sized avatars. */
+dialog .bubble {
+  top: -5px;
+  bottom: auto;
+}
+
+dialog .bubble svg { width: 32px; }
+dialog .bubble b { font-size: 10px; padding-inline: 3px; }
+
+@media (max-width: 720px) {
+  .panel { top: min(90px, 16vh); }
+}

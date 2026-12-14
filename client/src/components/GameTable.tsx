@@ -1,3 +1,4 @@
+import { EmoteBubble, EmotePicker } from './emotes/Emotes';
 import { AdminLauncher } from '../cosmetics/AdminPanel';
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import {
@@ -110,6 +111,7 @@ function Avatar({
     >
       <span className={styles.avatarFace}>{initials(seat.name)}</span>
       <AvatarFrame frame={frame} />
+      <EmoteBubble seat={seat.seatIndex} />
       {champion && (
         <span className={styles.champion}>
           <Crown className={styles.championCrown} />
@@ -645,6 +647,7 @@ export function GameTable({
         </div>
 
         <div className={styles.hudRight}>
+          <EmotePicker />
           <Button3D
             size="sm"
             icon

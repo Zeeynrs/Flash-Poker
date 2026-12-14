@@ -1,3 +1,4 @@
+import type { EmoteEvent, EmoteRequest } from './emotes';
 import {
   applyHoldemAction,
   getHoldemLegalActions,
@@ -489,6 +490,7 @@ export class HoldemTableRunner {
 }
 
 export type HoldemClientMessage =
+  | EmoteRequest<'he_emote'>
   | { type: 'he_create'; playerName: string } & PlayerLook
   | { type: 'he_join'; roomCode: string; playerName: string } & PlayerLook
   | { type: 'he_reconnect'; roomCode: string; playerToken: string } & PlayerLook
@@ -500,6 +502,7 @@ export type HoldemClientMessage =
   | { type: 'he_leave' };
 
 export type HoldemServerMessage =
+  | EmoteEvent<'he_emote'>
   | { type: 'he_joined'; roomCode: string; seatIndex: number; playerToken: string; isHost: boolean }
   | { type: 'he_state'; state: HoldemTableState }
   | { type: 'he_error'; message: string }

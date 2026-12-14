@@ -1,3 +1,4 @@
+import { EmotePicker, EmoteBubble } from './emotes/Emotes';
 import { useEffect, useRef, useState } from 'react';
 import type { ClientGameState, RoundEndSummary } from '@capsa/shared';
 import { BOMB_BLAST_MS } from './BombBlast';
@@ -145,7 +146,10 @@ export function RoundSummaryModal({
       <div className={styles.modal}>
         <header className={styles.header}>
           <div className={styles.winnerBanner}>
-            <span className={styles.roundTag}>Ronde {summary.roundNumber} selesai</span>
+            <div className={styles.roundTag}>
+              Ronde {summary.roundNumber} selesai
+              <EmotePicker />
+            </div>
             <h2 ref={titleRef} tabIndex={-1} className={styles.winnerTitle} id="round-summary-title">
               {headline}
             </h2>
@@ -210,6 +214,7 @@ export function RoundSummaryModal({
               >
                 <span className={`${styles.medal} ${medalClass ?? ''}`} aria-hidden="true">
                   {medalText}
+                  <EmoteBubble seat={result.seatIndex} />
                 </span>
                 <div className={styles.resultBody}>
                   <div className={styles.resultTop}>

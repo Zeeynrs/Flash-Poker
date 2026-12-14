@@ -1,3 +1,4 @@
+import { EmoteTable } from './emotes/Emotes';
 import { useEffect, useState, type FormEvent } from 'react';
 import { BjTransport, type BlackjackSnapshot } from '../transport/bjTransport';
 import { Button3D } from './Button3D';
@@ -55,7 +56,15 @@ export function BlackjackScreen({ playerName, onBack }: BlackjackScreenProps) {
   const leaveTable = () => transport?.leave();
 
   if (snapshot.state && transport) {
-    return <BlackjackOnline snapshot={snapshot} transport={transport} onLeave={leaveTable} />;
+    return (
+      <EmoteTable
+        channel={snapshot.state.phase === 'waiting' ? undefined : transport.emotes}
+        viewer={snapshot.state.viewerSeatIndex}
+        seats={snapshot.state.seats}
+      >
+        <BlackjackOnline snapshot={snapshot} transport={transport} onLeave={leaveTable} />
+      </EmoteTable>
+    );
   }
 
   if (mode === 'solo') {
