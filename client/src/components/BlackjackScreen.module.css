@@ -414,6 +414,11 @@
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 
+.betChipAll {
+  padding: 0;
+  font-size: 0.74rem;
+}
+
 .betChip:not(:disabled):hover {
   transform: translateY(-3px);
   box-shadow: 0 8px 0 rgba(0, 0, 0, 0.4), inset 0 0 0 4px var(--chip);
@@ -542,15 +547,20 @@
     gap: 8px;
   }
   .chipRow {
-    flex-wrap: wrap;
     justify-content: center;
-    gap: 8px;
+    gap: 6px;
   }
+  /* Seven in one row, also on narrow phones. */
   .betChip {
-    width: 46px;
-    height: 46px;
-    border-width: 5px;
-    font-size: 0.85rem;
+    --chip-w: min(46px, calc((100cqw - 56px) / 7));
+    width: var(--chip-w);
+    height: var(--chip-w);
+    padding: 0;
+    border-width: 4px;
+    font-size: 0.82rem;
+  }
+  .betChipAll {
+    font-size: 0.56rem;
   }
   .betButtons {
     gap: 8px;
@@ -576,8 +586,7 @@
     flex: 1.6 1 0;
   }
   .betChip {
-    width: 42px;
-    height: 42px;
+    --chip-w: min(42px, calc((100cqw - 56px) / 7));
   }
 }
 
@@ -665,7 +674,7 @@
     height: min(calc(47 * var(--vh)), 100cqw);
     padding-block: 20px;
   }
-  .betChip { width: min(15vw, 56px); height: min(15vw, 56px); }
+  .betChip { --chip-w: min(56px, calc((100cqw - 64px) / 7)); }
   .table:has(.player) + .dock { padding: 14px; margin-top: 0; }
   .betting { gap: 18px; }
   .betButtons { gap: 10px; }

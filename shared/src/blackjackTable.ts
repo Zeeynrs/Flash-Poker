@@ -7,7 +7,6 @@ import type { Card } from './types';
 export const BJ_TABLE_SEATS = 3;
 export const BJ_STARTING_STACK = 1_000;
 export const BJ_MIN_BET = 10;
-export const BJ_MAX_BET = 500;
 
 export type BlackjackTablePhase = 'waiting' | 'betting' | 'playing' | 'dealer' | 'settled';
 export type BlackjackTimerKind = 'bet' | 'turn' | 'next';
@@ -52,7 +51,6 @@ export interface BlackjackTableState {
   timerRemainingMs: number | null;
   timerLimitMs: number | null;
   minBet: number;
-  maxBet: number;
   startingStack: number;
 }
 

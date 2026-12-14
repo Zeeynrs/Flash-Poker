@@ -42,7 +42,6 @@ export interface BlackjackSoloProps {
   onBack: () => void;
 }
 
-const MAX_BET = 1_000;
 const DEALER_STEP_MS = 700;
 
 export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
@@ -108,7 +107,7 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
     if (inRound) return;
     if (round?.phase === 'settled') setRound(null);
     setNotice(null);
-    setBet((current) => Math.min(MAX_BET, chips, current + value));
+    setBet((current) => Math.min(chips, current + value));
     playSound('select');
   };
 
@@ -296,7 +295,7 @@ export function BlackjackSolo({ playerName, onBack }: BlackjackSoloProps) {
             <div className={styles.actions} aria-hidden="true" />
           ) : (
             <div className={styles.betting}>
-              <BetChips limit={Math.min(MAX_BET, chips)} current={bet} onAdd={addToBet} />
+              <BetChips limit={chips} current={bet} onAdd={addToBet} />
               <div className={styles.betButtons}>
                 <Button3D size="md" onClick={() => setBet(0)} disabled={bet === 0}>
                   Hapus

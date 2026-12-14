@@ -1,6 +1,5 @@
 import {
   applyBlackjackAction,
-  BJ_MAX_BET,
   BJ_MIN_BET,
   BJ_STARTING_STACK,
   BJ_TABLE_SEATS,
@@ -324,9 +323,9 @@ export class BlackjackRoomManager {
     const { room, seat } = ctx;
     if (room.phase !== 'betting') return this.error(clientId, 'Taruhan hanya bisa dipasang di awal ronde.');
     const amount = Math.floor(rawAmount);
-    const max = Math.min(BJ_MAX_BET, seat.stack);
-    if (!Number.isFinite(amount) || amount < BJ_MIN_BET || amount > max) {
-      return this.error(clientId, `Taruhan harus ${BJ_MIN_BET}–${max} chip.`);
+    // No table maximum: a player may bet everything in front of them.
+    if (!Number.isFinite(amount) || amount < BJ_MIN_BET || amount > seat.stack) {
+      return this.error(clientId, `Taruhan harus ${BJ_MIN_BET}–${seat.stack} chip.`);
     }
     room.pendingBets.set(seat.seatIndex, amount);
     this.touch(room);
@@ -741,7 +740,6 @@ export class BlackjackRoomManager {
       timerRemainingMs: room.timerDeadline !== null ? Math.max(0, room.timerDeadline - Date.now()) : null,
       timerLimitMs: room.timerLimit,
       minBet: BJ_MIN_BET,
-      maxBet: BJ_MAX_BET,
       startingStack: BJ_STARTING_STACK,
     };
   }

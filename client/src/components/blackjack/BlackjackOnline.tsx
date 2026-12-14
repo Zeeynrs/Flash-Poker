@@ -155,8 +155,8 @@ function WaitingView({ state, transport }: { state: BlackjackTableState; transpo
           })}
         </ol>
         <p className={styles.note}>
-          Semua pemain mulai dengan modal meja {formatChips(state.startingStack)} chip. Taruhan {state.minBet}–
-          {state.maxBet} per ronde.
+          Semua pemain mulai dengan modal meja {formatChips(state.startingStack)} chip. Taruhan minimal {state.minBet}, maksimal
+          sebanyak modal yang dimiliki.
         </p>
         {isHost ? (
           <Button3D variant="primary" size="lg" block onClick={() => transport.start()}>
@@ -257,9 +257,9 @@ export function BlackjackOnline({ snapshot, transport, onLeave }: BlackjackOnlin
 
   useEffect(() => {
     if (state.phase === 'betting' && me.pendingBet === null) {
-      setBet((current) => Math.min(current, Math.min(state.maxBet, me.stack)));
+      setBet((current) => Math.min(current, me.stack));
     }
-  }, [state.phase, me.pendingBet, me.stack, state.maxBet]);
+  }, [state.phase, me.pendingBet, me.stack]);
 
   useEffect(() => {
     if (!confirmLeave) return;
@@ -328,7 +328,7 @@ export function BlackjackOnline({ snapshot, transport, onLeave }: BlackjackOnlin
   }
 
   const act = (action: BlackjackAction) => transport.act(action);
-  const betLimit = Math.min(state.maxBet, me.stack);
+  const betLimit = me.stack;
 
   return (
     <div className={tableStyles.screen}>

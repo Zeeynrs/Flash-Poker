@@ -156,8 +156,11 @@ describe('BlackjackRoomManager', () => {
     h.manager.handleMessage('c0', { type: 'bj_start' });
     h.manager.handleMessage('c0', { type: 'bj_bet', amount: 5 });
     expect(h.error('c0')).toContain('Taruhan harus');
-    h.manager.handleMessage('c0', { type: 'bj_bet', amount: 600 });
-    expect(h.error('c0')).toContain('Taruhan harus');
+    h.manager.handleMessage('c0', { type: 'bj_bet', amount: 1_001 });
+    expect(h.error('c0')).toContain('Taruhan harus 10–1000');
+    // Everything on the table is allowed.
+    h.manager.handleMessage('c0', { type: 'bj_bet', amount: 1_000 });
+    expect(h.state('c0').seats[0]!.pendingBet).toBe(1_000);
 
     // Waiting for Rina: no deal yet.
     h.manager.handleMessage('c0', { type: 'bj_bet', amount: 50 });

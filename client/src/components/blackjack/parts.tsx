@@ -6,13 +6,15 @@ import { PlayingCard } from '../PlayingCard';
 import type { WinCelebrationOptions } from '../WinCelebration';
 import styles from '../BlackjackScreen.module.css';
 
-export const CHIP_VALUES = [10, 25, 50, 100, 500] as const;
+export const CHIP_VALUES = [10, 25, 50, 100, 500, 1_000, 5_000] as const;
 export const CHIP_COLORS: Record<number, string> = {
   10: '#2d6cdf',
   25: '#1f9d55',
   50: '#c0392b',
   100: '#1b1b1f',
   500: '#7a3fbf',
+  1000: '#b8860b',
+  5000: '#b0306a',
 };
 
 export const ACTION_LABELS: Record<BlackjackAction, string> = {
@@ -170,9 +172,11 @@ export interface BetChipsProps {
 }
 
 export function BetChips({ limit, current, onAdd }: BetChipsProps) {
+  // Big chips appear once the player can afford them; at most six fit in the row.
+  const values = CHIP_VALUES.filter((value) => value <= 500 || value <= limit).slice(-6);
   return (
     <div className={styles.chipRow} role="group" aria-label="Tambah taruhan">
-      {CHIP_VALUES.map((value) => (
+      {values.map((value) => (
         <button
           key={value}
           type="button"
@@ -180,11 +184,21 @@ export function BetChips({ limit, current, onAdd }: BetChipsProps) {
           style={{ '--chip': CHIP_COLORS[value] } as CSSProperties}
           onClick={() => onAdd(value)}
           disabled={current + value > limit}
-          aria-label={`Tambah taruhan ${value}`}
+          aria-label={`Tambah taruhan ${formatChips(value)}`}
         >
-          {value}
+          {value >= 1_000 ? `${value / 1_000}rb` : value}
         </button>
       ))}
+      <button
+        type="button"
+        className={`${styles.betChip} ${styles.betChipAll}`}
+        style={{ '--chip': '#a3231b' } as CSSProperties}
+        onClick={() => onAdd(limit - current)}
+        disabled={limit <= 0 || current >= limit}
+        aria-label={`Pasang semua, ${formatChips(limit)} chip`}
+      >
+        Semua
+      </button>
     </div>
   );
 }
